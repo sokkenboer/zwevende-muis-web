@@ -1,5 +1,5 @@
 'use strict';
-var CACHE = 'zwevende-muis-web-v1.9';
+var CACHE = 'zwevende-muis-web-v2.0';
 self.addEventListener('install', function (e) { self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {

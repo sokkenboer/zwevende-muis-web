@@ -11,7 +11,7 @@
 <meta property="og:title" content="Zwevende Muis">
 <meta property="og:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
 <meta property="og:url" content="https://sokkenboer.github.io/zwevende-muis-web/">
-<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=1.9">
+<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.0">
 <meta property="og:image:type" content="image/svg+xml">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
@@ -19,20 +19,20 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zwevende Muis">
 <meta name="twitter:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
-<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=1.9">
+<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.0">
 <meta name="twitter:image:alt" content="Zwevende Muis">
-<meta name="msapplication-TileImage" content="muis-icon.svg?v=1.9">
-<link rel="manifest" href="manifest.webmanifest?v=1.9">
-<link rel="icon" href="muis-icon.svg?v=1.9" type="image/svg+xml">
-<link rel="shortcut icon" href="muis-icon.svg?v=1.9" type="image/svg+xml">
-<link rel="apple-touch-icon" href="muis-icon.svg?v=1.9">
-<link rel="mask-icon" href="muis-icon.svg?v=1.9" color="#101828">
+<meta name="msapplication-TileImage" content="muis-icon.svg?v=2.0">
+<link rel="manifest" href="manifest.webmanifest?v=2.0">
+<link rel="icon" href="muis-icon.svg?v=2.0" type="image/svg+xml">
+<link rel="shortcut icon" href="muis-icon.svg?v=2.0" type="image/svg+xml">
+<link rel="apple-touch-icon" href="muis-icon.svg?v=2.0">
+<link rel="mask-icon" href="muis-icon.svg?v=2.0" color="#101828">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#101828;color:#fff;
 padding:calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));text-align:center}
 h1{font-size:1.4rem;margin:.2em 0}.sub{color:#b9c4d6;font-size:.92rem;max-width:34em;margin:0 auto}
 #figuur{width:170px;height:170px;border-radius:50%;border:4px solid #35507a;margin:22px auto 8px;cursor:pointer;
-background:#101828 url('avatar.svg?v=1.9') center/cover no-repeat;
+background:#101828 url('avatar.svg?v=2.0') center/cover no-repeat;
 display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;font-weight:800;font-size:1.15rem;text-shadow:0 1px 6px #000,0 0 12px #000}
 #figuur.aan{border-color:#e5484d;box-shadow:0 0 0 6px rgba(229,72,77,.25)}
 #status{min-height:1.5em;font-weight:700;margin:10px 0}
@@ -44,7 +44,12 @@ display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;fon
 label{display:block;font-size:.9rem;color:#b9c4d6;margin:10px 0 4px}
 input{width:100%;padding:13px;border-radius:12px;border:1px solid #35507a;background:#0d1626;color:#fff;font-size:1rem}
 button{padding:12px 18px;border:0;border-radius:12px;background:#2f6fed;color:#fff;font-weight:800;font-size:1rem;cursor:pointer}
-button.grijs{background:#33415c}.rij{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+button.grijs{background:#33415c}button:disabled{opacity:.55}.rij{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+#bewaarMelding{display:none;margin-top:14px;padding:14px 16px;border-radius:14px;border:2px solid #2f6fed;background:#1b2a44;font-size:1.08rem;font-weight:700;line-height:1.5}
+#bewaarMelding.ok{display:block;border-color:#2ea86a;background:#123324}
+#bewaarMelding.fout{display:block;border-color:#e5484d;background:#3a1720}
+#bewaarMelding.letop{display:block;border-color:#f5c542;background:#2a2410}
+#bewaarMelding.bezig{display:block}
 .check{color:#cfe0f5;line-height:1.7}footer{color:#8fa3bf;font-size:.85rem;margin-top:22px}
 </style>
 </head>
@@ -56,7 +61,7 @@ Gemini Live praat hier, niet Muse.</p>
 
 <div id="figuur" role="button" aria-label="Tik om te praten of te stoppen">Tik &amp; praat</div>
 <div id="status">Microfoon uit in rust. Tik op Muis om te praten.</div>
-<div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=1.9#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D1.9;end" style="display:inline-block;text-decoration:none;background:#2f6fed;color:#fff;font-weight:800;border-radius:12px;font-size:1.15rem;padding:16px 26px">⬇️ Open in Chrome om te installeren</a></div>
+<div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=2.0#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D2.0;end" style="display:inline-block;text-decoration:none;background:#2f6fed;color:#fff;font-weight:800;border-radius:12px;font-size:1.15rem;padding:16px 26px">⬇️ Open in Chrome om te installeren</a></div>
 <div id="installeerHulp" style="max-width:34em;margin:12px auto;background:#1b2a44;border:2px solid #2f6fed;border-radius:16px;padding:14px 16px;text-align:left;font-size:1.05rem;line-height:1.55">
 <b>Installeren lukt alleen in Chrome, niet in de Muse-app.</b><br>
 1. Tik op de blauwe knop hierboven: die opent deze pagina in <b>Chrome</b>.<br>
@@ -87,6 +92,7 @@ Gemini Live praat hier, niet Muse.</p>
     <button id="bewaar">Bewaar</button>
     <button id="wis" class="grijs">Wis sleutel + deelcode</button>
   </div>
+  <div id="bewaarMelding" role="status" aria-live="polite"></div>
 </div>
 
 <div class="kaart">
@@ -97,8 +103,8 @@ Gemini Live praat hier, niet Muse.</p>
 </div>
 
 <footer>Developed by Robert Reestman · <span id="versie"></span></footer>
-<script src="sync.js"></script>
-<script src="app.js"></script>
+<script src="sync.js?v=2.0"></script>
+<script src="app.js?v=2.0"></script>
 <script>
 (function(){
   var promptEvent=null;

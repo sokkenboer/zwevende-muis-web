@@ -1,9 +1,9 @@
 'use strict';
-/* Zwevende Muis webversie v1.9 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.0 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v1.9 web';
+var VERSIE = 'v2.0 web';
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
@@ -84,6 +84,16 @@ if (typeof document !== 'undefined') {
   var inputTekst = '', toolSleutel = '', vangnetSleutel = '', greeted = false;
 
   function status(t) { $('status').textContent = t; }
+  /* Grote melding direct onder de Bewaar-knop: de status bovenaan de pagina
+     is na tikken op Bewaar vaak buiten beeld, dan leek er niets te gebeuren. */
+  function melding(t, soort) {
+    status(t);
+    var el = $('bewaarMelding');
+    if (!el) return;
+    el.textContent = t;
+    el.className = soort || 'bezig';
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   function bel(wie, tekst) {
     if (!tekst) return;
     var el = $(wie); el.textContent = tekst; el.parentElement.style.display = 'block';
@@ -146,41 +156,66 @@ if (typeof document !== 'undefined') {
   }
   function bewaar() {
     var key = $('sleutel').value.trim(), code = $('deelcode').value.trim();
-    if (key) {
-      localStorage.setItem(LS_KEY, key);
-      localStorage.setItem(LS_KEY_TS, String(Date.now()));
+    var hadKey = (localStorage.getItem(LS_KEY) || '').trim();
+    var hadCode = (localStorage.getItem(LS_CODE) || '').trim();
+    if (!key && !code && !hadKey && !hadCode) {
+      melding('⚠️ Niets ingevuld: plak eerst je Gemini-sleutel en/of deelcode hierboven en tik dan op Bewaar.', 'letop');
+      return;
     }
-    if (code) localStorage.setItem(LS_CODE, code);
+    try {
+      if (key) {
+        localStorage.setItem(LS_KEY, key);
+        localStorage.setItem(LS_KEY_TS, String(Date.now()));
+        if (localStorage.getItem(LS_KEY) !== key) throw new Error('teruglezen mislukt');
+      }
+      if (code) {
+        localStorage.setItem(LS_CODE, code);
+        if (localStorage.getItem(LS_CODE) !== code) throw new Error('teruglezen mislukt');
+      }
+    } catch (e) {
+      melding('❌ Opslaan op dit toestel lukte niet. De browser blokkeert opslag (privémodus?). Open Muis in Chrome en probeer opnieuw.', 'fout');
+      return;
+    }
     $('sleutel').value = ''; $('deelcode').value = '';
     checklist();
-    var gebruikCode = code || (localStorage.getItem(LS_CODE) || '').trim();
-    if (gebruikCode) {
-      status('Deelcode controleren…');
-      syncStap(function () { window.AndroidSync.join(gebruikCode, '{"stores":[]}'); }).then(function (ev) {
-        if (!ev.payload) {
-          status('Deelcode niet verbonden: ' + (ev.message || 'onbekend'));
-          return null;
-        }
-        return sleutelSync(gebruikCode).then(function (r) {
-          if (r && r.actie === 'opgehaald')
-            status('Verbonden met je Shopping List ✓ Gemini-sleutel opgehaald ✓');
-          else if (r && r.actie === 'gepusht')
-            status('Verbonden met je Shopping List ✓ Gemini-sleutel versleuteld gesynchroniseerd ✓');
-          else if (r && r.key)
-            status('Verbonden met je Shopping List ✓ Gemini-sleutel staat klaar ✓');
-          else
-            status('Verbonden met je Shopping List ✓ Plak één keer je Gemini-sleutel; daarna synct hij versleuteld mee.');
-        }).catch(function () {
-          status('Verbonden met je Shopping List ✓ Sleutel synchroniseren lukte niet — internet?');
-        });
-      }).catch(function () { status('Deelcode controleren lukte niet — internet?'); });
-    } else status('Bewaard op dit toestel ✓');
+    var opgeslagen = key ? 'Sleutel opgeslagen op dit toestel ✓'
+      : (hadKey ? 'Sleutel staat op dit toestel ✓' : 'Deelcode opgeslagen op dit toestel ✓');
+    var gebruikCode = code || hadCode;
+    if (!gebruikCode) {
+      melding('✅ ' + opgeslagen + ' Plak ook je deelcode om versleuteld te synchroniseren en op je Shopping List te schrijven.', 'ok');
+      return;
+    }
+    melding('⏳ ' + opgeslagen + ' Nu deelcode controleren en sleutel versleuteld synchroniseren…', 'bezig');
+    $('bewaar').disabled = true;
+    var klaar = function () { $('bewaar').disabled = false; };
+    syncStap(function () { window.AndroidSync.join(gebruikCode, '{"stores":[]}'); }).then(function (ev) {
+      if (!ev.payload) {
+        melding('❌ Deelcode niet verbonden: ' + (ev.message || 'onbekend') + '. ' +
+          (key || hadKey ? 'Je sleutel is wel op dit toestel opgeslagen. ' : '') +
+          'Controleer de deelcode en tik opnieuw op Bewaar.', 'fout');
+        return null;
+      }
+      return sleutelSync(gebruikCode).then(function (r) {
+        if (r && r.actie === 'opgehaald')
+          melding('✅ Gelukt: Gemini-sleutel opgehaald en op dit toestel opgeslagen ✓ Verbonden met je Shopping List ✓', 'ok');
+        else if (r && r.actie === 'gepusht')
+          melding('✅ Sleutel opgeslagen op dit toestel ✓ Versleuteld gesynchroniseerd ✓ Verbonden met je Shopping List ✓', 'ok');
+        else if (r && r.key)
+          melding('✅ Sleutel opgeslagen op dit toestel ✓ Verbonden met je Shopping List ✓ Alles staat klaar.', 'ok');
+        else
+          melding('⚠️ Deelcode opgeslagen en verbonden met je Shopping List ✓ Maar er is nog geen Gemini-sleutel: plak die hierboven en tik op Bewaar.', 'letop');
+      }).catch(function () {
+        melding('⚠️ ' + opgeslagen + ' Verbonden met je Shopping List ✓ Maar sleutel synchroniseren lukte niet (internet?). Tik nog een keer op Bewaar.', 'letop');
+      });
+    }).catch(function () {
+      melding('❌ Deelcode controleren lukte niet (internet?). ' + opgeslagen + ' Tik nog een keer op Bewaar.', 'fout');
+    }).then(klaar, klaar);
   }
   function wis() {
     localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_CODE);
     localStorage.removeItem(LS_KEY_TS);
     if (window.AndroidSync) window.AndroidSync.stop();
-    checklist(); status('Sleutel en deelcode gewist van dit toestel. Versleutelde kopie blijft bestaan; deelcode opnieuw invoeren haalt de sleutel terug.');
+    checklist(); melding('Sleutel en deelcode gewist van dit toestel. Versleutelde kopie blijft bestaan; deelcode opnieuw invoeren haalt de sleutel terug.', 'letop');
   }
 
   /* --- Gemini Live --- */
