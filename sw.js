@@ -1,6 +1,20 @@
 'use strict';
-var CACHE = 'zwevende-muis-web-v2.0';
-self.addEventListener('install', function (e) { self.skipWaiting(); });
+/* v2.1: updates betrouwbaar. Netwerk-eerst met cache:'no-store', zodat een
+   oude HTTP-cache nooit een oude versie blijft serveren; cache alleen als
+   offline-vangnet. Nieuwe SW activeert direct (skipWaiting + claim) en
+   ruimt alle oude caches op. */
+var CACHE = 'zwevende-muis-web-v2.1';
+var KERN = ['./', './index.html', './app.js?v=2.1', './sync.js?v=2.1',
+  './manifest.webmanifest?v=2.1', './muis-icon.svg?v=2.1', './avatar.svg?v=2.1'];
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(KERN.map(function (u) {
+      return fetch(u, { cache: 'no-store' }).then(function (r) {
+        if (r && r.ok) return c.put(u, r);
+      }).catch(function () {});
+    }));
+  }).then(function () { return self.skipWaiting(); }));
+});
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
     return Promise.all(keys.filter(function (k) { return k !== CACHE; })
@@ -10,9 +24,15 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  e.respondWith(fetch(e.request).then(function (r) {
-    var kopie = r.clone();
-    caches.open(CACHE).then(function (c) { c.put(e.request, kopie); });
+  e.respondWith(fetch(e.request, { cache: 'no-store' }).then(function (r) {
+    if (r && r.ok) {
+      var kopie = r.clone();
+      caches.open(CACHE).then(function (c) { c.put(e.request, kopie); });
+    }
     return r;
-  }).catch(function () { return caches.match(e.request); }));
+  }).catch(function () {
+    return caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+      return hit || caches.match('./index.html');
+    });
+  }));
 });

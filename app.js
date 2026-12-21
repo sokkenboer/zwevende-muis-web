@@ -1,9 +1,9 @@
 'use strict';
-/* Zwevende Muis webversie v2.0 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.1 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v2.0 web';
+var VERSIE = 'v2.1 web';
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
@@ -92,7 +92,7 @@ if (typeof document !== 'undefined') {
     if (!el) return;
     el.textContent = t;
     el.className = soort || 'bezig';
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
   }
   function bel(wie, tekst) {
     if (!tekst) return;
@@ -155,11 +155,18 @@ if (typeof document !== 'undefined') {
     });
   }
   function bewaar() {
+    /* Elke tik geeft direct zichtbare terugkoppeling onder de knop,
+       ook als er iets ontbreekt: nooit stil niets doen. */
+    melding('⏳ Bewaren…', 'bezig');
+    var knop = $('bewaar');
+    if (knop) knop.disabled = true;
+    var herstelKnop = function () { if (knop) knop.disabled = false; };
     var key = $('sleutel').value.trim(), code = $('deelcode').value.trim();
     var hadKey = (localStorage.getItem(LS_KEY) || '').trim();
     var hadCode = (localStorage.getItem(LS_CODE) || '').trim();
     if (!key && !code && !hadKey && !hadCode) {
-      melding('⚠️ Niets ingevuld: plak eerst je Gemini-sleutel en/of deelcode hierboven en tik dan op Bewaar.', 'letop');
+      melding('⚠️ Sleutel en deelcode ontbreken nog: plak eerst je Gemini-sleutel en je Shopping List-deelcode hierboven en tik dan op Bewaar.', 'letop');
+      herstelKnop();
       return;
     }
     try {
@@ -174,6 +181,7 @@ if (typeof document !== 'undefined') {
       }
     } catch (e) {
       melding('❌ Opslaan op dit toestel lukte niet. De browser blokkeert opslag (privémodus?). Open Muis in Chrome en probeer opnieuw.', 'fout');
+      herstelKnop();
       return;
     }
     $('sleutel').value = ''; $('deelcode').value = '';
@@ -182,12 +190,17 @@ if (typeof document !== 'undefined') {
       : (hadKey ? 'Sleutel staat op dit toestel ✓' : 'Deelcode opgeslagen op dit toestel ✓');
     var gebruikCode = code || hadCode;
     if (!gebruikCode) {
-      melding('✅ ' + opgeslagen + ' Plak ook je deelcode om versleuteld te synchroniseren en op je Shopping List te schrijven.', 'ok');
+      melding('⚠️ Deelcode ontbreekt nog — plak eerst je Shopping List-deelcode hierboven en tik dan op Bewaar. ' +
+        opgeslagen + ' Zonder deelcode kan Muis niets op je lijst zetten.', 'letop');
+      herstelKnop();
       return;
     }
-    melding('⏳ ' + opgeslagen + ' Nu deelcode controleren en sleutel versleuteld synchroniseren…', 'bezig');
-    $('bewaar').disabled = true;
-    var klaar = function () { $('bewaar').disabled = false; };
+    if (!key && !hadKey) {
+      melding('⏳ Deelcode controleren… Is er al een sleutel versleuteld bewaard, dan haal ik die op; anders meld ik dat de sleutel ontbreekt.', 'bezig');
+    } else {
+      melding('⏳ ' + opgeslagen + ' Nu deelcode controleren en sleutel versleuteld synchroniseren…', 'bezig');
+    }
+    var klaar = function () { checklist(); herstelKnop(); };
     syncStap(function () { window.AndroidSync.join(gebruikCode, '{"stores":[]}'); }).then(function (ev) {
       if (!ev.payload) {
         melding('❌ Deelcode niet verbonden: ' + (ev.message || 'onbekend') + '. ' +
@@ -203,7 +216,7 @@ if (typeof document !== 'undefined') {
         else if (r && r.key)
           melding('✅ Sleutel opgeslagen op dit toestel ✓ Verbonden met je Shopping List ✓ Alles staat klaar.', 'ok');
         else
-          melding('⚠️ Deelcode opgeslagen en verbonden met je Shopping List ✓ Maar er is nog geen Gemini-sleutel: plak die hierboven en tik op Bewaar.', 'letop');
+          melding('⚠️ Gemini-sleutel ontbreekt nog — plak eerst je Gemini-sleutel hierboven en tik dan op Bewaar. Deelcode is wel opgeslagen en verbonden met je Shopping List ✓', 'letop');
       }).catch(function () {
         melding('⚠️ ' + opgeslagen + ' Verbonden met je Shopping List ✓ Maar sleutel synchroniseren lukte niet (internet?). Tik nog een keer op Bewaar.', 'letop');
       });
@@ -440,6 +453,29 @@ if (typeof document !== 'undefined') {
       bel('jijTekst', $('typ').value.trim()); status('Op lijst zetten…');
       zetOpLijst(z.product, z.winkel).then(function (r) { bel('muisTekst', r.tekst); status(r.tekst); });
     });
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+    /* Update betrouwbaar: updateViaCache:'none' + actief update() bij openen
+       en terugkeren naar de app; zodra een nieuwe versie de controle overneemt
+       één keer herladen, zodat de geïnstalleerde PWA niet op een oude versie
+       blijft hangen. Eerste installatie (nog geen controller) herlaadt niet. */
+    if ('serviceWorker' in navigator) {
+      var hadController = !!navigator.serviceWorker.controller;
+      var herladen = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || herladen) return;
+        herladen = true;
+        try {
+          if (sessionStorage.getItem('zm_update_herladen') === VERSIE) return;
+          sessionStorage.setItem('zm_update_herladen', VERSIE);
+        } catch (e) {}
+        location.reload();
+      });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+        var zoekUpdate = function () { reg.update().catch(function () {}); };
+        zoekUpdate();
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) zoekUpdate();
+        });
+      }).catch(function () {});
+    }
   });
 }
