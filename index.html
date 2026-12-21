@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zwevende Muis</title>
+<meta name="description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
+<meta name="theme-color" content="#101828">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zwevende Muis">
+<meta property="og:title" content="Zwevende Muis">
+<meta property="og:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
+<meta property="og:url" content="https://sokkenboer.github.io/zwevende-muis-web/">
+<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=1.9">
+<meta property="og:image:type" content="image/svg+xml">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Zwevende Muis">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zwevende Muis">
+<meta name="twitter:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
+<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=1.9">
+<meta name="twitter:image:alt" content="Zwevende Muis">
+<meta name="msapplication-TileImage" content="muis-icon.svg?v=1.9">
+<link rel="manifest" href="manifest.webmanifest?v=1.9">
+<link rel="icon" href="muis-icon.svg?v=1.9" type="image/svg+xml">
+<link rel="shortcut icon" href="muis-icon.svg?v=1.9" type="image/svg+xml">
+<link rel="apple-touch-icon" href="muis-icon.svg?v=1.9">
+<link rel="mask-icon" href="muis-icon.svg?v=1.9" color="#101828">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#101828;color:#fff;
+padding:calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));text-align:center}
+h1{font-size:1.4rem;margin:.2em 0}.sub{color:#b9c4d6;font-size:.92rem;max-width:34em;margin:0 auto}
+#figuur{width:170px;height:170px;border-radius:50%;border:4px solid #35507a;margin:22px auto 8px;cursor:pointer;
+background:#101828 url('avatar.svg?v=1.9') center/cover no-repeat;
+display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;font-weight:800;font-size:1.15rem;text-shadow:0 1px 6px #000,0 0 12px #000}
+#figuur.aan{border-color:#e5484d;box-shadow:0 0 0 6px rgba(229,72,77,.25)}
+#status{min-height:1.5em;font-weight:700;margin:10px 0}
+.ballonnen{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:40em;margin:12px auto;text-align:left}
+.balloon{display:none;background:#1b2a44;border-radius:16px;padding:12px;font-size:1.15rem;overflow-wrap:anywhere}
+.balloon b{display:block;font-size:.8rem;color:#9fb4d0;margin-bottom:4px}
+.kaart{max-width:34em;margin:16px auto;background:#16233a;border-radius:18px;padding:16px;text-align:left}
+.kaart h2{font-size:1.05rem;margin:.1em 0 .6em}
+label{display:block;font-size:.9rem;color:#b9c4d6;margin:10px 0 4px}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #35507a;background:#0d1626;color:#fff;font-size:1rem}
+button{padding:12px 18px;border:0;border-radius:12px;background:#2f6fed;color:#fff;font-weight:800;font-size:1rem;cursor:pointer}
+button.grijs{background:#33415c}.rij{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.check{color:#cfe0f5;line-height:1.7}footer{color:#8fa3bf;font-size:.85rem;margin-top:22px}
+</style>
+</head>
+<body>
+<h1>Zwevende Muis</h1>
+<p class="sub">Webversie: eigen scherm in de browser, installeren op beginscherm kan.
+Echt zweven over andere apps kan web niet — dat kan alleen de Android-app.
+Gemini Live praat hier, niet Muse.</p>
+
+<div id="figuur" role="button" aria-label="Tik om te praten of te stoppen">Tik &amp; praat</div>
+<div id="status">Microfoon uit in rust. Tik op Muis om te praten.</div>
+<div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=1.9#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D1.9;end" style="display:inline-block;text-decoration:none;background:#2f6fed;color:#fff;font-weight:800;border-radius:12px;font-size:1.15rem;padding:16px 26px">⬇️ Open in Chrome om te installeren</a></div>
+<div id="installeerHulp" style="max-width:34em;margin:12px auto;background:#1b2a44;border:2px solid #2f6fed;border-radius:16px;padding:14px 16px;text-align:left;font-size:1.05rem;line-height:1.55">
+<b>Installeren lukt alleen in Chrome, niet in de Muse-app.</b><br>
+1. Tik op de blauwe knop hierboven: die opent deze pagina in <b>Chrome</b>.<br>
+2. Tik in Chrome rechtsboven op <b>⋮</b>.<br>
+3. Tik op <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.<br>
+<span style="color:#b9c4d6">iPhone: Safari → Deel → Zet op beginscherm.</span>
+</div>
+
+<div class="ballonnen">
+  <div class="balloon"><b>Jij</b><span id="jijTekst"></span></div>
+  <div class="balloon"><b>Muis</b><span id="muisTekst"></span></div>
+</div>
+
+<div class="kaart">
+  <h2>Eenmalig instellen</h2>
+  <p style="color:#b9c4d6;margin:.2em 0 .6em">Sleutel en deelcode blijven op dit toestel bewaard. De Gemini-sleutel synct versleuteld met je deelcode: op een tweede toestel alleen de deelcode invoeren en de sleutel komt mee.</p>
+  <div class="check">
+    <div id="checkSleutel">○ Gemini-sleutel</div>
+    <div id="checkCode">○ Shopping List-deelcode</div>
+    <div id="checkMic">○ Microfoon uit in rust</div>
+  </div>
+  <label for="sleutel">Gemini-sleutel (plak hier; onthouden op dit toestel en versleuteld gesynchroniseerd)</label>
+  <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener" style="display:inline-block;margin:2px 0 8px;color:#8db4ff;font-weight:700">🔑 Gemini-sleutel ophalen</a>
+  <input id="sleutel" type="password" autocomplete="off" placeholder="Plak sleutel">
+  <label for="deelcode">Shopping List-deelcode (uit Shopping List, sync/delen-knop)</label>
+  <input id="deelcode" type="text" autocomplete="off" placeholder="XXXX-XXXX">
+  <div class="rij">
+    <button id="bewaar">Bewaar</button>
+    <button id="wis" class="grijs">Wis sleutel + deelcode</button>
+  </div>
+</div>
+
+<div class="kaart">
+  <h2>Of typen</h2>
+  <label for="typ">Bijvoorbeeld: zet pindakaas bij de aldi</label>
+  <input id="typ" type="text" placeholder="zet pindakaas bij de aldi">
+  <div class="rij"><button id="typKnop">Zet op lijst</button></div>
+</div>
+
+<footer>Developed by Robert Reestman · <span id="versie"></span></footer>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+<script>
+(function(){
+  var promptEvent=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();promptEvent=e;});
+  window.addEventListener('appinstalled',function(){promptEvent=null;var h=document.getElementById('installeerHulp');if(h)h.innerHTML='<b>Geïnstalleerd ✓</b> Open Muis vanaf je beginscherm.';});
+  function echtGeinstalleerd(){
+    var ua=navigator.userAgent||'';
+    /* In-app browsers/WebViews (o.a. Muse-app) melden soms display-mode:standalone
+       terwijl Muis niet op het beginscherm staat. Die tellen niet als geïnstalleerd. */
+    if(/;\s*wv\)|WebView|Muse|FBAN|FBAV|Instagram|MicroMessenger|Line\//i.test(ua))return false;
+    if(/iphone|ipad|ipod/i.test(ua))return window.navigator.standalone===true;
+    /* Alleen echt geïnstalleerd als gestart vanaf het Muis-beginschermicoon
+       (start_url-marker). Standalone alleen is niet genoeg: openen binnen de
+       geïnstalleerde Shopping List of Muse-app meldt ook standalone. */
+    return window.matchMedia('(display-mode: standalone)').matches&&/[?&]bron=beginscherm(?:&|$)/.test(location.search);
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var b=document.getElementById('installeer'),h=document.getElementById('installeerHulp');
+    if(!b||!h)return;
+    if(echtGeinstalleerd()){h.innerHTML='<b>Muis is al geïnstalleerd ✓</b>';}
+    else if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(apps){if(apps&&apps.length)h.innerHTML='<b>Muis is al geïnstalleerd ✓</b> Open Muis vanaf je beginscherm.';}).catch(function(){});}
+    b.addEventListener('click',function(e){
+      if(promptEvent){e.preventDefault();var p=promptEvent;promptEvent=null;p.prompt();
+        if(p.userChoice)p.userChoice.then(function(c){if(!c||c.outcome!=='accepted'){h.scrollIntoView({behavior:'smooth',block:'center'});}}).catch(function(){});
+        return;}
+      var android=/Android/i.test(navigator.userAgent);
+      var standalone=echtGeinstalleerd();
+      if(android&&!standalone){return;} /* intent-link opent Chrome, fallback is gewone https-link */
+      e.preventDefault();
+      h.style.borderColor='#f5c542';h.style.background='#2a2410';
+      h.innerHTML='<b>Hier kan installeren niet.</b> Open deze pagina in <b>Chrome</b> en tik daar op <b>⋮ → App installeren</b> (of Toevoegen aan startscherm).<br><span style="color:#b9c4d6">iPhone: Safari → Deel → Zet op beginscherm.</span>';
+      h.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+  });
+})();
+</script>
+</body>
+</html>
