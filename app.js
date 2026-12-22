@@ -1,11 +1,11 @@
 'use strict';
-/* Zwevende Muis webversie v2.9 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.10 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Bij openen meteen live proberen; browser kan microfoon zonder tik tegenhouden.
    App sluiten/verbergen stopt live en microfoon direct. */
-var VERSIE = 'v2.9 web';
-var VERSIENUMMER = '2.9';
+var VERSIE = 'v2.10 web';
+var VERSIENUMMER = '2.10';
 
 /* Versienummers vergelijken ('2.10' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
@@ -16,8 +16,36 @@ function versieNieuwere(a, b) {
   }
   return false;
 }
+
+/* Microfoon gevoeliger (Robert 2026-12-22): zachte stem beter oppikken.
+   Ruisonderdrukking uit, omdat die zachte spraak weg kan drukken; echo-
+   onderdrukking en automatische versterking aan. Alleen ideal-waarden,
+   zodat een browser die iets niet kan het gesprek niet weigert. */
+var MIC_INSTELLINGEN = { audio: {
+  echoCancellation: { ideal: true },
+  noiseSuppression: { ideal: false },
+  autoGainControl: { ideal: true },
+  channelCount: { ideal: 1 }
+} };
+/* Adaptieve versterking: zachte stem omhoog (tot 6x), harde stem omlaag,
+   met zachte begrenzing tegen oversturing. Pure logica, in Node getest. */
+function micGain(rms, vorige) {
+  var doel = rms > 0.003 ? Math.min(6, Math.max(1, 0.16 / rms)) : (vorige || 2);
+  var g = (vorige || 2) + (doel - (vorige || 2)) * 0.35;
+  return Math.min(6, Math.max(1, g));
+}
+function versterk(v, gain) {
+  var x = v * gain;
+  return x / (1 + Math.abs(x)); /* zachte limiter, nooit hard clippen */
+}
+/* "stop" sluit af, ook varianten en klankfouten; geen stopcontact e.d. */
+function isStopCommando(tekst) {
+  var t = ' ' + norm(tekst) + ' ';
+  return /\b(stop|stopp|stop maar|stop ermee|ophouden|hou op|stil maar|zwijg)\b/.test(t) &&
+    !/\bstopcontact|stoppenkast|busstop|stopwoord\b/.test(t);
+}
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
-  'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
+  'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Luister extra goed naar zachte Nederlandse spraak en denk mee met klankfouten, bijvoorbeeld gehakt dat als gebak klinkt, winkel- en productnamen en ingesproken woorden die net anders klinken. Ben je echt onzeker wat Robert bedoelt, voer dan niets uit maar vraag kort: Bedoelde je <wat je denkt>? Versta je het helemaal niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
   'Boodschappenlijst: zegt Robert "zet <product> bij (de) <winkel>" (ook met op de lijst), roep dan ' +
   'ALTIJD meteen de functie zet_op_lijst aan met dat product en die winkel. Zeg vooraf niets en beweer ' +
@@ -177,7 +205,7 @@ function payloadHeeft(payload, product, winkel) {
   } catch (e) { return false; }
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, VERSIENUMMER: VERSIENUMMER };
+  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, micGain: micGain, versterk: versterk, isStopCommando: isStopCommando, MIC_INSTELLINGEN: MIC_INSTELLINGEN, VERSIENUMMER: VERSIENUMMER };
 }
 
 /* ---------- browser ---------- */
@@ -770,7 +798,7 @@ if (typeof document !== 'undefined') {
     }
     if (niveau === 2) setup.realtimeInputConfig = { automaticActivityDetection: {
       disabled: false, startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
-      endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH', prefixPaddingMs: 250, silenceDurationMs: 550 } };
+      endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', prefixPaddingMs: 400, silenceDurationMs: 1300 } };
     return JSON.stringify({ setup: setup });
   }
   var LADDER = [];
@@ -793,18 +821,25 @@ if (typeof document !== 'undefined') {
     var start = Math.max(playCtx.currentTime + 0.03, playNext);
     src.start(start); playNext = start + buf.duration; playingUntil = playNext;
   }
+  var huidigeGain = 2;
   function stuurAudio(floats, rate) {
     if (!ws || ws.readyState !== 1 || !setupKlaar) return;
-    if (playCtx && playCtx.currentTime < playingUntil + 0.5) return; /* echo-poort */
+    /* Echo-poort kort houden, zodat "stop" ook tijdens haar antwoord
+       erdoor komt; echo-onderdrukking doet het zware werk. */
+    if (playCtx && playCtx.currentTime < playingUntil + 0.12) return;
     var ratio = rate / 16000, outLen = Math.floor(floats.length / ratio);
+    var som = 0;
+    for (var j = 0; j < floats.length; j++) som += floats[j] * floats[j];
+    var rms = Math.sqrt(som / Math.max(1, floats.length));
+    huidigeGain = micGain(rms, huidigeGain);
     var pcm = new Uint8Array(outLen * 2), piek = 0;
     for (var i = 0; i < outLen; i++) {
       var v = floats[Math.floor(i * ratio)] || 0;
       piek = Math.max(piek, Math.abs(v));
-      var s = Math.max(-1, Math.min(1, v * 1.6)) * 32767;
+      var s = Math.max(-1, Math.min(1, versterk(v, huidigeGain))) * 32767;
       pcm[i * 2] = s & 255; pcm[i * 2 + 1] = (s >> 8) & 255;
     }
-    if (piek > 0.02) laatsteSpraak = Date.now();
+    if (piek > 0.008) laatsteSpraak = Date.now();
     ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(pcm), mimeType: 'audio/pcm;rate=16000' } } }));
   }
   function clientTekst(tekst) {
@@ -869,7 +904,7 @@ if (typeof document !== 'undefined') {
     if (sc.inputTranscription && sc.inputTranscription.text) {
       inputTekst += sc.inputTranscription.text; laatsteSpraak = Date.now();
       bel('jijTekst', inputTekst.trim());
-      if (/\bstop\b/i.test(inputTekst)) { stopGesprek(''); return; }
+      if (isStopCommando(inputTekst)) { stopGesprek(''); return; }
     }
     if (sc.outputTranscription && sc.outputTranscription.text) {
       outputTekst += sc.outputTranscription.text;
@@ -955,7 +990,7 @@ if (typeof document !== 'undefined') {
     $('figuur').classList.add('aan'); checklist(); status('');
     playCtx = playCtx || new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
     try { var rp = playCtx.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} playNext = 0; playingUntil = 0;
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    navigator.mediaDevices.getUserMedia(MIC_INSTELLINGEN)
       .then(function (s) {
         if (!actief) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
         stream = s;
@@ -966,7 +1001,7 @@ if (typeof document !== 'undefined') {
         source.connect(processor); processor.connect(actx.destination);
         laatsteSpraak = Date.now();
         stilTimer = setInterval(function () {
-          if (actief && setupKlaar && Date.now() - laatsteSpraak > 20000)
+          if (actief && setupKlaar && Date.now() - laatsteSpraak > 45000)
             stopGesprek('');
         }, 1000);
         verbind();
