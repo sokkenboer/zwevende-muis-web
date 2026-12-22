@@ -1,11 +1,11 @@
 'use strict';
-/* Zwevende Muis webversie v2.13 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.14 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Bij openen meteen live proberen; browser kan microfoon zonder tik tegenhouden.
    App sluiten/verbergen stopt live en microfoon direct. */
-var VERSIE = 'v2.13 web';
-var VERSIENUMMER = '2.13';
+var VERSIE = 'v2.14 web';
+var VERSIENUMMER = '2.14';
 
 /* Versienummers vergelijken ('2.11' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
@@ -162,6 +162,36 @@ function classificeerGetypt(tekst) {
   if (woorden.length <= 3) return { soort: 'boodschap', product: schoon };
   return { soort: 'vraag' };
 }
+/* Begroeting niet gelijk bij openen (Robert 2026-12-22): eerst pauze. */
+var BEGROETING_PAUZE_MS = 1800;
+/* Is dit een vraag (en dus nooit een winkelnaam)? */
+function isVraagTekst(tekst) {
+  var t = String(tekst || '').trim();
+  if (/\?\s*$/.test(t)) return true;
+  if (parseZoek(t)) return true;
+  var n = norm(t);
+  if (/^(wat|wanneer|waar|waarom|hoe|wie|welke|welk|hoeveel|hoe laat|is|zijn|heeft|hebben|kan|kun|kunt|wordt|worden|gaat|gaan|doet|mag|moet|wil|weet|vertel|leg uit|zoek|google)\b/.test(n)) return true;
+  if (/\b(ik wil weten|kun je|weet je|leg .* uit|hoe wordt|hoe werkt)\b/.test(n)) return true;
+  return classificeerGetypt(t).soort === 'vraag';
+}
+/* Alleen een bekende winkel accepteren als antwoord op "Bij welke
+   winkel?" (Robert 2026-12-22: een vraag werd winkelnaam, boter ging
+   naar een verzonnen winkel). Geeft de echte winkelnaam of null. */
+function matchWinkel(invoer, winkels) {
+  var schoon = String(invoer || '').trim().replace(/^(bij\s+)?(de\s+|het\s+)?/i, '').replace(/[.!?]+$/, '').trim();
+  if (!schoon || isVraagTekst(schoon)) return null;
+  var n = norm(schoon);
+  var lijst = winkels && winkels.length ? winkels : ['Aldi', 'Jumbo', 'Lidl'];
+  for (var i = 0; i < lijst.length; i++) {
+    if (norm(lijst[i]) === n) return lijst[i];
+    if (norm(canonWinkel(lijst[i])) === norm(canonWinkel(schoon))) return lijst[i];
+  }
+  /* "aldi" mag zijn hernoemde Aldi zijn, ook als lijst Aldi Nederland zegt */
+  if (n === 'aldi') {
+    for (var j = 0; j < lijst.length; j++) if (/^aldi\b/.test(norm(lijst[j])) && !/duitsland/.test(norm(lijst[j]))) return lijst[j];
+  }
+  return null;
+}
 function zoekLink(vraag) {
   return 'https://www.google.com/search?q=' + encodeURIComponent(String(vraag || ''));
 }
@@ -171,6 +201,7 @@ function parseZoekAntwoord(json) {
   var cand = json && json.candidates && json.candidates[0];
   if (!cand) return null;
   var tekst = ((cand.content && cand.content.parts) || [])
+    .filter(function (p) { return !p.thought; })
     .map(function (p) { return p.text || ''; }).join('').trim();
   if (!tekst) return null;
   var bronnen = [];
@@ -273,7 +304,7 @@ function payloadHeeft(payload, product, winkel) {
   } catch (e) { return false; }
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, parseVerwijder: parseVerwijder, classificeerGetypt: classificeerGetypt, verwijderUitPayload: verwijderUitPayload, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, micGain: micGain, versterk: versterk, uitvoerVolume: uitvoerVolume, UITVOER_GAIN: UITVOER_GAIN, isStopCommando: isStopCommando, MIC_INSTELLINGEN: MIC_INSTELLINGEN, VERSIENUMMER: VERSIENUMMER };
+  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, parseVerwijder: parseVerwijder, classificeerGetypt: classificeerGetypt, isVraagTekst: isVraagTekst, matchWinkel: matchWinkel, BEGROETING_PAUZE_MS: BEGROETING_PAUZE_MS, verwijderUitPayload: verwijderUitPayload, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, micGain: micGain, versterk: versterk, uitvoerVolume: uitvoerVolume, UITVOER_GAIN: UITVOER_GAIN, isStopCommando: isStopCommando, MIC_INSTELLINGEN: MIC_INSTELLINGEN, VERSIENUMMER: VERSIENUMMER };
 }
 
 /* ---------- browser ---------- */
@@ -285,6 +316,9 @@ if (typeof document !== 'undefined') {
   var playCtx = null, playNext = 0, playingUntil = 0;
   var actief = false, setupKlaar = false, poging = 0, laatsteSpraak = 0, stilTimer = null;
   var chatOpen = false; /* stille typconversatie (Robert 2026-12-22) */
+  var transcriptOpen = false; /* live transcript zichtbaar, niet stil */
+  var liveBubbels = { ik: null, muis: null };
+  var begroetingTimer = null;
   var inputTekst = '', outputTekst = '', toolSleutel = '', vangnetSleutel = '', wensSleutel = '', zoekSleutel = '', greeted = false;
 
   function status(t) { $('status').textContent = t; }
@@ -321,7 +355,32 @@ if (typeof document !== 'undefined') {
     bak.appendChild(b);
     bak.scrollTop = bak.scrollHeight;
     try { b.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    return b;
   }
+  /* Live transcript als WhatsApp (Robert 2026-12-22): alles wat Robert
+     zegt rechts groen, alles wat Muis zegt links donker, uitgetypt.
+     Eén ballon per beurt die meegroeit, geen losse fragmenten zoals
+     "je doen?" van alleen het laatste stukje transcriptie. */
+  function toonTranscript() {
+    transcriptOpen = true;
+    var kaart = $('typKaart');
+    if (kaart) kaart.style.display = 'block';
+  }
+  function liveBubbel(wie, tekst) {
+    tekst = String(tekst || '').trim();
+    if (!tekst) return;
+    toonTranscript();
+    var bak = $('chatBerichten');
+    if (!bak) return;
+    if (!liveBubbels[wie] || !liveBubbels[wie].parentElement) {
+      liveBubbels[wie] = document.createElement('div');
+      liveBubbels[wie].className = 'bubbel ' + (wie === 'ik' ? 'ik' : 'muis');
+      bak.appendChild(liveBubbels[wie]);
+    }
+    liveBubbels[wie].textContent = tekst;
+    bak.scrollTop = bak.scrollHeight;
+  }
+  function sluitLiveBubbels() { liveBubbels = { ik: null, muis: null }; }
   /* Grote melding direct onder de Bewaar-knop: de status bovenaan de pagina
      is na tikken op Bewaar vaak buiten beeld, dan leek er niets te gebeuren. */
   function melding(t, soort) {
@@ -367,7 +426,7 @@ if (typeof document !== 'undefined') {
      groot zichtbaar onder de knop en uitgesproken "Gedaan". Bij spraak
      zegt Gemini zelf "Gedaan" (instructie), dus daar geen dubbele stem. */
   function bevestigLijst(r, uitspreken, bron) {
-    if (chatOpen && bron !== 'spraak') {
+    if (chatOpen || transcriptOpen) {
       chatBericht(r.ok ? 'Gedaan ✓ ' + r.tekst.replace(/^✓ /, '') : r.tekst, 'muis');
       return;
     }
@@ -383,6 +442,8 @@ if (typeof document !== 'undefined') {
      "Bij welke winkel?" met knoppen van zijn winkels; winkelnaam typen
      mag ook, dat is dan het volgende bericht. Stil, geen stem. */
   var wachtProduct = '';
+  var bekendeWinkels = [];
+  var wachtWinkels = [];
   function haalWinkels() {
     var standaard = ['Aldi', 'Jumbo', 'Lidl'];
     var code = (localStorage.getItem(LS_CODE) || '').trim();
@@ -404,12 +465,17 @@ if (typeof document !== 'undefined') {
   function vraagWinkel(product) {
     wachtProduct = product;
     return haalWinkels().then(function (winkels) {
+      bekendeWinkels = winkels; wachtWinkels = winkels;
       chatBericht('Bij welke winkel?', 'muis', null, null, winkels.map(function (w) {
         return { tekst: w, actie: function () { zetWachtProduct(w); } };
       }));
     });
   }
   function zetWachtProduct(winkel) {
+    /* Alleen bekende winkel; vraag/onbekend nooit als winkelnaam. */
+    var echt = matchWinkel(winkel, wachtWinkels.length ? wachtWinkels : bekendeWinkels);
+    if (!echt) return Promise.resolve(false);
+    winkel = echt;
     var product = wachtProduct;
     wachtProduct = '';
     if (!product) return Promise.resolve();
@@ -628,9 +694,11 @@ if (typeof document !== 'undefined') {
      gesproken voorgelezen. Nooit feiten verzinnen: alleen wat de
      grounding teruggeeft. Lukt dat niet, dan eerlijke melding +
      Google-zoeklink in de kaart en typvak, geen nep-antwoord. */
-  var ZOEK_MODELLEN = ['gemini-3-flash', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  /* Echte modelnamen; 'gemini-3-flash' bestaat niet en gaf 404, waarna
+     elke vraag als mislukt eindigde (Robert 2026-12-22). */
+  var ZOEK_MODELLEN = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'];
   function zoekKaart(titel, tekst, bronTekst, url) {
-    if (chatOpen) {
+    if (chatOpen || transcriptOpen) {
       chatBericht(tekst + (bronTekst ? '\n' + bronTekst : ''), 'muis', 'Openen', url);
       return;
     }
@@ -665,21 +733,18 @@ if (typeof document !== 'undefined') {
     status('Zoeken…');
     if (!key) { zoekMislukt(vraag, spreekZelf); return Promise.resolve({ ok: false, tekst: 'Niet gelukt, typ het even.' }); }
     var prompt = 'Zoek op internet en antwoord in het Nederlands, kort en feitelijk, ' +
-      'alleen met informatie uit de zoekresultaten. Verzin niets; weet je het niet zeker, zeg dat. ' +
+      'alleen met informatie uit de zoekresultaten als die er zijn, anders met algemene kennis. Verzin niets; weet je het niet zeker, zeg dat. ' +
       'Vraag: ' + vraag;
-    function poging(i) {
-      if (i >= ZOEK_MODELLEN.length) return Promise.reject(new Error('zoeken'));
+    function eenPoging(model, metGrounding) {
       var ctrl = ('AbortController' in window) ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 25000) : null;
-      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + ZOEK_MODELLEN[i] +
-        ':generateContent?key=' + encodeURIComponent(key), {
+      var body = { contents: [{ parts: [{ text: prompt }] }] };
+      if (metGrounding) body.tools = [{ google_search: {} }];
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         signal: ctrl ? ctrl.signal : undefined,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          tools: [{ google_search: {} }]
-        })
+        body: JSON.stringify(body)
       }).then(function (r) {
         if (timer) clearTimeout(timer);
         if (!r.ok) throw new Error('zoeken ' + r.status);
@@ -687,16 +752,31 @@ if (typeof document !== 'undefined') {
       }).then(function (json) {
         var uit = parseZoekAntwoord(json);
         if (!uit) throw new Error('leeg');
+        uit.metGrounding = metGrounding;
         return uit;
       }).catch(function (e) {
         if (timer) clearTimeout(timer);
-        return poging(i + 1);
+        throw e;
       });
+    }
+    /* Eerst echt zoeken met grounding over alle modellen; lukt grounding
+       nergens (sleutel/model), dan alsnog antwoord zonder grounding voor
+       algemene vragen zoals "hoe wordt boter gemaakt", eerlijk gelabeld
+       als Gemini-antwoord zonder internetbron. Nooit nep, nooit alleen
+       een Google-link als er een echt antwoord te geven is. */
+    function poging(i) {
+      if (i < ZOEK_MODELLEN.length)
+        return eenPoging(ZOEK_MODELLEN[i], true).catch(function () { return poging(i + 1); });
+      var j = i - ZOEK_MODELLEN.length;
+      if (j < ZOEK_MODELLEN.length)
+        return eenPoging(ZOEK_MODELLEN[j], false).catch(function () { return poging(i + 1); });
+      return Promise.reject(new Error('zoeken'));
     }
     return poging(0).then(function (uit) {
       var bron = uit.bronnen[0];
       zoekKaart(cap(vraag), uit.tekst,
-        bron ? 'Bron: ' + bron.titel : 'Bron: Google Search via Gemini',
+        bron ? 'Bron: ' + bron.titel
+          : (uit.metGrounding ? 'Bron: Google Search via Gemini' : 'Antwoord van Gemini, geen internetbron'),
         bron ? bron.url : zoekLink(vraag));
       status('');
       if (spreekZelf) zegTekst(uit.tekst);
@@ -718,7 +798,7 @@ if (typeof document !== 'undefined') {
     return schoonNummer(c[norm(naam)] || '');
   }
   function actieKaart(titel, tekst, knopTekst, url, toonContactVeld) {
-    if (chatOpen && !toonContactVeld) {
+    if ((chatOpen || transcriptOpen) && !toonContactVeld) {
       chatBericht(tekst, 'muis', knopTekst, url);
       return;
     }
@@ -1051,7 +1131,18 @@ if (typeof document !== 'undefined') {
   function verwerkBericht(msg) {
     if (msg.setupComplete || msg.setup_complete) {
       setupKlaar = true; status(''); laatsteSpraak = Date.now();
-      if (!greeted) { greeted = true; clientTekst('Begroet Robert exact met: Hallo Robert, wat kan ik voor je doen?'); }
+      toonTranscript();
+      if (!greeted) {
+        greeted = true;
+        /* Pauze voor begroeting (Robert 2026-12-22): niet gelijk praten
+           zodra de app opent. */
+        if (begroetingTimer) clearTimeout(begroetingTimer);
+        begroetingTimer = setTimeout(function () {
+          begroetingTimer = null;
+          if (actief && setupKlaar)
+            clientTekst('Begroet Robert exact met: Hallo Robert, wat kan ik voor je doen?');
+        }, BEGROETING_PAUZE_MS);
+      }
       return;
     }
     if (msg.toolCall && msg.toolCall.functionCalls) {
@@ -1106,18 +1197,21 @@ if (typeof document !== 'undefined') {
     if (sc.inputTranscription && sc.inputTranscription.text) {
       inputTekst += sc.inputTranscription.text; laatsteSpraak = Date.now();
       bel('jijTekst', inputTekst.trim());
+      liveBubbel('ik', inputTekst);
       if (isStopCommando(inputTekst)) { stopGesprek(''); return; }
     }
     if (sc.outputTranscription && sc.outputTranscription.text) {
       outputTekst += sc.outputTranscription.text;
-      bel('muisTekst', sc.outputTranscription.text.trim());
+      bel('muisTekst', outputTekst.trim());
+      liveBubbel('muis', outputTekst);
     }
     var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
     parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data) speelPcm(p.inlineData.data);
-      if (p.text) bel('muisTekst', p.text.trim());
+      if (p.text) { outputTekst += p.text; bel('muisTekst', outputTekst.trim()); liveBubbel('muis', outputTekst); }
     });
     if (sc.turnComplete) {
+      sluitLiveBubbels();
       var gehoord = inputTekst; inputTekst = '';
       var uit = outputTekst; outputTekst = '';
       var wensGehoord = parseMuisje(gehoord);
@@ -1188,7 +1282,8 @@ if (typeof document !== 'undefined') {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       status('Microfoon niet beschikbaar in deze browser.'); return;
     }
-    actief = true; setupKlaar = false; poging = 0; greeted = false; inputTekst = '';
+    chatOpen = false; /* live praten is niet stil typen */
+    actief = true; setupKlaar = false; poging = 0; greeted = false; inputTekst = ''; outputTekst = ''; sluitLiveBubbels(); toonTranscript();
     $('figuur').classList.add('aan'); checklist(); status('');
     playCtx = playCtx || new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
     try { var rp = playCtx.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} playNext = 0; playingUntil = 0;
@@ -1212,6 +1307,8 @@ if (typeof document !== 'undefined') {
   }
   function stopGesprek(melding) {
     actief = false; setupKlaar = false;
+    if (begroetingTimer) { clearTimeout(begroetingTimer); begroetingTimer = null; }
+    sluitLiveBubbels();
     if (stilTimer) { clearInterval(stilTimer); stilTimer = null; }
     if (processor) { try { processor.disconnect(); } catch (e) {} processor = null; }
     if (source) { try { source.disconnect(); } catch (e) {} source = null; }
@@ -1320,7 +1417,9 @@ if (typeof document !== 'undefined') {
     window.addEventListener('beforeunload', function () { if (actief) stopGesprek(''); });
     $('typenKnop').addEventListener('click', function () {
       var kaart = $('typKaart');
-      var open = kaart.style.display !== 'block';
+      /* Transcript kan de kaart al tonen; Typen schakelt stil typen aan,
+         niet de kaart dicht. */
+      var open = !chatOpen;
       kaart.style.display = open ? 'block' : 'none';
       chatOpen = open;
       if (open) {
@@ -1352,9 +1451,25 @@ if (typeof document !== 'undefined') {
           wachtProduct = '';
           chatBericht('Oké, niets toegevoegd.', 'muis');
           klaar();
-        } else {
-          zetWachtProduct(invoer.replace(/^(bij\s+)?(de\s+|het\s+)?/i, '').trim()).then(klaar, klaar);
+          return;
         }
+        var productWacht = wachtProduct;
+        haalWinkels().then(function (winkels) {
+          bekendeWinkels = winkels; wachtWinkels = winkels;
+          var echt = matchWinkel(invoer, winkels);
+          if (echt) { zetWachtProduct(echt).then(klaar, klaar); return; }
+          /* Vraag of onbekende naam: nooit winkelnaam, product blijft
+             staan tot Robert een echte winkel kiest. */
+          if (isVraagTekst(invoer)) {
+            zoekInternet(invoer, 'typen', false).then(function () {
+              if (wachtProduct === productWacht) vraagWinkel(productWacht).then(klaar, klaar);
+              else klaar();
+            }, klaar);
+          } else {
+            chatBericht('Die winkel ken ik niet. Kies een winkel voor ' + productWacht + ':', 'muis');
+            vraagWinkel(productWacht).then(klaar, klaar);
+          }
+        }).catch(klaar);
         return;
       }
       var wens = parseMuisje(invoer);
@@ -1448,7 +1563,7 @@ if (typeof document !== 'undefined') {
        al op dit toestel staat. Houdt de browser de microfoon zonder tik
        tegen, dan blijft de Praat live-knop staan: één tik en live. */
     if (localStorage.getItem(LS_KEY)) {
-      setTimeout(function () { if (!actief && !document.hidden) startGesprek(); }, 700);
+      setTimeout(function () { if (!actief && !document.hidden && !chatOpen) startGesprek(); }, 700);
     }
     if ('serviceWorker' in navigator) {
       var hadController = !!navigator.serviceWorker.controller;
