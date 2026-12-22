@@ -11,7 +11,7 @@
 <meta property="og:title" content="Zwevende Muis">
 <meta property="og:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
 <meta property="og:url" content="https://sokkenboer.github.io/zwevende-muis-web/">
-<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.7">
+<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.8">
 <meta property="og:image:type" content="image/svg+xml">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
@@ -19,14 +19,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zwevende Muis">
 <meta name="twitter:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
-<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.7">
+<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.8">
 <meta name="twitter:image:alt" content="Zwevende Muis">
-<meta name="msapplication-TileImage" content="muis-icon.svg?v=2.7">
-<link rel="manifest" href="manifest.webmanifest?v=2.7">
-<link rel="icon" href="muis-icon.svg?v=2.7" type="image/svg+xml">
-<link rel="shortcut icon" href="muis-icon.svg?v=2.7" type="image/svg+xml">
-<link rel="apple-touch-icon" href="muis-icon.svg?v=2.7">
-<link rel="mask-icon" href="muis-icon.svg?v=2.7" color="#1d8fe0">
+<meta name="msapplication-TileImage" content="muis-icon.svg?v=2.8">
+<link rel="manifest" href="manifest.webmanifest?v=2.8">
+<link rel="icon" href="muis-icon.svg?v=2.8" type="image/svg+xml">
+<link rel="shortcut icon" href="muis-icon.svg?v=2.8" type="image/svg+xml">
+<link rel="apple-touch-icon" href="muis-icon.svg?v=2.8">
+<link rel="mask-icon" href="muis-icon.svg?v=2.8" color="#1d8fe0">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;color:#fff;text-align:center;font-size:calc(16px*var(--zm-tekst,1));
@@ -38,9 +38,9 @@ body>*{width:100%}
 .kaart.hero{text-align:center;padding:18px 16px}
 h1{font-size:1.45rem;margin:.1em 0}.sub{color:#b9c4d6;font-size:.92rem;margin:4px auto 0}
 #figuur{width:calc(150px*var(--zm-muis,1));height:calc(150px*var(--zm-muis,1));border-radius:50%;border:4px solid #2f7fe0;margin:16px auto 8px;cursor:pointer;
-background:#14213d url('avatar.svg?v=2.7') center/cover no-repeat;
+background:#14213d url('avatar.svg?v=2.8') center/cover no-repeat;
 display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font-weight:800;font-size:1.05rem;text-shadow:0 1px 6px #000,0 0 12px #000}
-#figuur.aan{border-color:#e5484d;box-shadow:0 0 0 6px rgba(229,72,77,.35)}
+#figuur.aan{border-color:#2ea86a;box-shadow:0 0 0 6px rgba(46,168,106,.35)}
 #status{min-height:1.5em;font-weight:700;margin:8px 0 4px}
 button{padding:calc(12px*var(--zm-knop,1)) calc(20px*var(--zm-knop,1));border:0;border-radius:999px;background:#1d8fe0;color:#fff;font-weight:800;font-size:calc(1rem*var(--zm-knop,1));cursor:pointer}
 button.grijs{background:#33415c}button:disabled{opacity:.55}
@@ -56,7 +56,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2b3f66;backgr
 #bewaarMelding,#typMelding,#lijstMelding{display:none;margin-top:14px;padding:14px 16px;border-radius:14px;border:2px solid #1d8fe0;background:#1b2a44;font-size:1.08rem;font-weight:700;line-height:1.5;text-align:left}
 #lijstMelding{max-width:34em;margin-left:auto;margin-right:auto}
 #bewaarMelding.ok,#typMelding.ok,#lijstMelding.ok{display:block;border-color:#2ea86a;background:#14532d}
-#bewaarMelding.fout,#typMelding.fout,#lijstMelding.fout{display:block;border-color:#e5484d;background:#3a1720}
+#bewaarMelding.fout,#typMelding.fout,#lijstMelding.fout{display:block;border-color:#2f7fe0;background:#14213d}
 #bewaarMelding.letop,#typMelding.letop,#lijstMelding.letop{display:block;border-color:#f5c542;background:#2a2410}
 #bewaarMelding.bezig,#typMelding.bezig,#lijstMelding.bezig{display:block}
 .check{color:#cfe0f5;line-height:1.7}
@@ -93,9 +93,9 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shad
 
 <div class="kaart hero">
 <h1>Zwevende Muis</h1>
-<p class="sub">Gemini Live praat hier, niet Muse.</p>
+<p class="sub">Gemini Live</p>
 <div id="figuur" role="button" aria-label="Tik om te praten of te stoppen">Tik &amp; praat</div>
-<div id="status">Microfoon uit in rust. Tik op Muis om te praten.</div>
+<div id="status"></div>
 <button id="praatKnop">🎤 Praat live</button>
 <button id="typenKnop">✏️ Typen</button>
 </div>
@@ -104,7 +104,6 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shad
 
 <div class="kaart" id="wensKaart">
   <div id="wensTekst" style="font-weight:700">Niet gelukt. Typ het hieronder.</div>
-  <label for="wensTyp">Typ je wens</label>
   <input id="wensTyp" type="text" autocomplete="off">
   <div class="rij"><button id="wensKnop">Verstuur</button></div>
 </div>
@@ -115,16 +114,13 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shad
 </div>
 
 <div class="kaart" id="typKaart">
-  <h2>Of typen</h2>
-  <label for="typ">Bijvoorbeeld: zet pindakaas bij de aldi</label>
-  <input id="typ" type="text" placeholder="zet pindakaas bij de aldi">
+  <input id="typ" type="text">
   <div class="rij"><button id="typKnop">Zet op lijst</button></div>
   <div id="typMelding" role="status" aria-live="polite"></div>
 </div>
 
 <details class="kaart" id="instelKaart">
   <summary>Eenmalig instellen</summary>
-  <p id="instelUitleg" style="color:#b9c4d6;margin:.6em 0">Alleen invullen wat nog ontbreekt. Bewaard op dit toestel.</p>
   <div class="check">
     <div id="checkSleutel">○ Sleutel</div>
     <div id="checkCode">○ Deelcode</div>
@@ -147,20 +143,13 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shad
 
 <details class="kaart" id="installeerKaart">
   <summary>Installeren op beginscherm</summary>
-  <p style="color:#b9c4d6;margin:.6em 0">Webversie: eigen scherm in de browser. Echt zweven over andere apps kan web niet — dat kan alleen de Android-app.</p>
-  <div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=2.7#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D2.7;end" style="display:inline-block;text-decoration:none;background:#1d8fe0;color:#fff;font-weight:800;border-radius:999px;font-size:1.05rem;padding:14px 24px">⬇️ Open in Chrome om te installeren</a></div>
-  <div id="installeerHulp" style="margin-top:12px;background:#1b2a44;border:2px solid #1d8fe0;border-radius:16px;padding:14px 16px;text-align:left;font-size:1.02rem;line-height:1.55">
-  <b>Installeren lukt alleen in Chrome, niet in de Muse-app.</b><br>
-  1. Tik op de blauwe knop hierboven: die opent deze pagina in <b>Chrome</b>.<br>
-  2. Tik in Chrome rechtsboven op <b>⋮</b>.<br>
-  3. Tik op <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.<br>
-  <span style="color:#b9c4d6">iPhone: Safari → Deel → Zet op beginscherm.</span>
-  </div>
+  <div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=2.8#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D2.8;end" style="display:inline-block;text-decoration:none;background:#1d8fe0;color:#fff;font-weight:800;border-radius:999px;font-size:1.05rem;padding:14px 24px">⬇️ Open in Chrome om te installeren</a></div>
+  <div id="installeerHulp" style="margin-top:12px;text-align:left"></div>
 </details>
 
 <footer>Developed by Robert Reestman · <span id="versie"></span></footer>
-<script src="sync.js?v=2.7"></script>
-<script src="app.js?v=2.7"></script>
+<script src="sync.js?v=2.8"></script>
+<script src="app.js?v=2.8"></script>
 <script>
 (function(){
   var promptEvent=null;
@@ -191,7 +180,7 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shad
       if(android&&!standalone){return;} /* intent-link opent Chrome, fallback is gewone https-link */
       e.preventDefault();
       h.style.borderColor='#f5c542';h.style.background='#2a2410';
-      h.innerHTML='<b>Hier kan installeren niet.</b> Open deze pagina in <b>Chrome</b> en tik daar op <b>⋮ → App installeren</b> (of Toevoegen aan startscherm).<br><span style="color:#b9c4d6">iPhone: Safari → Deel → Zet op beginscherm.</span>';
+      h.textContent='Hier kan installeren niet. Open in Chrome.';
       h.scrollIntoView({behavior:'smooth',block:'center'});
     });
   });

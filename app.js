@@ -1,10 +1,11 @@
 'use strict';
-/* Zwevende Muis webversie v2.7 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.8 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
-   Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v2.7 web';
-var VERSIENUMMER = '2.7';
+   Bij openen meteen live proberen; browser kan microfoon zonder tik tegenhouden.
+   App sluiten/verbergen stopt live en microfoon direct. */
+var VERSIE = 'v2.8 web';
+var VERSIENUMMER = '2.8';
 
 /* Versienummers vergelijken ('2.10' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
@@ -218,7 +219,7 @@ if (typeof document !== 'undefined') {
         ? 'Alleen je sleutel nog invullen.'
         : 'Alleen invullen wat nog ontbreekt. Bewaard op dit toestel.');
     var pk = $('praatKnop');
-    if (pk) pk.textContent = actief ? '⏹ Stop' : '🎤 Praat live';
+    if (pk) { pk.textContent = '🎤 Praat live'; pk.style.display = actief ? 'none' : ''; }
     werkBalkenBij();
   }
 
@@ -264,7 +265,7 @@ if (typeof document !== 'undefined') {
   }
 
 
-  /* --- muisje-wensen: versleuteld naar Muse's brievenbus (v2.7) ---
+  /* --- muisje-wensen: versleuteld naar Muse's brievenbus (v2.8) ---
      Zelfde mailbox/protocol als Shopping List: RSA-OAEP/SHA-256 met
      Muse's publieke sleutel, wensformaat {v,id,at,bron,wens}.
      Alleen Muse kan lezen; privésleutel staat nergens in de app.
@@ -527,7 +528,7 @@ if (typeof document !== 'undefined') {
   }
   function verwerkBericht(msg) {
     if (msg.setupComplete || msg.setup_complete) {
-      setupKlaar = true; status('Praat maar! 🎤'); laatsteSpraak = Date.now();
+      setupKlaar = true; status(''); laatsteSpraak = Date.now();
       if (!greeted) { greeted = true; clientTekst('Begroet Robert exact met: Hallo Robert, wat kan ik voor je doen?'); }
       return;
     }
@@ -559,7 +560,7 @@ if (typeof document !== 'undefined') {
     if (sc.inputTranscription && sc.inputTranscription.text) {
       inputTekst += sc.inputTranscription.text; laatsteSpraak = Date.now();
       bel('jijTekst', inputTekst.trim());
-      if (/\bstop\b/i.test(inputTekst)) { stopGesprek('Gestopt. Microfoon uit.'); return; }
+      if (/\bstop\b/i.test(inputTekst)) { stopGesprek(''); return; }
     }
     if (sc.outputTranscription && sc.outputTranscription.text) {
       outputTekst += sc.outputTranscription.text;
@@ -628,14 +629,14 @@ if (typeof document !== 'undefined') {
     };
   }
   function startGesprek() {
-    if (actief) { stopGesprek('Gestopt. Microfoon uit.'); return; }
+    if (actief) { stopGesprek(''); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      status('Microfoon niet beschikbaar in deze browser. Typ hieronder: zet pindakaas bij de aldi'); return;
+      status('Microfoon niet beschikbaar in deze browser.'); return;
     }
     actief = true; setupKlaar = false; poging = 0; greeted = false; inputTekst = '';
-    $('figuur').classList.add('aan'); checklist(); status('Microfoon vragen…');
+    $('figuur').classList.add('aan'); checklist(); status('');
     playCtx = playCtx || new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
-    playCtx.resume(); playNext = 0; playingUntil = 0;
+    try { var rp = playCtx.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} playNext = 0; playingUntil = 0;
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
       .then(function (s) {
         if (!actief) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
@@ -648,11 +649,11 @@ if (typeof document !== 'undefined') {
         laatsteSpraak = Date.now();
         stilTimer = setInterval(function () {
           if (actief && setupKlaar && Date.now() - laatsteSpraak > 20000)
-            stopGesprek('20 seconden stil. Microfoon uit.');
+            stopGesprek('');
         }, 1000);
         verbind();
       })
-      .catch(function () { stopGesprek('Microfoon geweigerd. Sta microfoon toe in de browser, of typ hieronder.'); });
+      .catch(function () { stopGesprek('Tik op Muis om live te gaan.'); });
   }
   function stopGesprek(melding) {
     actief = false; setupKlaar = false;
@@ -713,8 +714,8 @@ if (typeof document !== 'undefined') {
     }
     var bewaardeCode = (localStorage.getItem(LS_CODE) || '').trim();
     if (bewaardeCode) sleutelSync(bewaardeCode).then(function (r) {
-      if (r && r.actie === 'opgehaald') status('Gemini-sleutel opgehaald ✓ Tik op Muis om te praten.');
-      else if (r && r.actie === 'gepusht') status('Gemini-sleutel versleuteld gesynchroniseerd ✓ Tik op Muis om te praten.');
+      if (r && r.actie === 'opgehaald') status('');
+      else if (r && r.actie === 'gepusht') status('');
     }).catch(function () {});
     pasLayoutToe(false);
     $('wensKnop').addEventListener('click', function () {
@@ -729,6 +730,14 @@ if (typeof document !== 'undefined') {
     });
     $('figuur').addEventListener('click', startGesprek);
     $('praatKnop').addEventListener('click', startGesprek);
+    /* App sluiten/verbergen/wegvegen = direct stoppen met luisteren
+       (Robert 2026-12-22): microfoon en live-sessie uit, niets op
+       de achtergrond. Terugkomen start niet vanzelf opnieuw. */
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && actief) stopGesprek('');
+    });
+    window.addEventListener('pagehide', function () { if (actief) stopGesprek(''); });
+    window.addEventListener('beforeunload', function () { if (actief) stopGesprek(''); });
     $('typenKnop').addEventListener('click', function () {
       var kaart = $('typKaart');
       var open = kaart.style.display !== 'block';
@@ -811,6 +820,12 @@ if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) controleerVersie();
     });
+    /* Gelijk live bij openen (Robert 2026-12-22), alleen als de sleutel
+       al op dit toestel staat. Houdt de browser de microfoon zonder tik
+       tegen, dan blijft de Praat live-knop staan: één tik en live. */
+    if (localStorage.getItem(LS_KEY)) {
+      setTimeout(function () { if (!actief && !document.hidden) startGesprek(); }, 700);
+    }
     if ('serviceWorker' in navigator) {
       var hadController = !!navigator.serviceWorker.controller;
       var herladen = false;
