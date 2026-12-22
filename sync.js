@@ -187,15 +187,22 @@
   function http(method, url, body) {
     if (method === 'GET')
       url += (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now() + '-' + Math.floor(Math.random() * 1e9);
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
     return fetch(url, {
       method: method,
       cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined,
       headers: body ? { 'Content-Type': 'application/json', 'Accept': 'application/json' }
                     : { 'Accept': 'application/json' },
       body: body || undefined
     }).then(function (r) {
+      if (timer) clearTimeout(timer);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.text();
+    }).catch(function (e) {
+      if (timer) clearTimeout(timer);
+      throw e;
     });
   }
   function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
@@ -356,8 +363,14 @@
       .catch(function () { fire(null, null, 'Gedeelde lijst maken lukte niet — is er internet?'); })
       .then(function () { syncing = false; });
   }
-  function joinShared(rawCode, payload) {
-    if (syncing) return; syncing = true;
+  function joinShared(rawCode, payload, poging) {
+    if (syncing) {
+      poging = (poging || 0) + 1;
+      if (poging > 40) { fire(null, null, 'Verbinden lukte niet — er liep al een synchronisatie. Probeer opnieuw.'); return; }
+      setTimeout(function () { joinShared(rawCode, payload, poging); }, 500);
+      return;
+    }
+    syncing = true;
     var code = normalizeCodeInput(rawCode);
     var tokenPromise;
     if (!isShortCode(code) && code.length < 12) {
@@ -380,8 +393,13 @@
         : 'Verbinden lukte niet — is er internet?');
     }).then(function () { syncing = false; });
   }
-  function syncShared(payload) {
-    if (syncing) return;
+  function syncShared(payload, poging) {
+    if (syncing) {
+      poging = (poging || 0) + 1;
+      if (poging > 40) { fire(null, null, 'Synchroniseren lukte niet — er liep al een synchronisatie. Probeer opnieuw.'); return; }
+      setTimeout(function () { syncShared(payload, poging); }, 500);
+      return;
+    }
     var code = lsGet(LS_CODE);
     if (!code) return;
     syncing = true;

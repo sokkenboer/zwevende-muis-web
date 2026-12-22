@@ -1,16 +1,16 @@
 'use strict';
-/* Zwevende Muis webversie v2.1 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.2 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v2.1 web';
+var VERSIE = 'v2.2 web';
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
   'Boodschappenlijst: zegt Robert "zet <product> bij (de) <winkel>" (ook met op de lijst), roep dan ' +
   'ALTIJD meteen de functie zet_op_lijst aan met dat product en die winkel. Zeg vooraf niets en beweer ' +
-  'nooit dat iets op de lijst staat voordat het functieresultaat terug is. Bevestig daarna alleen kort ' +
-  'met het resultaat, bijvoorbeeld: ✓ Pindakaas → Aldi Nederland. Mislukt het of is er geen deelcode ' +
+  'nooit dat iets op de lijst staat voordat het functieresultaat terug is. Bevestig daarna alleen met ' +
+  'het woord: Gedaan. Mislukt het of is er geen deelcode ' +
   'bewaard, zeg dat eerlijk en dat de deelcode één keer in de app geplakt moet worden. ' +
   'Verwijderen of afvinken kun je niet; zeg dat eerlijk als Robert dat vraagt.';
 var MODELLEN = ['models/gemini-4-live', 'models/gemini-3.8-live'];
@@ -94,6 +94,41 @@ if (typeof document !== 'undefined') {
     el.className = soort || 'bezig';
     try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
   }
+  /* Grote melding direct onder de Zet-op-lijst-knop: status en ballonnen
+     staan bovenaan de pagina, buiten beeld bij de typkaart, dus tikken
+     leek stil niets te doen (Robert 2026-12-22). */
+  function typMelding(t, soort) {
+    status(t);
+    var el = $('typMelding');
+    if (!el) return;
+    el.textContent = t;
+    el.className = soort || 'bezig';
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  }
+  function zegGedaan() {
+    try {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      var u = new SpeechSynthesisUtterance('Gedaan');
+      u.lang = 'nl-NL'; u.rate = 1;
+      var stemmen = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      for (var i = 0; i < stemmen.length; i++) {
+        if (/^nl/i.test(stemmen[i].lang) && /female|vrouw|zira|fenna|claire/i.test(stemmen[i].name)) { u.voice = stemmen[i]; break; }
+      }
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  /* Bevestiging pas na schrijven + teruglezen (zetOpLijst verifieert):
+     groot zichtbaar onder de knop en uitgesproken "Gedaan". Bij spraak
+     zegt Gemini zelf "Gedaan" (instructie), dus daar geen dubbele stem. */
+  function bevestigLijst(r, uitspreken) {
+    bel('muisTekst', r.tekst);
+    if (r.ok) {
+      typMelding('✅ Gedaan: ' + r.tekst, 'ok');
+      if (uitspreken) zegGedaan();
+    } else {
+      typMelding('❌ ' + r.tekst, 'fout');
+    }
+  }
   function bel(wie, tekst) {
     if (!tekst) return;
     var el = $(wie); el.textContent = tekst; el.parentElement.style.display = 'block';
@@ -125,7 +160,12 @@ if (typeof document !== 'undefined') {
       var r = addToPayload(ev.payload, product, winkel);
       return syncStap(function () { window.AndroidSync.syncNow(r.payload); }).then(function (ev2) {
         if (ev2.payload && payloadHeeft(ev2.payload, r.product, r.winkel))
-          return { ok: true, tekst: '✓ ' + r.product + ' → ' + r.winkel };
+          /* echt teruglezen van de server voordat er bevestigd wordt */
+          return syncStap(function () { window.AndroidSync.join(code, '{"stores":[]}'); }).then(function (evLees) {
+            if (evLees.payload && payloadHeeft(evLees.payload, r.product, r.winkel))
+              return { ok: true, tekst: '✓ ' + r.product + ' → ' + r.winkel };
+            return { ok: false, tekst: 'Schrijven naar Shopping List is niet bevestigd bij teruglezen; er staat mogelijk niets op de lijst.' };
+          });
         /* gelijktijdige sync overschreef: één herkansing */
         var basis = ev2.payload || r.payload;
         var r2 = addToPayload(basis, product, winkel, Date.now() + 1);
@@ -299,8 +339,9 @@ if (typeof document !== 'undefined') {
       msg.toolCall.functionCalls.forEach(function (fc) {
         var args = fc.args || {};
         toolSleutel = norm(args.product) + '|' + norm(args.winkel);
+        typMelding('⏳ Op lijst zetten…', 'bezig');
         zetOpLijst(args.product || '', args.winkel || '').then(function (r) {
-          bel('muisTekst', r.tekst);
+          bevestigLijst(r, false);
           if (ws && ws.readyState === 1) ws.send(JSON.stringify({ toolResponse: { functionResponses: [
             { id: fc.id, name: fc.name, response: { output: r.tekst } }] } }));
         });
@@ -327,9 +368,12 @@ if (typeof document !== 'undefined') {
         var sleutel = norm(z.product) + '|' + norm(z.winkel);
         if (sleutel !== toolSleutel && sleutel !== vangnetSleutel) {
           vangnetSleutel = sleutel;
+          typMelding('⏳ Op lijst zetten…', 'bezig');
           zetOpLijst(z.product, z.winkel).then(function (r) {
-            bel('muisTekst', r.tekst);
-            clientTekst('Zeg exact dit tegen Robert en niets anders: ' + r.tekst);
+            bevestigLijst(r, false);
+            clientTekst(r.ok
+              ? 'Zeg exact dit tegen Robert en niets anders: Gedaan'
+              : 'Zeg exact dit tegen Robert en niets anders: ' + r.tekst);
           });
         }
       }
@@ -448,10 +492,20 @@ if (typeof document !== 'undefined') {
     $('bewaar').addEventListener('click', bewaar);
     $('wis').addEventListener('click', wis);
     $('typKnop').addEventListener('click', function () {
-      var z = parseZet($('typ').value);
-      if (!z) { status('Typ bijvoorbeeld: zet pindakaas bij de aldi'); return; }
-      bel('jijTekst', $('typ').value.trim()); status('Op lijst zetten…');
-      zetOpLijst(z.product, z.winkel).then(function (r) { bel('muisTekst', r.tekst); status(r.tekst); });
+      var invoer = $('typ').value.trim();
+      if (!invoer) { typMelding('⚠️ Typ eerst iets, bijvoorbeeld: zet pindakaas bij de aldi', 'letop'); return; }
+      var z = parseZet(invoer);
+      if (!z) { typMelding('⚠️ Dat begreep ik niet. Typ bijvoorbeeld: zet pindakaas bij de aldi', 'letop'); return; }
+      bel('jijTekst', invoer);
+      var knop = $('typKnop'); knop.disabled = true;
+      typMelding('⏳ Op lijst zetten…', 'bezig');
+      zetOpLijst(z.product, z.winkel).then(function (r) {
+        knop.disabled = false;
+        bevestigLijst(r, true);
+      }).catch(function (e) {
+        knop.disabled = false;
+        typMelding('❌ Op lijst zetten mislukte (' + (e && e.message ? e.message : 'onbekend') + '); er is niets bevestigd op de lijst gezet.', 'fout');
+      });
     });
     /* Update betrouwbaar: updateViaCache:'none' + actief update() bij openen
        en terugkeren naar de app; zodra een nieuwe versie de controle overneemt
