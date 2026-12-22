@@ -1,10 +1,10 @@
 'use strict';
-/* Zwevende Muis webversie v2.6 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.7 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v2.6 web';
-var VERSIENUMMER = '2.6';
+var VERSIE = 'v2.7 web';
+var VERSIENUMMER = '2.7';
 
 /* Versienummers vergelijken ('2.10' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
@@ -199,9 +199,24 @@ if (typeof document !== 'undefined') {
       installeerKaart.style.display = (draaitGeinstalleerd || appGeinstalleerdBekend) ? 'none' : '';
   }
   function checklist() {
-    $('checkSleutel').textContent = (localStorage.getItem(LS_KEY) ? '✓' : '○') + ' Gemini-sleutel';
-    $('checkCode').textContent = (localStorage.getItem(LS_CODE) ? '✓' : '○') + ' Shopping List-deelcode';
-    $('checkMic').textContent = (actief ? '🎤' : '○') + ' Microfoon ' + (actief ? 'aan (gesprek)' : 'uit in rust');
+    /* Alleen tonen wat nog ontbreekt (Robert 2026-12-22): staat de sleutel
+       al, dan geen sleutelvak; staat de deelcode al, dan geen deelcodevak. */
+    var heeftSleutel = !!localStorage.getItem(LS_KEY);
+    var heeftCode = !!localStorage.getItem(LS_CODE);
+    $('checkSleutel').textContent = (heeftSleutel ? '✓' : '○') + ' Sleutel';
+    $('checkCode').textContent = (heeftCode ? '✓' : '○') + ' Deelcode';
+    document.documentElement.classList.toggle('heeft-sleutel', heeftSleutel);
+    document.documentElement.classList.toggle('heeft-deelcode', heeftCode);
+    var sv = $('sleutelVeld'); if (sv) sv.style.display = heeftSleutel ? 'none' : '';
+    var dv = $('deelcodeVeld'); if (dv) dv.style.display = heeftCode ? 'none' : '';
+    var wisKnop = $('wis');
+    if (wisKnop) wisKnop.style.display = (heeftSleutel || heeftCode) ? '' : 'none';
+    var uitleg = $('instelUitleg');
+    if (uitleg) uitleg.textContent = heeftSleutel && !heeftCode
+      ? 'Alleen je deelcode nog invullen.'
+      : (!heeftSleutel && heeftCode
+        ? 'Alleen je sleutel nog invullen.'
+        : 'Alleen invullen wat nog ontbreekt. Bewaard op dit toestel.');
     var pk = $('praatKnop');
     if (pk) pk.textContent = actief ? '⏹ Stop' : '🎤 Praat live';
     werkBalkenBij();
@@ -249,7 +264,7 @@ if (typeof document !== 'undefined') {
   }
 
 
-  /* --- muisje-wensen: versleuteld naar Muse's brievenbus (v2.6) ---
+  /* --- muisje-wensen: versleuteld naar Muse's brievenbus (v2.7) ---
      Zelfde mailbox/protocol als Shopping List: RSA-OAEP/SHA-256 met
      Muse's publieke sleutel, wensformaat {v,id,at,bron,wens}.
      Alleen Muse kan lezen; privésleutel staat nergens in de app.

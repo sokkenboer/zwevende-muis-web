@@ -11,7 +11,7 @@
 <meta property="og:title" content="Zwevende Muis">
 <meta property="og:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
 <meta property="og:url" content="https://sokkenboer.github.io/zwevende-muis-web/">
-<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.6">
+<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.7">
 <meta property="og:image:type" content="image/svg+xml">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
@@ -19,14 +19,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zwevende Muis">
 <meta name="twitter:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
-<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.6">
+<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.7">
 <meta name="twitter:image:alt" content="Zwevende Muis">
-<meta name="msapplication-TileImage" content="muis-icon.svg?v=2.6">
-<link rel="manifest" href="manifest.webmanifest?v=2.6">
-<link rel="icon" href="muis-icon.svg?v=2.6" type="image/svg+xml">
-<link rel="shortcut icon" href="muis-icon.svg?v=2.6" type="image/svg+xml">
-<link rel="apple-touch-icon" href="muis-icon.svg?v=2.6">
-<link rel="mask-icon" href="muis-icon.svg?v=2.6" color="#1d8fe0">
+<meta name="msapplication-TileImage" content="muis-icon.svg?v=2.7">
+<link rel="manifest" href="manifest.webmanifest?v=2.7">
+<link rel="icon" href="muis-icon.svg?v=2.7" type="image/svg+xml">
+<link rel="shortcut icon" href="muis-icon.svg?v=2.7" type="image/svg+xml">
+<link rel="apple-touch-icon" href="muis-icon.svg?v=2.7">
+<link rel="mask-icon" href="muis-icon.svg?v=2.7" color="#1d8fe0">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;color:#fff;text-align:center;font-size:calc(16px*var(--zm-tekst,1));
@@ -38,7 +38,7 @@ body>*{width:100%}
 .kaart.hero{text-align:center;padding:18px 16px}
 h1{font-size:1.45rem;margin:.1em 0}.sub{color:#b9c4d6;font-size:.92rem;margin:4px auto 0}
 #figuur{width:calc(150px*var(--zm-muis,1));height:calc(150px*var(--zm-muis,1));border-radius:50%;border:4px solid #2f7fe0;margin:16px auto 8px;cursor:pointer;
-background:#14213d url('avatar.svg?v=2.6') center/cover no-repeat;
+background:#14213d url('avatar.svg?v=2.7') center/cover no-repeat;
 display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font-weight:800;font-size:1.05rem;text-shadow:0 1px 6px #000,0 0 12px #000}
 #figuur.aan{border-color:#e5484d;box-shadow:0 0 0 6px rgba(229,72,77,.35)}
 #status{min-height:1.5em;font-weight:700;margin:8px 0 4px}
@@ -61,12 +61,15 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2b3f66;backgr
 #bewaarMelding.bezig,#typMelding.bezig,#lijstMelding.bezig{display:block}
 .check{color:#cfe0f5;line-height:1.7}
 details.kaart summary{cursor:pointer;font-weight:800;font-size:1.02rem}
+#wis{background:transparent;color:#9fb4d0;font-weight:600;font-size:.85rem;padding:8px 6px;text-decoration:underline}
 #typKaart{display:none}
 #wensKaart{display:none}
 body.licht .kaart{background:#eaf3ff;color:#14213d}
 body.licht .sub{color:#3b5578}
 body.licht input{background:#fff;color:#14213d;border-color:#b9cfe8}
 .balken-weg #instelKaart,.balken-weg #installeerKaart{display:none!important}
+.heeft-sleutel #sleutelVeld{display:none!important}
+.heeft-deelcode #deelcodeVeld{display:none!important}
 /* Footer altijd helemaal onderaan het scherm (Robert 2026-12-22),
    ook als de balken weg zijn en er alleen de Muis-kaart staat. */
 footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shadow:0 1px 4px rgba(10,30,60,.5)}
@@ -75,6 +78,8 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shad
 /* Geïnstalleerd + ingesteld: geen instel-/installeerbalken (Robert 2026-12-22).
    Direct in head, zodat ze ook niet even in beeld flitsen. */
 (function(){try{
+  if(localStorage.getItem('zwevende_muis_web_gemini_key'))document.documentElement.className+=' heeft-sleutel';
+  if(localStorage.getItem('zwevende_muis_web_deelcode'))document.documentElement.className+=' heeft-deelcode';
   var ua=navigator.userAgent||'';
   if(/;\s*wv\)|WebView|Muse|FBAN|FBAV|Instagram|MicroMessenger|Line\//i.test(ua))return;
   var geinstalleerd=/iphone|ipad|ipod/i.test(ua)?window.navigator.standalone===true:
@@ -119,20 +124,23 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shad
 
 <details class="kaart" id="instelKaart">
   <summary>Eenmalig instellen</summary>
-  <p style="color:#b9c4d6;margin:.6em 0">Sleutel en deelcode blijven op dit toestel bewaard. De Gemini-sleutel synct versleuteld met je deelcode: op een tweede toestel alleen de deelcode invoeren en de sleutel komt mee.</p>
+  <p id="instelUitleg" style="color:#b9c4d6;margin:.6em 0">Alleen invullen wat nog ontbreekt. Bewaard op dit toestel.</p>
   <div class="check">
-    <div id="checkSleutel">○ Gemini-sleutel</div>
-    <div id="checkCode">○ Shopping List-deelcode</div>
-    <div id="checkMic">○ Microfoon uit in rust</div>
+    <div id="checkSleutel">○ Sleutel</div>
+    <div id="checkCode">○ Deelcode</div>
   </div>
-  <label for="sleutel">Gemini-sleutel (plak hier; onthouden op dit toestel en versleuteld gesynchroniseerd)</label>
-  <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener" style="display:inline-block;margin:2px 0 8px;color:#8db4ff;font-weight:700">🔑 Gemini-sleutel ophalen</a>
-  <input id="sleutel" type="password" autocomplete="off" placeholder="Plak sleutel">
-  <label for="deelcode">Shopping List-deelcode (uit Shopping List, sync/delen-knop)</label>
-  <input id="deelcode" type="text" autocomplete="off" placeholder="XXXX-XXXX">
+  <div id="sleutelVeld">
+    <label for="sleutel">Gemini-sleutel</label>
+    <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener" style="display:inline-block;margin:2px 0 8px;color:#8db4ff;font-weight:700">🔑 Gemini-sleutel ophalen</a>
+    <input id="sleutel" type="password" autocomplete="off" placeholder="Plak sleutel">
+  </div>
+  <div id="deelcodeVeld">
+    <label for="deelcode">Shopping List-deelcode</label>
+    <input id="deelcode" type="text" autocomplete="off" placeholder="XXXX-XXXX">
+  </div>
   <div class="rij">
     <button id="bewaar">Bewaar</button>
-    <button id="wis" class="grijs">Wis sleutel + deelcode</button>
+    <button id="wis">Wis sleutel + deelcode</button>
   </div>
   <div id="bewaarMelding" role="status" aria-live="polite"></div>
 </details>
@@ -140,7 +148,7 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shad
 <details class="kaart" id="installeerKaart">
   <summary>Installeren op beginscherm</summary>
   <p style="color:#b9c4d6;margin:.6em 0">Webversie: eigen scherm in de browser. Echt zweven over andere apps kan web niet — dat kan alleen de Android-app.</p>
-  <div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=2.6#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D2.6;end" style="display:inline-block;text-decoration:none;background:#1d8fe0;color:#fff;font-weight:800;border-radius:999px;font-size:1.05rem;padding:14px 24px">⬇️ Open in Chrome om te installeren</a></div>
+  <div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=2.7#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D2.7;end" style="display:inline-block;text-decoration:none;background:#1d8fe0;color:#fff;font-weight:800;border-radius:999px;font-size:1.05rem;padding:14px 24px">⬇️ Open in Chrome om te installeren</a></div>
   <div id="installeerHulp" style="margin-top:12px;background:#1b2a44;border:2px solid #1d8fe0;border-radius:16px;padding:14px 16px;text-align:left;font-size:1.02rem;line-height:1.55">
   <b>Installeren lukt alleen in Chrome, niet in de Muse-app.</b><br>
   1. Tik op de blauwe knop hierboven: die opent deze pagina in <b>Chrome</b>.<br>
@@ -151,8 +159,8 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:auto;padding-top:18px;text-shad
 </details>
 
 <footer>Developed by Robert Reestman · <span id="versie"></span></footer>
-<script src="sync.js?v=2.6"></script>
-<script src="app.js?v=2.6"></script>
+<script src="sync.js?v=2.7"></script>
+<script src="app.js?v=2.7"></script>
 <script>
 (function(){
   var promptEvent=null;
