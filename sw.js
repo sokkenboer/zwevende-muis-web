@@ -1,5 +1,5 @@
 'use strict';
-/* v2.11: updates echt betrouwbaar, ook tegen de GitHub Pages-CDN.
+/* v2.12: updates echt betrouwbaar, ook tegen de GitHub Pages-CDN.
    Robert bleef 2026-12-22 op v2.3 hangen terwijl v2.4 al gepusht was:
    Pages serveerde minutenlang de oude bestanden uit CDN-cache, en
    cache:'no-store' omzeilt alleen de browsercache, niet de CDN.
@@ -8,10 +8,10 @@
    antwoord komt altijd vers van de server. Cache blijft alleen als
    offline-vangnet. Nieuwe SW activeert direct (skipWaiting + claim)
    en ruimt alle oude caches op. */
-var CACHE = 'zwevende-muis-web-v2.11';
-var KERN = ['./', './index.html', './app.js?v=2.11', './sync.js?v=2.11',
-  './versie.json', './manifest.webmanifest?v=2.11',
-  './muis-icon.svg?v=2.11', './avatar.svg?v=2.11'];
+var CACHE = 'zwevende-muis-web-v2.12';
+var KERN = ['./', './index.html', './app.js?v=2.12', './sync.js?v=2.12',
+  './versie.json', './manifest.webmanifest?v=2.12',
+  './muis-icon.svg?v=2.12', './avatar.svg?v=2.12'];
 
 function versAdres(url) {
   var u = new URL(url, self.location.href);
