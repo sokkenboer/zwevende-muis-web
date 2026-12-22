@@ -1,13 +1,13 @@
 'use strict';
-/* Zwevende Muis webversie v2.10 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.11 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Bij openen meteen live proberen; browser kan microfoon zonder tik tegenhouden.
    App sluiten/verbergen stopt live en microfoon direct. */
-var VERSIE = 'v2.10 web';
-var VERSIENUMMER = '2.10';
+var VERSIE = 'v2.11 web';
+var VERSIENUMMER = '2.11';
 
-/* Versienummers vergelijken ('2.10' > '2.9'). Pure logica, in Node getest. */
+/* Versienummers vergelijken ('2.11' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
   var pa = String(a || '').split('.'), pb = String(b || '').split('.');
   for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
@@ -37,6 +37,17 @@ function micGain(rms, vorige) {
 function versterk(v, gain) {
   var x = v * gain;
   return x / (1 + Math.abs(x)); /* zachte limiter, nooit hard clippen */
+}
+/* Stemvolume harder (Robert 2026-12-22): haar stem en gesproken
+   bevestigingen luider, zonder oversturing. Lineair versterken tot
+   0,85, daarboven zachte begrenzing die onder 1,0 blijft, dus nooit
+   hard clippen of vervormen. Het toestelvolume telt zelf ook mee.
+   Pure logica, in Node getest. */
+var UITVOER_GAIN = 1.7;
+function uitvoerVolume(v) {
+  var x = v * UITVOER_GAIN, a = Math.abs(x);
+  if (a <= 0.85) return x;
+  return (x < 0 ? -1 : 1) * (0.85 + 0.15 * (1 - Math.exp(-(a - 0.85) / 0.15)));
 }
 /* "stop" sluit af, ook varianten en klankfouten; geen stopcontact e.d. */
 function isStopCommando(tekst) {
@@ -205,7 +216,7 @@ function payloadHeeft(payload, product, winkel) {
   } catch (e) { return false; }
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, micGain: micGain, versterk: versterk, isStopCommando: isStopCommando, MIC_INSTELLINGEN: MIC_INSTELLINGEN, VERSIENUMMER: VERSIENUMMER };
+  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, micGain: micGain, versterk: versterk, uitvoerVolume: uitvoerVolume, UITVOER_GAIN: UITVOER_GAIN, isStopCommando: isStopCommando, MIC_INSTELLINGEN: MIC_INSTELLINGEN, VERSIENUMMER: VERSIENUMMER };
 }
 
 /* ---------- browser ---------- */
@@ -246,7 +257,7 @@ if (typeof document !== 'undefined') {
     try {
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
       var u = new SpeechSynthesisUtterance(tekst);
-      u.lang = 'nl-NL'; u.rate = 1;
+      u.lang = 'nl-NL'; u.rate = 1; u.volume = 1; /* hardste stand; toestelvolume telt mee */
       var stemmen = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
       for (var i = 0; i < stemmen.length; i++) {
         if (/^nl/i.test(stemmen[i].lang) && /female|vrouw|zira|fenna|claire/i.test(stemmen[i].name)) { u.voice = stemmen[i]; break; }
@@ -815,7 +826,7 @@ if (typeof document !== 'undefined') {
     var buf = playCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
     for (var i = 0; i < n; i++) {
       var v = bin.charCodeAt(i * 2) | (bin.charCodeAt(i * 2 + 1) << 8);
-      ch[i] = (v > 32767 ? v - 65536 : v) / 32768;
+      ch[i] = uitvoerVolume((v > 32767 ? v - 65536 : v) / 32768);
     }
     var src = playCtx.createBufferSource(); src.buffer = buf; src.connect(playCtx.destination);
     var start = Math.max(playCtx.currentTime + 0.03, playNext);
