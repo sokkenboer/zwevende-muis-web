@@ -1,10 +1,10 @@
 'use strict';
-/* Zwevende Muis webversie v2.5 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.6 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v2.5 web';
-var VERSIENUMMER = '2.5';
+var VERSIE = 'v2.6 web';
+var VERSIENUMMER = '2.6';
 
 /* Versienummers vergelijken ('2.10' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
@@ -23,7 +23,11 @@ var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek
   'nooit dat iets op de lijst staat voordat het functieresultaat terug is. Bevestig daarna alleen met ' +
   'het woord: Gedaan. Mislukt het of is er geen deelcode ' +
   'bewaard, zeg dat eerlijk en dat de deelcode één keer in de app geplakt moet worden. ' +
-  'Verwijderen of afvinken kun je niet; zeg dat eerlijk als Robert dat vraagt.';
+  'Verwijderen of afvinken kun je niet; zeg dat eerlijk als Robert dat vraagt. ' +
+  'Begint Robert met het woord muisje, dan is dat een privé-wens aan Muse over de app zelf: ' +
+  'roep dan ALTIJD meteen de functie muisje_wens aan met de wens zonder het woord muisje. ' +
+  'Zeg vooraf niets, voer zelf niets uit en bouw of beslis niets; de app stuurt de wens ' +
+  'versleuteld door naar Muse en bevestigt zelf. Zeg daarna niets meer over de wens.';
 var MODELLEN = ['models/gemini-4-live', 'models/gemini-3.8-live'];
 
 /* ---------- pure logica (ook in Node getest) ---------- */
@@ -44,6 +48,30 @@ function canonWinkel(naam) {
   var n = norm(naam);
   if (n === 'aldi' || n === 'aldi nederland') return 'Aldi Nederland';
   return String(naam || '').trim().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+}
+/* "muisje, <wens>" = privé-wens aan Muse over de app (Robert 2026-12-22).
+   Nergens zichtbaar in knoppen of voorbeelden. Geeft de wens terug of null. */
+function parseMuisje(tekst) {
+  var m = String(tekst || '').match(/^\s*(?:hee\s+|hey\s+|hallo\s+)?(?:muisje|muis\s+je|mutje|mutsje|muts\s+je|meusje|muisjes)\b[\s,.:;!-]*([\s\S]*)$/i);
+  if (!m) return null;
+  var wens = m[1].trim().replace(/[.!?]+$/, '').trim();
+  return wens || null;
+}
+/* Directe layoutwensen gebeuren meteen op het toestel, zoals Shopping List;
+   al het andere is een bouwwens voor de brievenbus. */
+function layoutWens(wens) {
+  var c = ' ' + norm(wens) + ' ';
+  var groter = /\b(groter|groot)\b/.test(c), kleiner = /\b(kleiner|klein)\b/.test(c);
+  if (/\b(alles normaal|normaal|standaard|reset|herstel)\b/.test(c)) return { soort: 'normaal', label: 'Alles normaal' };
+  if (/\b(donker|donkere)\b/.test(c)) return { soort: 'thema', waarde: 'donker', label: 'Donker' };
+  if (/\b(licht|lichte|wit)\b/.test(c)) return { soort: 'thema', waarde: 'licht', label: 'Licht' };
+  if ((groter || kleiner) && /\b(jezelf|muis|avatar|foto|venster)\b/.test(c))
+    return { soort: 'muis', delta: groter ? 0.15 : -0.15, label: groter ? 'Muis groter' : 'Muis kleiner' };
+  if ((groter || kleiner) && /\b(tekst|letters|lettertype)\b/.test(c))
+    return { soort: 'tekst', delta: groter ? 0.1 : -0.1, label: groter ? 'Tekst groter' : 'Tekst kleiner' };
+  if ((groter || kleiner) && /\b(knoppen|knop)\b/.test(c))
+    return { soort: 'knop', delta: groter ? 0.1 : -0.1, label: groter ? 'Knoppen groter' : 'Knoppen kleiner' };
+  return null;
 }
 function cap(s) { s = String(s || '').trim(); return s ? s[0].toUpperCase() + s.slice(1) : s; }
 function slug(s) { return norm(s).replace(/ /g, '-') || 'winkel'; }
@@ -81,7 +109,7 @@ function payloadHeeft(payload, product, winkel) {
   } catch (e) { return false; }
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { parseZet: parseZet, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, VERSIENUMMER: VERSIENUMMER };
+  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, VERSIENUMMER: VERSIENUMMER };
 }
 
 /* ---------- browser ---------- */
@@ -92,7 +120,7 @@ if (typeof document !== 'undefined') {
   var ws = null, stream = null, actx = null, processor = null, source = null;
   var playCtx = null, playNext = 0, playingUntil = 0;
   var actief = false, setupKlaar = false, poging = 0, laatsteSpraak = 0, stilTimer = null;
-  var inputTekst = '', toolSleutel = '', vangnetSleutel = '', greeted = false;
+  var inputTekst = '', outputTekst = '', toolSleutel = '', vangnetSleutel = '', wensSleutel = '', greeted = false;
 
   function status(t) { $('status').textContent = t; }
   /* Grote melding direct onder de Bewaar-knop: de status bovenaan de pagina
@@ -118,10 +146,10 @@ if (typeof document !== 'undefined') {
     el.className = soort || 'bezig';
     try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
   }
-  function zegGedaan() {
+  function zegTekst(tekst) {
     try {
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-      var u = new SpeechSynthesisUtterance('Gedaan');
+      var u = new SpeechSynthesisUtterance(tekst);
       u.lang = 'nl-NL'; u.rate = 1;
       var stemmen = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
       for (var i = 0; i < stemmen.length; i++) {
@@ -130,6 +158,7 @@ if (typeof document !== 'undefined') {
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
+  function zegGedaan() { zegTekst('Gedaan'); }
   /* Bevestiging pas na schrijven + teruglezen (zetOpLijst verifieert):
      groot zichtbaar onder de knop en uitgesproken "Gedaan". Bij spraak
      zegt Gemini zelf "Gedaan" (instructie), dus daar geen dubbele stem. */
@@ -216,6 +245,114 @@ if (typeof document !== 'undefined') {
       });
     }).catch(function (e) {
       return { ok: false, tekst: 'Schrijven naar Shopping List mislukte (' + e.message + '); er is niets bevestigd op de lijst gezet.' };
+    });
+  }
+
+
+  /* --- muisje-wensen: versleuteld naar Muse's brievenbus (v2.6) ---
+     Zelfde mailbox/protocol als Shopping List: RSA-OAEP/SHA-256 met
+     Muse's publieke sleutel, wensformaat {v,id,at,bron,wens}.
+     Alleen Muse kan lezen; privésleutel staat nergens in de app.
+     Gemini stuurt alleen door en bouwt/beslist niets. Geen slotjesvak
+     (Robert: overbodig): gewoon doorsturen, korte bevestiging. */
+  var WENS_BUS = 'https://api.npoint.io/97a26894ec2d51bf5d4a';
+  var WENS_PUB = {"kty":"RSA","n":"10Mog5iIXUSUVlUIgKnwCMwT1NM8ybPPNdZc9VjQ4XOXe_65N8wf2v8kus9wYE8_eDmWF0XHDCN-ZcJ2BedwN-iG0iqbsx4R5mZfi_pUiezLEVaBf7N-SJmSj362T_xDnoQvyK6X_6rhdKa9nwXRHSBWRlsMkCTYZjCnotpcXr7952lkpzz9eXevmBJ5jnKTP15LiTTxROOIi7QBIYHMuD3h39xgJjdK2t4KyV--ffSGlpL2P8ddMTTwjtPdjuXipbHXZhdYf02g4rGwSGNhq8k67Jh5vpMeLfY8YZ-3j6TuYUIbz2Muneov3gNQI5D0hKJv7bBsCHz-2oa4Pne9lQ","e":"AQAB"};
+  function wensId() {
+    var b = new Uint8Array(9); crypto.getRandomValues(b);
+    return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+  function wensB64(buf) {
+    var bytes = new Uint8Array(buf), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function wensVerstuur(wens) {
+    var id = wensId(), at = Date.now();
+    var plain = JSON.stringify({ v: 1, id: id, at: at, bron: 'zwevende-muis-web', wens: wens });
+    if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('crypto'));
+    return crypto.subtle.importKey('jwk', WENS_PUB, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt'])
+      .then(function (key) { return crypto.subtle.encrypt({ name: 'RSA-OAEP' }, key, new TextEncoder().encode(plain)); })
+      .then(function (ct) {
+        var entry = { id: id, at: at, ct: wensB64(ct) };
+        function poging(n) {
+          return fetch(WENS_BUS + '?t=' + Date.now() + '-' + Math.random(), { cache: 'no-store' })
+            .then(function (r) { if (!r.ok) throw new Error('bus'); return r.json(); })
+            .then(function (bus) {
+              bus = bus && typeof bus === 'object' ? bus : { v: 1, wensen: [], status: [] };
+              if (!Array.isArray(bus.wensen)) bus.wensen = [];
+              if (!Array.isArray(bus.status)) bus.status = [];
+              if (!bus.wensen.some(function (x) { return x.id === id; })) bus.wensen.push(entry);
+              bus.wensen = bus.wensen.slice(-50); bus.status = bus.status.slice(-50);
+              return fetch(WENS_BUS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bus) });
+            })
+            .then(function (r) { if (!r.ok) throw new Error('bus'); return { id: id, at: at }; })
+            .catch(function (e) {
+              if (n < 2) return new Promise(function (res) { setTimeout(res, 800 * (n + 1)); }).then(function () { return poging(n + 1); });
+              throw e;
+            });
+        }
+        return poging(0);
+      });
+  }
+  /* Directe layout, onthouden op toestel. */
+  var LS_LAYOUT = 'zwevende_muis_layout';
+  var zmLayout = { muis: 1, tekst: 1, knop: 1, thema: 'donker' };
+  try {
+    var bewaard = JSON.parse(localStorage.getItem(LS_LAYOUT) || 'null');
+    if (bewaard && typeof bewaard === 'object') zmLayout = Object.assign(zmLayout, bewaard);
+  } catch (e) {}
+  function pasLayoutToe(bewaar) {
+    var klem = function (v, lo, hi) { return Math.max(lo, Math.min(hi, Math.round(v * 100) / 100)); };
+    zmLayout.muis = klem(Number(zmLayout.muis) || 1, 0.6, 1.5);
+    zmLayout.tekst = klem(Number(zmLayout.tekst) || 1, 0.85, 1.35);
+    zmLayout.knop = klem(Number(zmLayout.knop) || 1, 0.85, 1.3);
+    var r = document.documentElement.style;
+    r.setProperty('--zm-muis', zmLayout.muis);
+    r.setProperty('--zm-tekst', zmLayout.tekst);
+    r.setProperty('--zm-knop', zmLayout.knop);
+    if (document.body) document.body.classList.toggle('licht', zmLayout.thema === 'licht');
+    if (bewaar) { try { localStorage.setItem(LS_LAYOUT, JSON.stringify(zmLayout)); } catch (e) {} }
+  }
+  /* Mislukt: rustige donkere kaart met typvak, geen rode balk
+     (Robert 2026-12-22: te opzichtig). Gesproken + tekst, nooit stil. */
+  function wensMislukt(wens, spreekZelf) {
+    status('Niet gelukt. Typ het hieronder.');
+    var kaart = $('wensKaart');
+    if (kaart) {
+      $('wensTekst').textContent = 'Niet gelukt. Typ het hieronder.';
+      if (wens) $('wensTyp').value = wens;
+      kaart.style.display = 'block';
+      try { kaart.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    }
+    if (spreekZelf) zegTekst('Niet gelukt, typ het even.');
+  }
+  function wensGelukt(bron, spreekZelf) {
+    var kaart = $('wensKaart');
+    if (kaart) kaart.style.display = 'none';
+    typMelding('✅ Doorgestuurd naar Muse', 'ok', bron === 'spraak' ? 'spraak' : 'typen');
+    if (spreekZelf) zegTekst('Doorgestuurd.');
+  }
+  /* Eén wens afhandelen: layout direct, bouwwens naar brievenbus.
+     Geeft Promise<{ok, tekst}>; bevestiging hier, nooit nep. */
+  function verwerkWens(wens, bron, spreekZelf) {
+    var lay = layoutWens(wens);
+    if (lay) {
+      if (lay.soort === 'normaal') zmLayout = { muis: 1, tekst: 1, knop: 1, thema: 'donker' };
+      else if (lay.soort === 'thema') zmLayout.thema = lay.waarde;
+      else zmLayout[lay.soort] = (Number(zmLayout[lay.soort]) || 1) + lay.delta;
+      pasLayoutToe(true);
+      var kaart = $('wensKaart');
+      if (kaart) kaart.style.display = 'none';
+      typMelding('✅ Gedaan: ' + lay.label, 'ok', bron === 'spraak' ? 'spraak' : 'typen');
+      if (spreekZelf) zegGedaan();
+      return Promise.resolve({ ok: true, tekst: 'Gedaan: ' + lay.label });
+    }
+    return wensVerstuur(wens).then(function () {
+      wensGelukt(bron, spreekZelf);
+      return { ok: true, tekst: 'Doorgestuurd naar Muse' };
+    }).catch(function () {
+      wensMislukt(wens, spreekZelf);
+      return { ok: false, tekst: 'Niet gelukt, typ het even.' };
     });
   }
 
@@ -318,7 +455,12 @@ if (typeof document !== 'undefined') {
     if (niveau >= 1) {
       setup.systemInstruction = { parts: [{ text: INSTRUCTIE }] };
       setup.inputAudioTranscription = {}; setup.outputAudioTranscription = {};
-      setup.tools = [{ functionDeclarations: [{ name: 'zet_op_lijst',
+      setup.tools = [{ functionDeclarations: [{ name: 'muisje_wens',
+        description: 'Stuur een privé-wens van Robert aan Muse over de app zelf door, alleen als Robert begint met het woord muisje. De app versleutelt en verstuurt; bevestig zelf niets.',
+        parameters: { type: 'OBJECT', properties: {
+          wens: { type: 'STRING', description: 'De wens zonder het woord muisje, bijvoorbeeld: maak de knoppen groter' } },
+          required: ['wens'] } },
+        { name: 'zet_op_lijst',
         description: 'Zet een product echt op Roberts Shopping List bij een winkel. Alleen als Robert zegt: zet <product> bij (de) <winkel>. Bevestig pas na het resultaat.',
         parameters: { type: 'OBJECT', properties: {
           product: { type: 'STRING', description: 'Het product, bijvoorbeeld pindakaas' },
@@ -377,6 +519,16 @@ if (typeof document !== 'undefined') {
     if (msg.toolCall && msg.toolCall.functionCalls) {
       msg.toolCall.functionCalls.forEach(function (fc) {
         var args = fc.args || {};
+        if (fc.name === 'muisje_wens') {
+          var wens = String(args.wens || '').trim();
+          wensSleutel = norm(wens);
+          if (!wens) { wensMislukt('', true); }
+          verwerkWens(wens, 'spraak', true).then(function (r) {
+            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ toolResponse: { functionResponses: [
+              { id: fc.id, name: fc.name, response: { output: r.tekst + ' De app heeft zelf bevestigd; zeg hier niets meer over.' } }] } }));
+          });
+          return;
+        }
         toolSleutel = norm(args.product) + '|' + norm(args.winkel);
         typMelding('⏳ Op lijst zetten…', 'bezig', 'spraak');
         zetOpLijst(args.product || '', args.winkel || '').then(function (r) {
@@ -394,7 +546,10 @@ if (typeof document !== 'undefined') {
       bel('jijTekst', inputTekst.trim());
       if (/\bstop\b/i.test(inputTekst)) { stopGesprek('Gestopt. Microfoon uit.'); return; }
     }
-    if (sc.outputTranscription && sc.outputTranscription.text) bel('muisTekst', sc.outputTranscription.text.trim());
+    if (sc.outputTranscription && sc.outputTranscription.text) {
+      outputTekst += sc.outputTranscription.text;
+      bel('muisTekst', sc.outputTranscription.text.trim());
+    }
     var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
     parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data) speelPcm(p.inlineData.data);
@@ -402,6 +557,21 @@ if (typeof document !== 'undefined') {
     });
     if (sc.turnComplete) {
       var gehoord = inputTekst; inputTekst = '';
+      var uit = outputTekst; outputTekst = '';
+      var wensGehoord = parseMuisje(gehoord);
+      if (wensGehoord && norm(wensGehoord) !== wensSleutel) {
+        /* Vangnet als Gemini de functie niet aanriep: zelf doorsturen.
+           Gemini zegt de bevestiging, de app toont hem groot. */
+        verwerkWens(wensGehoord, 'spraak', false).then(function (r) {
+          clientTekst('Zeg exact dit tegen Robert en niets anders: ' +
+            (r.ok ? (r.tekst.indexOf('Gedaan') === 0 ? 'Gedaan' : 'Doorgestuurd') : 'Niet gelukt, typ het even.'));
+        });
+      } else if (!wensGehoord && gehoord.trim() && /wat zei je/i.test(uit)) {
+        /* Spraak niet verstaan: typvak verschijnt, rustig, geen rood. */
+        wensMislukt('', false);
+        clientTekst('Zeg exact dit tegen Robert en niets anders: Niet gelukt, typ het even.');
+      }
+      wensSleutel = '';
       var z = parseZet(gehoord);
       if (z) {
         var sleutel = norm(z.product) + '|' + norm(z.winkel);
@@ -531,6 +701,17 @@ if (typeof document !== 'undefined') {
       if (r && r.actie === 'opgehaald') status('Gemini-sleutel opgehaald ✓ Tik op Muis om te praten.');
       else if (r && r.actie === 'gepusht') status('Gemini-sleutel versleuteld gesynchroniseerd ✓ Tik op Muis om te praten.');
     }).catch(function () {});
+    pasLayoutToe(false);
+    $('wensKnop').addEventListener('click', function () {
+      var invoer = $('wensTyp').value.trim();
+      var wens = parseMuisje(invoer) || invoer;
+      if (!wens) { wensMislukt('', true); return; }
+      var knop = $('wensKnop'); knop.disabled = true;
+      verwerkWens(wens, 'typen', true).then(function (r) {
+        knop.disabled = false;
+        if (r.ok) $('wensTyp').value = '';
+      });
+    });
     $('figuur').addEventListener('click', startGesprek);
     $('praatKnop').addEventListener('click', startGesprek);
     $('typenKnop').addEventListener('click', function () {
@@ -548,6 +729,13 @@ if (typeof document !== 'undefined') {
     $('typKnop').addEventListener('click', function () {
       var invoer = $('typ').value.trim();
       if (!invoer) { typMelding('⚠️ Typ eerst iets, bijvoorbeeld: zet pindakaas bij de aldi', 'letop'); return; }
+      var wens = parseMuisje(invoer);
+      if (wens) {
+        bel('jijTekst', invoer);
+        var wknop = $('typKnop'); wknop.disabled = true;
+        verwerkWens(wens, 'typen', true).then(function () { wknop.disabled = false; });
+        return;
+      }
       var z = parseZet(invoer);
       if (!z) { typMelding('⚠️ Dat begreep ik niet. Typ bijvoorbeeld: zet pindakaas bij de aldi', 'letop'); return; }
       bel('jijTekst', invoer);
