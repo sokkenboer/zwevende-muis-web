@@ -1,11 +1,11 @@
 'use strict';
-/* Zwevende Muis webversie v2.14 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.15 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Bij openen meteen live proberen; browser kan microfoon zonder tik tegenhouden.
    App sluiten/verbergen stopt live en microfoon direct. */
-var VERSIE = 'v2.14 web';
-var VERSIENUMMER = '2.14';
+var VERSIE = 'v2.15 web';
+var VERSIENUMMER = '2.15';
 
 /* Versienummers vergelijken ('2.11' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
@@ -195,21 +195,54 @@ function matchWinkel(invoer, winkels) {
 function zoekLink(vraag) {
   return 'https://www.google.com/search?q=' + encodeURIComponent(String(vraag || ''));
 }
+/* "zoek Hoe wordt boter gemaakt?" is dezelfde vraag zonder zoekwoord. */
+function schoonZoekVraag(tekst) {
+  var t = String(tekst || '').trim();
+  return parseZoek(t) || t;
+}
+/* Eerlijke, korte foutreden uit Gemini, geen vage eigenwijs-tekst en
+   nooit de sleutel zelf. Pure logica, in Node getest. */
+function zoekFoutTekst(fout) {
+  var code = fout && fout.status ? Number(fout.status) : 0;
+  var status = String((fout && fout.apiStatus) || '');
+  var msg = String((fout && fout.message) || fout || '');
+  if (/geen sleutel|missing.*key|no key/i.test(msg))
+    return 'Er staat geen Gemini-sleutel op dit toestel. Plak hem één keer bij Eenmalig instellen en tik Bewaar.';
+  if (code === 400 && /api key|api_key|key not valid|invalid.*key/i.test(msg))
+    return 'Gemini weigert de sleutel op dit toestel (fout 400: sleutel ongeldig). Plak een nieuwe gratis Gemini-sleutel bij Eenmalig instellen.';
+  if (code === 401 || code === 403)
+    return 'Gemini weigert toegang met deze sleutel (fout ' + code + (status ? ' ' + status : '') + '). Controleer de sleutel in Google AI Studio.';
+  if (code === 429 || status === 'RESOURCE_EXHAUSTED')
+    return 'Gemini-limiet bereikt voor deze sleutel (fout 429). Probeer het later opnieuw.';
+  if (code === 404 || status === 'NOT_FOUND')
+    return 'Het Gemini-model bestaat niet meer voor deze sleutel (fout 404).';
+  if (code >= 500)
+    return 'Gemini-serverfout (fout ' + code + '). Probeer het zo opnieuw.';
+  if (/abort|timeout|timed out/i.test(msg))
+    return 'Gemini antwoordde niet op tijd. Probeer het opnieuw.';
+  if (/failed to fetch|network|load failed/i.test(msg))
+    return 'Geen verbinding met Gemini. Controleer internet en probeer opnieuw.';
+  if (code) return 'Gemini-fout ' + code + (status ? ' (' + status + ')' : '') + (msg ? ': ' + msg.slice(0, 180) : '');
+  return msg ? 'Zoeken mislukte: ' + msg.slice(0, 180) : 'Zoeken mislukte door een onbekende fout.';
+}
 /* Antwoord + bronnen uit een Gemini generateContent-antwoord met
    Google Search-grounding. Alleen wat de bron teruggeeft, niets verzonnen. */
 function parseZoekAntwoord(json) {
-  var cand = json && json.candidates && json.candidates[0];
-  if (!cand) return null;
-  var tekst = ((cand.content && cand.content.parts) || [])
-    .filter(function (p) { return !p.thought; })
-    .map(function (p) { return p.text || ''; }).join('').trim();
-  if (!tekst) return null;
-  var bronnen = [];
-  var chunks = (cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || [];
-  chunks.forEach(function (c) {
-    if (c.web && c.web.uri) bronnen.push({ titel: c.web.title || c.web.uri, url: c.web.uri });
-  });
-  return { tekst: tekst, bronnen: bronnen };
+  var kandidaten = (json && json.candidates) || [];
+  for (var i = 0; i < kandidaten.length; i++) {
+    var cand = kandidaten[i];
+    var tekst = ((cand.content && cand.content.parts) || [])
+      .filter(function (p) { return !p.thought; })
+      .map(function (p) { return p.text || ''; }).join('').trim();
+    if (!tekst) continue;
+    var bronnen = [];
+    var chunks = (cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || [];
+    chunks.forEach(function (c) {
+      if (c.web && c.web.uri) bronnen.push({ titel: c.web.title || c.web.uri, url: c.web.uri });
+    });
+    return { tekst: tekst, bronnen: bronnen };
+  }
+  return null;
 }
 /* Alle vastgehouden ideeën erin (Robert 2026-12-22 "Ja, alles erin"):
    bel <naam>, WhatsApp klaarzetten, vandaag, lijst voorlezen, aanbiedingen. */
@@ -304,7 +337,7 @@ function payloadHeeft(payload, product, winkel) {
   } catch (e) { return false; }
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, parseVerwijder: parseVerwijder, classificeerGetypt: classificeerGetypt, isVraagTekst: isVraagTekst, matchWinkel: matchWinkel, BEGROETING_PAUZE_MS: BEGROETING_PAUZE_MS, verwijderUitPayload: verwijderUitPayload, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, micGain: micGain, versterk: versterk, uitvoerVolume: uitvoerVolume, UITVOER_GAIN: UITVOER_GAIN, isStopCommando: isStopCommando, MIC_INSTELLINGEN: MIC_INSTELLINGEN, VERSIENUMMER: VERSIENUMMER };
+  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, schoonZoekVraag: schoonZoekVraag, zoekFoutTekst: zoekFoutTekst, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, parseVerwijder: parseVerwijder, classificeerGetypt: classificeerGetypt, isVraagTekst: isVraagTekst, matchWinkel: matchWinkel, BEGROETING_PAUZE_MS: BEGROETING_PAUZE_MS, verwijderUitPayload: verwijderUitPayload, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, micGain: micGain, versterk: versterk, uitvoerVolume: uitvoerVolume, UITVOER_GAIN: UITVOER_GAIN, isStopCommando: isStopCommando, MIC_INSTELLINGEN: MIC_INSTELLINGEN, VERSIENUMMER: VERSIENUMMER };
 }
 
 /* ---------- browser ---------- */
@@ -694,12 +727,21 @@ if (typeof document !== 'undefined') {
      gesproken voorgelezen. Nooit feiten verzinnen: alleen wat de
      grounding teruggeeft. Lukt dat niet, dan eerlijke melding +
      Google-zoeklink in de kaart en typvak, geen nep-antwoord. */
-  /* Echte modelnamen; 'gemini-3-flash' bestaat niet en gaf 404, waarna
-     elke vraag als mislukt eindigde (Robert 2026-12-22). */
-  var ZOEK_MODELLEN = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'];
+  /* Huidige modellen (december 2026). Oude namen waren de oorzaak:
+     gemini-2.0-flash heeft limiet 0 en 2.5-flash routeert door, terwijl
+     gratis Google Search-grounding alleen nog op gemini-2.5-flash-lite
+     zit. Daarom: eerst echt zoeken op 2.5-flash-lite, daarna huidige
+     gratis modellen zonder grounding voor algemene vragen. */
+  var ZOEK_ROUTES = [
+    { model: 'gemini-2.5-flash-lite', grounding: true },
+    { model: 'gemini-3.8-flash', grounding: false },
+    { model: 'gemini-4-hydrogen', grounding: false },
+    { model: 'gemini-3.5-flash-lite', grounding: false },
+    { model: 'gemini-2.5-flash-lite', grounding: false }
+  ];
   function zoekKaart(titel, tekst, bronTekst, url) {
     if (chatOpen || transcriptOpen) {
-      chatBericht(tekst + (bronTekst ? '\n' + bronTekst : ''), 'muis', 'Openen', url);
+      chatBericht(tekst + (bronTekst ? '\n' + bronTekst : ''), 'muis', url ? 'Openen' : null, url || null);
       return;
     }
     var kaart = $('zoekKaart');
@@ -708,82 +750,115 @@ if (typeof document !== 'undefined') {
     $('zoekTekst').textContent = tekst;
     $('zoekBron').textContent = bronTekst || '';
     var open = $('zoekOpen');
-    open.href = url;
+    open.href = url || '#';
     open.style.display = url ? '' : 'none';
     kaart.style.display = 'block';
     try { kaart.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
   }
-  function zoekMislukt(vraag, spreekZelf) {
-    zoekKaart(cap(vraag), 'Zoeken lukte niet. Open de zoekopdracht hieronder, of typ het opnieuw.',
-      'Bron: Google-zoekopdracht', zoekLink(vraag));
-    status('Niet gelukt. Typ het hieronder.');
-    if (chatOpen) return;
-    var kaart = $('wensKaart');
-    if (kaart) {
-      $('wensTekst').textContent = 'Niet gelukt. Typ het hieronder.';
-      $('wensTyp').value = 'zoek ' + vraag;
-      kaart.style.display = 'block';
-    }
-    if (spreekZelf) zegTekst('Niet gelukt, typ het even.');
+  /* Eén eerlijke foutballon/kaart. Geen Google-link als antwoord, geen
+     tweede "typ het even"-ballon en geen typkaart eroverheen. */
+  function zoekMislukt(vraag, spreekZelf, fout) {
+    var reden = zoekFoutTekst(fout);
+    zoekKaart(cap(vraag) || 'Vraag', reden, '', '');
+    status(reden);
+    if (spreekZelf) zegTekst(reden);
+    return reden;
   }
   function zoekInternet(vraag, bron, spreekZelf) {
-    vraag = String(vraag || '').trim();
-    if (!vraag) { zoekMislukt('', spreekZelf); return Promise.resolve({ ok: false, tekst: 'Niet gelukt, typ het even.' }); }
-    var key = localStorage.getItem(LS_KEY) || '';
+    vraag = schoonZoekVraag(vraag);
+    if (!vraag) {
+      var leeg = zoekMislukt('', spreekZelf, new Error('Geen vraag gehoord.'));
+      return Promise.resolve({ ok: false, tekst: leeg });
+    }
+    var key = String(localStorage.getItem(LS_KEY) || '').trim().replace(/^["']|["']$/g, '');
     status('Zoeken…');
-    if (!key) { zoekMislukt(vraag, spreekZelf); return Promise.resolve({ ok: false, tekst: 'Niet gelukt, typ het even.' }); }
-    var prompt = 'Zoek op internet en antwoord in het Nederlands, kort en feitelijk, ' +
-      'alleen met informatie uit de zoekresultaten als die er zijn, anders met algemene kennis. Verzin niets; weet je het niet zeker, zeg dat. ' +
-      'Vraag: ' + vraag;
-    function eenPoging(model, metGrounding) {
+    if (!key) {
+      var geen = zoekMislukt(vraag, spreekZelf, new Error('geen sleutel'));
+      return Promise.resolve({ ok: false, tekst: geen });
+    }
+    var prompt = 'Antwoord in het Nederlands, kort en feitelijk, in maximaal 4 zinnen. ' +
+      'Gebruik zoekresultaten als die er zijn, anders algemene kennis. Verzin niets; ' +
+      'weet je het niet zeker, zeg dat. Vraag: ' + vraag;
+    function eenPoging(route, sleutelAlsQuery) {
       var ctrl = ('AbortController' in window) ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 25000) : null;
-      var body = { contents: [{ parts: [{ text: prompt }] }] };
-      if (metGrounding) body.tools = [{ google_search: {} }];
-      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
+      var body = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 600 }
+      };
+      if (route.grounding) body.tools = [{ google_search: {} }];
+      var url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+        encodeURIComponent(route.model) + ':generateContent' +
+        (sleutelAlsQuery ? '?key=' + encodeURIComponent(key) : '');
+      var headers = { 'Content-Type': 'application/json' };
+      if (!sleutelAlsQuery) headers['x-goog-api-key'] = key;
+      return fetch(url, {
+        method: 'POST', headers: headers,
         signal: ctrl ? ctrl.signal : undefined,
         body: JSON.stringify(body)
       }).then(function (r) {
-        if (timer) clearTimeout(timer);
-        if (!r.ok) throw new Error('zoeken ' + r.status);
-        return r.json();
-      }).then(function (json) {
-        var uit = parseZoekAntwoord(json);
-        if (!uit) throw new Error('leeg');
-        uit.metGrounding = metGrounding;
-        return uit;
+        return r.text().then(function (tekst) {
+          var json = null;
+          try { json = tekst ? JSON.parse(tekst) : null; } catch (e) {}
+          if (!r.ok) {
+            var apiFout = (json && json.error) || {};
+            var err = new Error(apiFout.message || ('HTTP ' + r.status));
+            err.status = r.status;
+            err.apiStatus = apiFout.status || '';
+            throw err;
+          }
+          var uit = parseZoekAntwoord(json);
+          if (!uit) {
+            var blok = json && json.promptFeedback && json.promptFeedback.blockReason;
+            throw new Error(blok ? 'Gemini blokkeerde het antwoord (' + blok + ').' : 'Gemini gaf een leeg antwoord.');
+          }
+          uit.metGrounding = route.grounding;
+          uit.model = route.model;
+          return uit;
+        });
       }).catch(function (e) {
+        if (e && e.name === 'AbortError') e = new Error('timeout');
+        throw e;
+      }).then(function (uit) {
+        if (timer) clearTimeout(timer);
+        return uit;
+      }, function (e) {
         if (timer) clearTimeout(timer);
         throw e;
       });
     }
-    /* Eerst echt zoeken met grounding over alle modellen; lukt grounding
-       nergens (sleutel/model), dan alsnog antwoord zonder grounding voor
-       algemene vragen zoals "hoe wordt boter gemaakt", eerlijk gelabeld
-       als Gemini-antwoord zonder internetbron. Nooit nep, nooit alleen
-       een Google-link als er een echt antwoord te geven is. */
+    var laatsteFout = null;
     function poging(i) {
-      if (i < ZOEK_MODELLEN.length)
-        return eenPoging(ZOEK_MODELLEN[i], true).catch(function () { return poging(i + 1); });
-      var j = i - ZOEK_MODELLEN.length;
-      if (j < ZOEK_MODELLEN.length)
-        return eenPoging(ZOEK_MODELLEN[j], false).catch(function () { return poging(i + 1); });
-      return Promise.reject(new Error('zoeken'));
+      if (i >= ZOEK_ROUTES.length) return Promise.reject(laatsteFout || new Error('zoeken'));
+      return eenPoging(ZOEK_ROUTES[i], false).catch(function (e) {
+        laatsteFout = e;
+        /* Sleutel/header-probleem: één keer dezelfde route met sleutel in
+           de query, zoals de Live-verbinding hem ook gebruikt. Daarna
+           stoppen bij echte sleutelweigering in plaats van 5x dezelfde
+           fout en dubbele ballonnen. */
+        if (i === 0 && e && (e.status === 400 || e.status === 401 || e.status === 403)) {
+          return eenPoging(ZOEK_ROUTES[i], true).catch(function (e2) {
+            laatsteFout = e2;
+            if (e2 && (e2.status === 400 || e2.status === 401 || e2.status === 403))
+              return Promise.reject(e2);
+            return poging(i + 1);
+          });
+        }
+        return poging(i + 1);
+      });
     }
     return poging(0).then(function (uit) {
       var bron = uit.bronnen[0];
       zoekKaart(cap(vraag), uit.tekst,
         bron ? 'Bron: ' + bron.titel
           : (uit.metGrounding ? 'Bron: Google Search via Gemini' : 'Antwoord van Gemini, geen internetbron'),
-        bron ? bron.url : zoekLink(vraag));
+        bron ? bron.url : '');
       status('');
       if (spreekZelf) zegTekst(uit.tekst);
       return { ok: true, tekst: uit.tekst };
-    }).catch(function () {
-      zoekMislukt(vraag, spreekZelf);
-      return { ok: false, tekst: 'Niet gelukt, typ het even.' };
+    }).catch(function (e) {
+      var reden = zoekMislukt(vraag, spreekZelf, e);
+      return { ok: false, tekst: reden };
     });
   }
 
@@ -1165,7 +1240,7 @@ if (typeof document !== 'undefined') {
             if (ws && ws.readyState === 1) ws.send(JSON.stringify({ toolResponse: { functionResponses: [
               { id: fc.id, name: fc.name, response: { output: r.ok
                 ? 'Lees dit kort voor aan Robert en niets anders: ' + r.tekst
-                : 'Zeg exact dit tegen Robert en niets anders: Niet gelukt, typ het even.' } }] } }));
+                : 'Zeg exact dit tegen Robert en niets anders: ' + r.tekst } }] } }));
           });
           return;
         }
