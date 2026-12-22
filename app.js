@@ -1,9 +1,9 @@
 'use strict';
-/* Zwevende Muis webversie v2.2 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.3 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v2.2 web';
+var VERSIE = 'v2.3 web';
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
@@ -97,9 +97,11 @@ if (typeof document !== 'undefined') {
   /* Grote melding direct onder de Zet-op-lijst-knop: status en ballonnen
      staan bovenaan de pagina, buiten beeld bij de typkaart, dus tikken
      leek stil niets te doen (Robert 2026-12-22). */
-  function typMelding(t, soort) {
+  function typMelding(t, soort, bron) {
     status(t);
-    var el = $('typMelding');
+    /* Spraak: bevestiging direct onder de Muis-kaart (lijstMelding),
+       typen: in het typblok. Pas zichtbaar na een commando. */
+    var el = $(bron === 'spraak' ? 'lijstMelding' : 'typMelding');
     if (!el) return;
     el.textContent = t;
     el.className = soort || 'bezig';
@@ -120,13 +122,13 @@ if (typeof document !== 'undefined') {
   /* Bevestiging pas na schrijven + teruglezen (zetOpLijst verifieert):
      groot zichtbaar onder de knop en uitgesproken "Gedaan". Bij spraak
      zegt Gemini zelf "Gedaan" (instructie), dus daar geen dubbele stem. */
-  function bevestigLijst(r, uitspreken) {
+  function bevestigLijst(r, uitspreken, bron) {
     bel('muisTekst', r.tekst);
     if (r.ok) {
-      typMelding('✅ Gedaan: ' + r.tekst, 'ok');
+      typMelding('✅ Gedaan: ' + r.tekst, 'ok', bron);
       if (uitspreken) zegGedaan();
     } else {
-      typMelding('❌ ' + r.tekst, 'fout');
+      typMelding('❌ ' + r.tekst, 'fout', bron);
     }
   }
   function bel(wie, tekst) {
@@ -137,6 +139,8 @@ if (typeof document !== 'undefined') {
     $('checkSleutel').textContent = (localStorage.getItem(LS_KEY) ? '✓' : '○') + ' Gemini-sleutel';
     $('checkCode').textContent = (localStorage.getItem(LS_CODE) ? '✓' : '○') + ' Shopping List-deelcode';
     $('checkMic').textContent = (actief ? '🎤' : '○') + ' Microfoon ' + (actief ? 'aan (gesprek)' : 'uit in rust');
+    var pk = $('praatKnop');
+    if (pk) pk.textContent = actief ? '⏹ Stop' : '🎤 Praat live';
   }
 
   /* --- Shopping List schrijven via sync.js --- */
@@ -339,9 +343,9 @@ if (typeof document !== 'undefined') {
       msg.toolCall.functionCalls.forEach(function (fc) {
         var args = fc.args || {};
         toolSleutel = norm(args.product) + '|' + norm(args.winkel);
-        typMelding('⏳ Op lijst zetten…', 'bezig');
+        typMelding('⏳ Op lijst zetten…', 'bezig', 'spraak');
         zetOpLijst(args.product || '', args.winkel || '').then(function (r) {
-          bevestigLijst(r, false);
+          bevestigLijst(r, false, 'spraak');
           if (ws && ws.readyState === 1) ws.send(JSON.stringify({ toolResponse: { functionResponses: [
             { id: fc.id, name: fc.name, response: { output: r.tekst } }] } }));
         });
@@ -368,9 +372,9 @@ if (typeof document !== 'undefined') {
         var sleutel = norm(z.product) + '|' + norm(z.winkel);
         if (sleutel !== toolSleutel && sleutel !== vangnetSleutel) {
           vangnetSleutel = sleutel;
-          typMelding('⏳ Op lijst zetten…', 'bezig');
+          typMelding('⏳ Op lijst zetten…', 'bezig', 'spraak');
           zetOpLijst(z.product, z.winkel).then(function (r) {
-            bevestigLijst(r, false);
+            bevestigLijst(r, false, 'spraak');
             clientTekst(r.ok
               ? 'Zeg exact dit tegen Robert en niets anders: Gedaan'
               : 'Zeg exact dit tegen Robert en niets anders: ' + r.tekst);
@@ -488,6 +492,16 @@ if (typeof document !== 'undefined') {
       else if (r && r.actie === 'gepusht') status('Gemini-sleutel versleuteld gesynchroniseerd ✓ Tik op Muis om te praten.');
     }).catch(function () {});
     $('figuur').addEventListener('click', startGesprek);
+    $('praatKnop').addEventListener('click', startGesprek);
+    $('typenKnop').addEventListener('click', function () {
+      var kaart = $('typKaart');
+      var open = kaart.style.display !== 'block';
+      kaart.style.display = open ? 'block' : 'none';
+      if (open) { kaart.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('typ').focus(); }
+    });
+    /* Instellen alleen prominent als sleutel of deelcode nog ontbreekt. */
+    if (!localStorage.getItem(LS_KEY) || !localStorage.getItem(LS_CODE))
+      $('instelKaart').open = true;
     /* installeren: inline script in index.html (werkt ook als app.js hapert) */
     $('bewaar').addEventListener('click', bewaar);
     $('wis').addEventListener('click', wis);
@@ -501,7 +515,7 @@ if (typeof document !== 'undefined') {
       typMelding('⏳ Op lijst zetten…', 'bezig');
       zetOpLijst(z.product, z.winkel).then(function (r) {
         knop.disabled = false;
-        bevestigLijst(r, true);
+        bevestigLijst(r, true, 'typen');
       }).catch(function (e) {
         knop.disabled = false;
         typMelding('❌ Op lijst zetten mislukte (' + (e && e.message ? e.message : 'onbekend') + '); er is niets bevestigd op de lijst gezet.', 'fout');

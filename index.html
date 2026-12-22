@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zwevende Muis</title>
 <meta name="description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
-<meta name="theme-color" content="#101828">
+<meta name="theme-color" content="#1d8fe0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zwevende Muis">
 <meta property="og:title" content="Zwevende Muis">
 <meta property="og:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
 <meta property="og:url" content="https://sokkenboer.github.io/zwevende-muis-web/">
-<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.2">
+<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.3">
 <meta property="og:image:type" content="image/svg+xml">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
@@ -19,65 +19,79 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zwevende Muis">
 <meta name="twitter:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
-<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.2">
+<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.3">
 <meta name="twitter:image:alt" content="Zwevende Muis">
-<meta name="msapplication-TileImage" content="muis-icon.svg?v=2.2">
-<link rel="manifest" href="manifest.webmanifest?v=2.2">
-<link rel="icon" href="muis-icon.svg?v=2.2" type="image/svg+xml">
-<link rel="shortcut icon" href="muis-icon.svg?v=2.2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="muis-icon.svg?v=2.2">
-<link rel="mask-icon" href="muis-icon.svg?v=2.2" color="#101828">
+<meta name="msapplication-TileImage" content="muis-icon.svg?v=2.3">
+<link rel="manifest" href="manifest.webmanifest?v=2.3">
+<link rel="icon" href="muis-icon.svg?v=2.3" type="image/svg+xml">
+<link rel="shortcut icon" href="muis-icon.svg?v=2.3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="muis-icon.svg?v=2.3">
+<link rel="mask-icon" href="muis-icon.svg?v=2.3" color="#1d8fe0">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#101828;color:#fff;
-padding:calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));text-align:center}
-h1{font-size:1.4rem;margin:.2em 0}.sub{color:#b9c4d6;font-size:.92rem;max-width:34em;margin:0 auto}
-#figuur{width:170px;height:170px;border-radius:50%;border:4px solid #35507a;margin:22px auto 8px;cursor:pointer;
-background:#101828 url('avatar.svg?v=2.2') center/cover no-repeat;
-display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;font-weight:800;font-size:1.15rem;text-shadow:0 1px 6px #000,0 0 12px #000}
-#figuur.aan{border-color:#e5484d;box-shadow:0 0 0 6px rgba(229,72,77,.25)}
-#status{min-height:1.5em;font-weight:700;margin:10px 0}
-.ballonnen{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:40em;margin:12px auto;text-align:left}
-.balloon{display:none;background:#1b2a44;border-radius:16px;padding:12px;font-size:1.15rem;overflow-wrap:anywhere}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;color:#fff;text-align:center;
+background:linear-gradient(180deg,#8fc1ee,#4a7fb5);min-height:100vh;
+padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
+.kaart{max-width:34em;margin:12px auto;background:#14213d;border-radius:16px;padding:16px;text-align:left;box-shadow:0 4px 18px rgba(10,30,60,.25)}
+.kaart.hero{text-align:center;padding:18px 16px}
+h1{font-size:1.45rem;margin:.1em 0}.sub{color:#b9c4d6;font-size:.92rem;margin:4px auto 0}
+#figuur{width:150px;height:150px;border-radius:50%;border:4px solid #2f7fe0;margin:16px auto 8px;cursor:pointer;
+background:#14213d url('avatar.svg?v=2.3') center/cover no-repeat;
+display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font-weight:800;font-size:1.05rem;text-shadow:0 1px 6px #000,0 0 12px #000}
+#figuur.aan{border-color:#e5484d;box-shadow:0 0 0 6px rgba(229,72,77,.35)}
+#status{min-height:1.5em;font-weight:700;margin:8px 0 4px}
+button{padding:12px 20px;border:0;border-radius:999px;background:#1d8fe0;color:#fff;font-weight:800;font-size:1rem;cursor:pointer}
+button.grijs{background:#33415c}button:disabled{opacity:.55}
+#praatKnop{display:block;width:100%;margin-top:12px;font-size:1.1rem;padding:14px}
+#typenKnop{background:transparent;border:1px solid #2f7fe0;color:#bfe0ff;padding:8px 18px;font-size:.95rem;margin-top:10px}
+.rij{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.ballonnen{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:34em;margin:12px auto;text-align:left}
+.balloon{display:none;background:#14213d;border-radius:16px;padding:12px;font-size:1.1rem;overflow-wrap:anywhere}
 .balloon b{display:block;font-size:.8rem;color:#9fb4d0;margin-bottom:4px}
-.kaart{max-width:34em;margin:16px auto;background:#16233a;border-radius:18px;padding:16px;text-align:left}
 .kaart h2{font-size:1.05rem;margin:.1em 0 .6em}
 label{display:block;font-size:.9rem;color:#b9c4d6;margin:10px 0 4px}
-input{width:100%;padding:13px;border-radius:12px;border:1px solid #35507a;background:#0d1626;color:#fff;font-size:1rem}
-button{padding:12px 18px;border:0;border-radius:12px;background:#2f6fed;color:#fff;font-weight:800;font-size:1rem;cursor:pointer}
-button.grijs{background:#33415c}button:disabled{opacity:.55}.rij{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-#bewaarMelding,#typMelding{display:none;margin-top:14px;padding:14px 16px;border-radius:14px;border:2px solid #2f6fed;background:#1b2a44;font-size:1.08rem;font-weight:700;line-height:1.5}
-#bewaarMelding.ok,#typMelding.ok{display:block;border-color:#2ea86a;background:#123324}
-#bewaarMelding.fout,#typMelding.fout{display:block;border-color:#e5484d;background:#3a1720}
-#bewaarMelding.letop,#typMelding.letop{display:block;border-color:#f5c542;background:#2a2410}
-#bewaarMelding.bezig,#typMelding.bezig{display:block}
-.check{color:#cfe0f5;line-height:1.7}footer{color:#8fa3bf;font-size:.85rem;margin-top:22px}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #2b3f66;background:#0d1730;color:#fff;font-size:1rem}
+#bewaarMelding,#typMelding,#lijstMelding{display:none;margin-top:14px;padding:14px 16px;border-radius:14px;border:2px solid #1d8fe0;background:#1b2a44;font-size:1.08rem;font-weight:700;line-height:1.5;text-align:left}
+#lijstMelding{max-width:34em;margin-left:auto;margin-right:auto}
+#bewaarMelding.ok,#typMelding.ok,#lijstMelding.ok{display:block;border-color:#2ea86a;background:#14532d}
+#bewaarMelding.fout,#typMelding.fout,#lijstMelding.fout{display:block;border-color:#e5484d;background:#3a1720}
+#bewaarMelding.letop,#typMelding.letop,#lijstMelding.letop{display:block;border-color:#f5c542;background:#2a2410}
+#bewaarMelding.bezig,#typMelding.bezig,#lijstMelding.bezig{display:block}
+.check{color:#cfe0f5;line-height:1.7}
+details.kaart summary{cursor:pointer;font-weight:800;font-size:1.02rem}
+#typKaart{display:none}
+footer{color:#eaf3ff;font-size:.85rem;margin-top:18px;text-shadow:0 1px 4px rgba(10,30,60,.5)}
 </style>
 </head>
 <body>
-<h1>Zwevende Muis</h1>
-<p class="sub">Webversie: eigen scherm in de browser, installeren op beginscherm kan.
-Echt zweven over andere apps kan web niet — dat kan alleen de Android-app.
-Gemini Live praat hier, niet Muse.</p>
 
+<div class="kaart hero">
+<h1>Zwevende Muis</h1>
+<p class="sub">Gemini Live praat hier, niet Muse.</p>
 <div id="figuur" role="button" aria-label="Tik om te praten of te stoppen">Tik &amp; praat</div>
 <div id="status">Microfoon uit in rust. Tik op Muis om te praten.</div>
-<div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=2.2#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D2.2;end" style="display:inline-block;text-decoration:none;background:#2f6fed;color:#fff;font-weight:800;border-radius:12px;font-size:1.15rem;padding:16px 26px">⬇️ Open in Chrome om te installeren</a></div>
-<div id="installeerHulp" style="max-width:34em;margin:12px auto;background:#1b2a44;border:2px solid #2f6fed;border-radius:16px;padding:14px 16px;text-align:left;font-size:1.05rem;line-height:1.55">
-<b>Installeren lukt alleen in Chrome, niet in de Muse-app.</b><br>
-1. Tik op de blauwe knop hierboven: die opent deze pagina in <b>Chrome</b>.<br>
-2. Tik in Chrome rechtsboven op <b>⋮</b>.<br>
-3. Tik op <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.<br>
-<span style="color:#b9c4d6">iPhone: Safari → Deel → Zet op beginscherm.</span>
+<button id="praatKnop">🎤 Praat live</button>
+<button id="typenKnop">✏️ Typen</button>
 </div>
+
+<div id="lijstMelding" role="status" aria-live="polite"></div>
 
 <div class="ballonnen">
   <div class="balloon"><b>Jij</b><span id="jijTekst"></span></div>
   <div class="balloon"><b>Muis</b><span id="muisTekst"></span></div>
 </div>
 
-<div class="kaart">
-  <h2>Eenmalig instellen</h2>
-  <p style="color:#b9c4d6;margin:.2em 0 .6em">Sleutel en deelcode blijven op dit toestel bewaard. De Gemini-sleutel synct versleuteld met je deelcode: op een tweede toestel alleen de deelcode invoeren en de sleutel komt mee.</p>
+<div class="kaart" id="typKaart">
+  <h2>Of typen</h2>
+  <label for="typ">Bijvoorbeeld: zet pindakaas bij de aldi</label>
+  <input id="typ" type="text" placeholder="zet pindakaas bij de aldi">
+  <div class="rij"><button id="typKnop">Zet op lijst</button></div>
+  <div id="typMelding" role="status" aria-live="polite"></div>
+</div>
+
+<details class="kaart" id="instelKaart">
+  <summary>Eenmalig instellen</summary>
+  <p style="color:#b9c4d6;margin:.6em 0">Sleutel en deelcode blijven op dit toestel bewaard. De Gemini-sleutel synct versleuteld met je deelcode: op een tweede toestel alleen de deelcode invoeren en de sleutel komt mee.</p>
   <div class="check">
     <div id="checkSleutel">○ Gemini-sleutel</div>
     <div id="checkCode">○ Shopping List-deelcode</div>
@@ -93,19 +107,24 @@ Gemini Live praat hier, niet Muse.</p>
     <button id="wis" class="grijs">Wis sleutel + deelcode</button>
   </div>
   <div id="bewaarMelding" role="status" aria-live="polite"></div>
-</div>
+</details>
 
-<div class="kaart">
-  <h2>Of typen</h2>
-  <label for="typ">Bijvoorbeeld: zet pindakaas bij de aldi</label>
-  <input id="typ" type="text" placeholder="zet pindakaas bij de aldi">
-  <div class="rij"><button id="typKnop">Zet op lijst</button></div>
-  <div id="typMelding" role="status" aria-live="polite"></div>
-</div>
+<details class="kaart" id="installeerKaart">
+  <summary>Installeren op beginscherm</summary>
+  <p style="color:#b9c4d6;margin:.6em 0">Webversie: eigen scherm in de browser. Echt zweven over andere apps kan web niet — dat kan alleen de Android-app.</p>
+  <div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=2.3#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D2.3;end" style="display:inline-block;text-decoration:none;background:#1d8fe0;color:#fff;font-weight:800;border-radius:999px;font-size:1.05rem;padding:14px 24px">⬇️ Open in Chrome om te installeren</a></div>
+  <div id="installeerHulp" style="margin-top:12px;background:#1b2a44;border:2px solid #1d8fe0;border-radius:16px;padding:14px 16px;text-align:left;font-size:1.02rem;line-height:1.55">
+  <b>Installeren lukt alleen in Chrome, niet in de Muse-app.</b><br>
+  1. Tik op de blauwe knop hierboven: die opent deze pagina in <b>Chrome</b>.<br>
+  2. Tik in Chrome rechtsboven op <b>⋮</b>.<br>
+  3. Tik op <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.<br>
+  <span style="color:#b9c4d6">iPhone: Safari → Deel → Zet op beginscherm.</span>
+  </div>
+</details>
 
 <footer>Developed by Robert Reestman · <span id="versie"></span></footer>
-<script src="sync.js?v=2.2"></script>
-<script src="app.js?v=2.2"></script>
+<script src="sync.js?v=2.3"></script>
+<script src="app.js?v=2.3"></script>
 <script>
 (function(){
   var promptEvent=null;
