@@ -1,11 +1,11 @@
 'use strict';
-/* Zwevende Muis webversie v2.12 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.13 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Bij openen meteen live proberen; browser kan microfoon zonder tik tegenhouden.
    App sluiten/verbergen stopt live en microfoon direct. */
-var VERSIE = 'v2.12 web';
-var VERSIENUMMER = '2.12';
+var VERSIE = 'v2.13 web';
+var VERSIENUMMER = '2.13';
 
 /* Versienummers vergelijken ('2.11' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
@@ -135,6 +135,33 @@ function parseZoek(tekst) {
   if (/openingstijden|hoe laat.*\b(open|dicht)\b|wanneer.*\b(open|dicht)\b/i.test(t)) return t;
   return null;
 }
+/* Getypt onderscheid (Robert 2026-12-22, screenshot "Boter" ging zoeken):
+   kort product zonder vraagwoord = boodschap, Muis vraagt de winkel.
+   Vraagwoord, vraagteken of zoekcommando = vraag, stil antwoord met bron.
+   Eén los woord dat geen product hoeft te zijn = twijfel, Muis vraagt. */
+function classificeerGetypt(tekst) {
+  var t = String(tekst || '').trim();
+  var schoon = t.replace(/[.!]+$/, '').trim();
+  var n = norm(schoon);
+  var woorden = n ? n.split(' ') : [];
+  if (!woorden.length) return { soort: 'twijfel', product: '' };
+  if (/\?\s*$/.test(t)) return { soort: 'vraag' };
+  if (parseZoek(t)) return { soort: 'vraag' };
+  if (/^(wat|wanneer|waar|waarom|hoe|wie|welke|welk|hoeveel|hoe laat|is|zijn|heeft|hebben|kan|kun|kunt|wordt|worden|gaat|gaan|doet|mag|moet|wil|weet|vertel|leg uit|zoek|google)\b/.test(n))
+    return { soort: 'vraag' };
+  if (/\b(openingstijden|aanbieding|aanbiedingen|folder|nieuws|weerbericht)\b/.test(n) && woorden.length > 1)
+    return { soort: 'vraag' };
+  /* "boter bij aldi" zonder zet: product + winkel ineen */
+  var m = schoon.match(/^(.+?)\s+bij\s+(?:de\s+|het\s+)?(.+)$/i);
+  if (m && woorden.length <= 5) return { soort: 'boodschap', product: m[1].trim(), winkel: m[2].trim() };
+  /* "zet boter" zonder winkel */
+  m = schoon.match(/^(?:zet|doe|schrijf)\s+(.+?)(?:\s+op de lijst)?$/i);
+  if (m && norm(m[1]).split(' ').length <= 3) return { soort: 'boodschap', product: m[1].trim() };
+  if (woorden.length === 1 && /^(weer|agenda|nieuws|tijd|datum|vandaag|morgen|hallo|hoi|bedankt|ja|nee|stop)$/.test(n))
+    return { soort: 'twijfel', product: schoon };
+  if (woorden.length <= 3) return { soort: 'boodschap', product: schoon };
+  return { soort: 'vraag' };
+}
 function zoekLink(vraag) {
   return 'https://www.google.com/search?q=' + encodeURIComponent(String(vraag || ''));
 }
@@ -246,7 +273,7 @@ function payloadHeeft(payload, product, winkel) {
   } catch (e) { return false; }
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, parseVerwijder: parseVerwijder, verwijderUitPayload: verwijderUitPayload, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, micGain: micGain, versterk: versterk, uitvoerVolume: uitvoerVolume, UITVOER_GAIN: UITVOER_GAIN, isStopCommando: isStopCommando, MIC_INSTELLINGEN: MIC_INSTELLINGEN, VERSIENUMMER: VERSIENUMMER };
+  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, parseVerwijder: parseVerwijder, classificeerGetypt: classificeerGetypt, verwijderUitPayload: verwijderUitPayload, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, micGain: micGain, versterk: versterk, uitvoerVolume: uitvoerVolume, UITVOER_GAIN: UITVOER_GAIN, isStopCommando: isStopCommando, MIC_INSTELLINGEN: MIC_INSTELLINGEN, VERSIENUMMER: VERSIENUMMER };
 }
 
 /* ---------- browser ---------- */
@@ -263,7 +290,7 @@ if (typeof document !== 'undefined') {
   function status(t) { $('status').textContent = t; }
   /* WhatsApp-achtige ballonnen in de stille typchat: Robert rechts,
      Muis links, antwoorden alleen tekst, knop in de ballon waar nodig. */
-  function chatBericht(tekst, wie, knopTekst, url) {
+  function chatBericht(tekst, wie, knopTekst, url, knoppen) {
     var bak = $('chatBerichten');
     if (!bak || !tekst) return;
     var b = document.createElement('div');
@@ -275,6 +302,21 @@ if (typeof document !== 'undefined') {
       a.textContent = knopTekst || 'Openen';
       b.appendChild(document.createElement('br'));
       b.appendChild(a);
+    }
+    if (knoppen && knoppen.length) {
+      var rij = document.createElement('div');
+      rij.className = 'bubbelKnoppen';
+      knoppen.forEach(function (k) {
+        var knop = document.createElement('button');
+        knop.type = 'button';
+        knop.textContent = k.tekst;
+        knop.addEventListener('click', function () {
+          Array.prototype.forEach.call(rij.querySelectorAll('button'), function (x) { x.disabled = true; });
+          k.actie();
+        });
+        rij.appendChild(knop);
+      });
+      b.appendChild(rij);
     }
     bak.appendChild(b);
     bak.scrollTop = bak.scrollHeight;
@@ -336,6 +378,46 @@ if (typeof document !== 'undefined') {
     } else {
       typMelding('❌ ' + r.tekst, 'fout', bron);
     }
+  }
+  /* Getypt product zonder winkel (Robert 2026-12-22): Muis vraagt
+     "Bij welke winkel?" met knoppen van zijn winkels; winkelnaam typen
+     mag ook, dat is dan het volgende bericht. Stil, geen stem. */
+  var wachtProduct = '';
+  function haalWinkels() {
+    var standaard = ['Aldi', 'Jumbo', 'Lidl'];
+    var code = (localStorage.getItem(LS_CODE) || '').trim();
+    if (!code || !window.AndroidSync) return Promise.resolve(standaard);
+    var lezen = syncStap(function () { window.AndroidSync.join(code, '{"stores":[]}'); })
+      .then(function (ev) {
+        try {
+          var data = JSON.parse(ev.payload || '{}');
+          var namen = (data.stores || []).filter(function (s) { return !s.deleted && s.name; })
+            .map(function (s) { return s.name; });
+          return namen.length ? namen.slice(0, 8) : standaard;
+        } catch (e) { return standaard; }
+      }).catch(function () { return standaard; });
+    /* niet eindeloos wachten op sync: na 4 seconden de standaardwinkels */
+    return Promise.race([lezen, new Promise(function (res) {
+      setTimeout(function () { res(standaard); }, 4000);
+    })]);
+  }
+  function vraagWinkel(product) {
+    wachtProduct = product;
+    return haalWinkels().then(function (winkels) {
+      chatBericht('Bij welke winkel?', 'muis', null, null, winkels.map(function (w) {
+        return { tekst: w, actie: function () { zetWachtProduct(w); } };
+      }));
+    });
+  }
+  function zetWachtProduct(winkel) {
+    var product = wachtProduct;
+    wachtProduct = '';
+    if (!product) return Promise.resolve();
+    return zetOpLijst(product, winkel).then(function (r) {
+      bevestigLijst(r, false, 'typen');
+    }).catch(function () {
+      chatBericht('Niet gelukt. Typ het hieronder.', 'muis');
+    });
   }
   function bel(wie, tekst) {
     if (!tekst) return;
@@ -1263,6 +1345,18 @@ if (typeof document !== 'undefined') {
       chatBericht(invoer, 'ik');
       var knop = $('typKnop'); knop.disabled = true;
       var klaar = function () { knop.disabled = false; $('typ').focus(); };
+      /* Muis vroeg "Bij welke winkel?": dit bericht is de winkelnaam,
+         of nee/stop om te annuleren. */
+      if (wachtProduct) {
+        if (/^(nee|stop|annuleer|laat maar)$/i.test(invoer.trim())) {
+          wachtProduct = '';
+          chatBericht('Oké, niets toegevoegd.', 'muis');
+          klaar();
+        } else {
+          zetWachtProduct(invoer.replace(/^(bij\s+)?(de\s+|het\s+)?/i, '').trim()).then(klaar, klaar);
+        }
+        return;
+      }
       var wens = parseMuisje(invoer);
       if (wens) { verwerkWens(wens, 'typen', false).then(klaar, klaar); return; }
       var commando = verwerkCommando(invoer, false);
@@ -1276,8 +1370,27 @@ if (typeof document !== 'undefined') {
         });
         return;
       }
-      /* Gewone getypte vraag: stil antwoord in tekst, met bron.
-         Niet alleen toevoegen aan de lijst (Robert 2026-12-22). */
+      /* Onderscheid (Robert 2026-12-22): kort product = boodschap,
+         Muis vraagt de winkel; vraag = stil antwoord met bron.
+         "Boter" typen mag nooit meer gaan zoeken. */
+      var cls = classificeerGetypt(invoer);
+      if (cls.soort === 'boodschap' && cls.winkel) {
+        zetOpLijst(cls.product, cls.winkel).then(function (r) {
+          bevestigLijst(r, false, 'typen'); klaar();
+        }).catch(function () {
+          chatBericht('Niet gelukt. Typ het hieronder.', 'muis'); klaar();
+        });
+        return;
+      }
+      if (cls.soort === 'boodschap') { vraagWinkel(cls.product).then(klaar, klaar); return; }
+      if (cls.soort === 'twijfel') {
+        chatBericht('Bedoelde je ' + cls.product + ' op de lijst, of is het een vraag?', 'muis', null, null, [
+          { tekst: 'Op de lijst', actie: function () { vraagWinkel(cls.product); } },
+          { tekst: 'Vraag', actie: function () { zoekInternet(invoer, 'typen', false); } }
+        ]);
+        klaar();
+        return;
+      }
       zoekInternet(invoer, 'typen', false).then(klaar, klaar);
     }
     $('typKnop').addEventListener('click', verstuurTyp);
