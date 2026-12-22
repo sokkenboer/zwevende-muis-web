@@ -1,9 +1,20 @@
 'use strict';
-/* Zwevende Muis webversie v2.4 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.5 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v2.4 web';
+var VERSIE = 'v2.5 web';
+var VERSIENUMMER = '2.5';
+
+/* Versienummers vergelijken ('2.10' > '2.9'). Pure logica, in Node getest. */
+function versieNieuwere(a, b) {
+  var pa = String(a || '').split('.'), pb = String(b || '').split('.');
+  for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+    var na = parseInt(pa[i], 10) || 0, nb = parseInt(pb[i], 10) || 0;
+    if (na !== nb) return na > nb;
+  }
+  return false;
+}
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
@@ -70,7 +81,7 @@ function payloadHeeft(payload, product, winkel) {
   } catch (e) { return false; }
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { parseZet: parseZet, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft };
+  module.exports = { parseZet: parseZet, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, VERSIENUMMER: VERSIENUMMER };
 }
 
 /* ---------- browser ---------- */
@@ -550,15 +561,58 @@ if (typeof document !== 'undefined') {
         typMelding('❌ Op lijst zetten mislukte (' + (e && e.message ? e.message : 'onbekend') + '); er is niets bevestigd op de lijst gezet.', 'fout');
       });
     });
-    /* Update betrouwbaar: updateViaCache:'none' + actief update() bij openen
-       en terugkeren naar de app; zodra een nieuwe versie de controle overneemt
-       één keer herladen, zodat de geïnstalleerde PWA niet op een oude versie
-       blijft hangen. Eerste installatie (nog geen controller) herlaadt niet. */
+    /* Update betrouwbaar, ook tegen de GitHub Pages-CDN (Robert bleef
+       2026-12-22 op v2.3 hangen terwijl v2.4 al gepusht was: Pages serveerde
+       minutenlang nog de oude bestanden, en no-store omzeilt alleen de
+       browsercache, niet de CDN). Daarom drie lagen:
+       1. versie.json ophalen met unieke query (?t=...): dat adres staat nooit
+          in de CDN-cache, dus het antwoord is altijd vers. Staat daar een
+          nieuwere versie dan deze pagina, dan één keer herladen naar een
+          adres met unieke query, dat de CDN ook niet uit cache kan serveren.
+          Lusbescherming: per doelversie hooguit één poging per sessie; lukt
+          het nog niet (Pages nog aan het uitrollen), dan probeert de
+          volgende opening het opnieuw. Sleutel/deelcode staan in
+          localStorage en blijven bij herladen gewoon staan.
+       2. Service worker registreren als sw.js?v=<versie>, zodat ook dat
+          bestand per release een vers adres heeft.
+       3. Neemt een nieuwe SW de controle over, dan één keer herladen.
+          Eerste installatie (nog geen controller) herlaadt niet. */
+    var updateBezig = false;
+    function herlaadNaarVersie(doel) {
+      if (updateBezig) return;
+      try {
+        if (sessionStorage.getItem('zm_update_poging') === doel) return;
+        sessionStorage.setItem('zm_update_poging', doel);
+      } catch (e) {}
+      updateBezig = true;
+      var q = /[?&]bron=beginscherm(?:&|$)/.test(location.search) ? '?bron=beginscherm&' : '?';
+      location.replace('./' + q + 'update=' + encodeURIComponent(doel) + '&t=' + Date.now());
+    }
+    function controleerVersie() {
+      if (updateBezig || actief) return;
+      fetch('versie.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (j && j.versie && versieNieuwere(j.versie, VERSIENUMMER))
+            herlaadNaarVersie(String(j.versie));
+        }).catch(function () {});
+    }
+    /* Update-query uit het adres halen zodra de nieuwe versie draait,
+       zodat het adres schoon blijft (bron=beginscherm blijft staan). */
+    try {
+      if (/[?&]update=/.test(location.search) && window.history && history.replaceState)
+        history.replaceState(null, '', location.pathname +
+          (/[?&]bron=beginscherm(?:&|$)/.test(location.search) ? '?bron=beginscherm' : ''));
+    } catch (e) {}
+    controleerVersie();
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) controleerVersie();
+    });
     if ('serviceWorker' in navigator) {
       var hadController = !!navigator.serviceWorker.controller;
       var herladen = false;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (!hadController || herladen) return;
+        if (!hadController || herladen || updateBezig) return;
         herladen = true;
         try {
           if (sessionStorage.getItem('zm_update_herladen') === VERSIE) return;
@@ -566,7 +620,7 @@ if (typeof document !== 'undefined') {
         } catch (e) {}
         location.reload();
       });
-      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      navigator.serviceWorker.register('sw.js?v=' + VERSIENUMMER, { updateViaCache: 'none' }).then(function (reg) {
         var zoekUpdate = function () { reg.update().catch(function () {}); };
         zoekUpdate();
         document.addEventListener('visibilitychange', function () {
