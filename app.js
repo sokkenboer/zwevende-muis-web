@@ -1,11 +1,11 @@
 'use strict';
-/* Zwevende Muis webversie v2.16 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.17 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Bij openen meteen live proberen; browser kan microfoon zonder tik tegenhouden.
    App sluiten/verbergen stopt live en microfoon direct. */
-var VERSIE = 'v2.16 web';
-var VERSIENUMMER = '2.16';
+var VERSIE = 'v2.17 web';
+var VERSIENUMMER = '2.17';
 
 /* Versienummers vergelijken ('2.11' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
@@ -58,7 +58,7 @@ function isStopCommando(tekst) {
   return /\b(stop|stopp|stop maar|stop ermee|ophouden|hou op|stil maar|zwijg)\b/.test(t) &&
     !/\bstopcontact|stoppenkast|busstop|stopwoord\b/.test(t);
 }
-var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
+var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Taal is uitsluitend Nederlands: luister alleen naar Nederlands, transcribeer alleen in het Nederlands en antwoord alleen in het Nederlands. Nooit Arabisch, nooit Arabische woorden en nooit transliteratie uit een andere taal; klinkt iets onduidelijk, interpreteer het als Nederlands of vraag één keer rustig in het Nederlands: Wat zei je? ' +
   'Antwoord alleen op de vraag of het commando, maximaal 1 korte zin. Geen inleiding, geen afsluiting, geen herhaling van de vraag, geen extra uitleg en geen geklets. Bevestiging alleen met het woord: Gedaan. Alleen bij echte twijfel stel je één korte vraag. Verzin niets. Luister extra goed naar zachte Nederlandse spraak en denk mee met klankfouten, bijvoorbeeld gehakt dat als gebak klinkt, winkel- en productnamen en ingesproken woorden die net anders klinken. Begrijp brede Nederlandse zinnen: vrije woordvolgorde, halve zinnen die je uit de context aanvult, ingeslikte of dialectwoorden en synoniemen zoals doe erbij, schrijf op, ik heb nodig, haal even of koop voor op de lijst zetten, en bel, app of stuur een berichtje voor bellen en WhatsApp. Herken winkel- en productnamen ook als ze fonetisch of half verstaanbaar binnenkomen. Ben je echt onzeker wat Robert bedoelt, of twijfel je tussen twee producten of winkels, voer dan niets uit maar vraag kort: Bedoelde je <wat je denkt>? Versta je het helemaal niet, zeg dan alleen één keer: Wat zei je? Zeg daarna niets over typen. ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
   'Boodschappenlijst: bekende winkels zijn Aldi, Aldi Duitsland, Jumbo, Lidl, Albert Heijn, Action, Turkse Toko, Sam\'s Toko, Nettorama, Plus, Dirk, Hoogvliet, Spar en Ekoplaza, plus winkels die Robert zelf noemt als bekende winkel. Luister naar die namen: Sam\'s Toko klinkt soms als Sams Toko, Sam toko of Sam Stolp; bedoelt Robert duidelijk Sam\'s Toko, gebruik dan exact Sam\'s Toko en verzin nooit een winkel zoals Sam Stolp. Bij twijfel over een winkel voer je niets uit en vraag je: Bedoelde je Sam\'s Toko? ' +
@@ -1320,8 +1320,8 @@ if (typeof document !== 'undefined') {
   /* --- Gemini Live --- */
   function setupJson(model, niveau) {
     var setup = { model: model, generationConfig: { responseModalities: ['AUDIO'],
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } } } };
-    if (niveau === 2) setup.generationConfig.speechConfig.languageCode = 'nl-NL';
+      speechConfig: { languageCode: 'nl-NL',
+        voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } } } };
     if (niveau >= 1) {
       var extraWinkels = bekendeWinkels.filter(function (w) {
         return !STANDAARD_WINKELS.some(function (x) { return winkelGelijk(x, w); });
