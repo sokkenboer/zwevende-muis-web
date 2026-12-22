@@ -27,12 +27,15 @@ var MIC_INSTELLINGEN = { audio: {
   autoGainControl: { ideal: true },
   channelCount: { ideal: 1 }
 } };
-/* Adaptieve versterking: zachte stem omhoog (tot 6x), harde stem omlaag,
-   met zachte begrenzing tegen oversturing. Pure logica, in Node getest. */
+/* Adaptieve versterking, nog gevoeliger (Robert 2026-12-22): zachte
+   stem omhoog (tot 8x), harde stem omlaag, met zachte begrenzing
+   tegen oversturing. Onder de ruisvloer zakt de versterking rustig
+   terug naar 2x, zodat achtergrondruis en echo niet worden opgeblazen
+   tot onverstaanbaar. Pure logica, in Node getest. */
 function micGain(rms, vorige) {
-  var doel = rms > 0.003 ? Math.min(6, Math.max(1, 0.16 / rms)) : (vorige || 2);
-  var g = (vorige || 2) + (doel - (vorige || 2)) * 0.35;
-  return Math.min(6, Math.max(1, g));
+  var doel = rms > 0.0015 ? Math.min(8, Math.max(1, 0.18 / rms)) : 2;
+  var g = (vorige || 2) + (doel - (vorige || 2)) * 0.45;
+  return Math.min(8, Math.max(1, g));
 }
 function versterk(v, gain) {
   var x = v * gain;
@@ -56,7 +59,7 @@ function isStopCommando(tekst) {
     !/\bstopcontact|stoppenkast|busstop|stopwoord\b/.test(t);
 }
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
-  'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Luister extra goed naar zachte Nederlandse spraak en denk mee met klankfouten, bijvoorbeeld gehakt dat als gebak klinkt, winkel- en productnamen en ingesproken woorden die net anders klinken. Ben je echt onzeker wat Robert bedoelt, voer dan niets uit maar vraag kort: Bedoelde je <wat je denkt>? Versta je het helemaal niet, zeg dan alleen: Wat zei je? ' +
+  'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Luister extra goed naar zachte Nederlandse spraak en denk mee met klankfouten, bijvoorbeeld gehakt dat als gebak klinkt, winkel- en productnamen en ingesproken woorden die net anders klinken. Begrijp brede Nederlandse zinnen: vrije woordvolgorde, halve zinnen die je uit de context aanvult, ingeslikte of dialectwoorden en synoniemen zoals doe erbij, schrijf op, ik heb nodig, haal even of koop voor op de lijst zetten, en bel, app of stuur een berichtje voor bellen en WhatsApp. Herken winkel- en productnamen ook als ze fonetisch of half verstaanbaar binnenkomen. Ben je echt onzeker wat Robert bedoelt, of twijfel je tussen twee producten of winkels, voer dan niets uit maar vraag kort: Bedoelde je <wat je denkt>? Versta je het helemaal niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
   'Boodschappenlijst: zegt Robert "zet <product> bij (de) <winkel>" (ook met op de lijst), roep dan ' +
   'ALTIJD meteen de functie zet_op_lijst aan met dat product en die winkel. Zeg vooraf niets en beweer ' +
@@ -809,7 +812,7 @@ if (typeof document !== 'undefined') {
     }
     if (niveau === 2) setup.realtimeInputConfig = { automaticActivityDetection: {
       disabled: false, startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
-      endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', prefixPaddingMs: 400, silenceDurationMs: 1300 } };
+      endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', prefixPaddingMs: 600, silenceDurationMs: 1600 } };
     return JSON.stringify({ setup: setup });
   }
   var LADDER = [];
@@ -850,7 +853,7 @@ if (typeof document !== 'undefined') {
       var s = Math.max(-1, Math.min(1, versterk(v, huidigeGain))) * 32767;
       pcm[i * 2] = s & 255; pcm[i * 2 + 1] = (s >> 8) & 255;
     }
-    if (piek > 0.008) laatsteSpraak = Date.now();
+    if (piek > 0.004) laatsteSpraak = Date.now();
     ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(pcm), mimeType: 'audio/pcm;rate=16000' } } }));
   }
   function clientTekst(tekst) {
