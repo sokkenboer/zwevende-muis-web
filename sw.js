@@ -1,11 +1,11 @@
 'use strict';
-/* v2.3: updates betrouwbaar. Netwerk-eerst met cache:'no-store', zodat een
+/* v2.4: updates betrouwbaar. Netwerk-eerst met cache:'no-store', zodat een
    oude HTTP-cache nooit een oude versie blijft serveren; cache alleen als
    offline-vangnet. Nieuwe SW activeert direct (skipWaiting + claim) en
    ruimt alle oude caches op. */
-var CACHE = 'zwevende-muis-web-v2.3';
-var KERN = ['./', './index.html', './app.js?v=2.3', './sync.js?v=2.3',
-  './manifest.webmanifest?v=2.3', './muis-icon.svg?v=2.3', './avatar.svg?v=2.3'];
+var CACHE = 'zwevende-muis-web-v2.4';
+var KERN = ['./', './index.html', './app.js?v=2.4', './sync.js?v=2.4',
+  './manifest.webmanifest?v=2.4', './muis-icon.svg?v=2.4', './avatar.svg?v=2.4'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return Promise.all(KERN.map(function (u) {

@@ -1,9 +1,9 @@
 'use strict';
-/* Zwevende Muis webversie v2.3 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.4 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v2.3 web';
+var VERSIE = 'v2.4 web';
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
@@ -135,12 +135,36 @@ if (typeof document !== 'undefined') {
     if (!tekst) return;
     var el = $(wie); el.textContent = tekst; el.parentElement.style.display = 'block';
   }
+  var appGeinstalleerdBekend = false;
+  function echtGeinstalleerdVroeg() {
+    var ua = navigator.userAgent || '';
+    if (/;\s*wv\)|WebView|Muse|FBAN|FBAV|Instagram|MicroMessenger|Line\//i.test(ua)) return false;
+    if (/iphone|ipad|ipod/i.test(ua)) return window.navigator.standalone === true;
+    return window.matchMedia('(display-mode: standalone)').matches && /[?&]bron=beginscherm(?:&|$)/.test(location.search);
+  }
+  /* Balken weg als Muis geïnstalleerd draait én sleutel+deelcode staan
+     (Robert 2026-12-22). Ontbreekt er iets, dan komt instellen vanzelf
+     terug; niet geïnstalleerd houdt de installeerbalk. */
+  function werkBalkenBij() {
+    var instel = $('instelKaart'), installeerKaart = $('installeerKaart');
+    if (!instel && !installeerKaart) return;
+    var ingesteld = !!(localStorage.getItem(LS_KEY) && localStorage.getItem(LS_CODE));
+    var draaitGeinstalleerd = echtGeinstalleerdVroeg();
+    document.documentElement.classList.toggle('balken-weg', !!(draaitGeinstalleerd && ingesteld));
+    if (instel) {
+      instel.style.display = (draaitGeinstalleerd && ingesteld) ? 'none' : '';
+      if (!ingesteld) instel.open = true;
+    }
+    if (installeerKaart)
+      installeerKaart.style.display = (draaitGeinstalleerd || appGeinstalleerdBekend) ? 'none' : '';
+  }
   function checklist() {
     $('checkSleutel').textContent = (localStorage.getItem(LS_KEY) ? '✓' : '○') + ' Gemini-sleutel';
     $('checkCode').textContent = (localStorage.getItem(LS_CODE) ? '✓' : '○') + ' Shopping List-deelcode';
     $('checkMic').textContent = (actief ? '🎤' : '○') + ' Microfoon ' + (actief ? 'aan (gesprek)' : 'uit in rust');
     var pk = $('praatKnop');
     if (pk) pk.textContent = actief ? '⏹ Stop' : '🎤 Praat live';
+    werkBalkenBij();
   }
 
   /* --- Shopping List schrijven via sync.js --- */
@@ -453,9 +477,8 @@ if (typeof document !== 'undefined') {
   });
   window.addEventListener('appinstalled', function () {
     installPrompt = null;
-    var b = $('installeer'), h = $('installeerHulp');
-    if (b) b.style.display = 'none';
-    if (h) { h.style.display = 'block'; h.textContent = 'Geïnstalleerd ✓ Open Muis vanaf je beginscherm.'; }
+    appGeinstalleerdBekend = true;
+    werkBalkenBij();
   });
   function echtGeinstalleerd() {
     var ua = navigator.userAgent || '';
@@ -486,6 +509,12 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     $('versie').textContent = VERSIE;
     checklist();
+    werkBalkenBij();
+    if (navigator.getInstalledRelatedApps) {
+      navigator.getInstalledRelatedApps().then(function (apps) {
+        if (apps && apps.length) { appGeinstalleerdBekend = true; werkBalkenBij(); }
+      }).catch(function () {});
+    }
     var bewaardeCode = (localStorage.getItem(LS_CODE) || '').trim();
     if (bewaardeCode) sleutelSync(bewaardeCode).then(function (r) {
       if (r && r.actie === 'opgehaald') status('Gemini-sleutel opgehaald ✓ Tik op Muis om te praten.');

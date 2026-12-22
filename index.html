@@ -11,7 +11,7 @@
 <meta property="og:title" content="Zwevende Muis">
 <meta property="og:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
 <meta property="og:url" content="https://sokkenboer.github.io/zwevende-muis-web/">
-<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.3">
+<meta property="og:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.4">
 <meta property="og:image:type" content="image/svg+xml">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
@@ -19,14 +19,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zwevende Muis">
 <meta name="twitter:description" content="Zwevende Muis webversie. Developed by Robert Reestman.">
-<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.3">
+<meta name="twitter:image" content="https://sokkenboer.github.io/zwevende-muis-web/muis-icon.svg?v=2.4">
 <meta name="twitter:image:alt" content="Zwevende Muis">
-<meta name="msapplication-TileImage" content="muis-icon.svg?v=2.3">
-<link rel="manifest" href="manifest.webmanifest?v=2.3">
-<link rel="icon" href="muis-icon.svg?v=2.3" type="image/svg+xml">
-<link rel="shortcut icon" href="muis-icon.svg?v=2.3" type="image/svg+xml">
-<link rel="apple-touch-icon" href="muis-icon.svg?v=2.3">
-<link rel="mask-icon" href="muis-icon.svg?v=2.3" color="#1d8fe0">
+<meta name="msapplication-TileImage" content="muis-icon.svg?v=2.4">
+<link rel="manifest" href="manifest.webmanifest?v=2.4">
+<link rel="icon" href="muis-icon.svg?v=2.4" type="image/svg+xml">
+<link rel="shortcut icon" href="muis-icon.svg?v=2.4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="muis-icon.svg?v=2.4">
+<link rel="mask-icon" href="muis-icon.svg?v=2.4" color="#1d8fe0">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;color:#fff;text-align:center;
@@ -36,7 +36,7 @@ padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-ins
 .kaart.hero{text-align:center;padding:18px 16px}
 h1{font-size:1.45rem;margin:.1em 0}.sub{color:#b9c4d6;font-size:.92rem;margin:4px auto 0}
 #figuur{width:150px;height:150px;border-radius:50%;border:4px solid #2f7fe0;margin:16px auto 8px;cursor:pointer;
-background:#14213d url('avatar.svg?v=2.3') center/cover no-repeat;
+background:#14213d url('avatar.svg?v=2.4') center/cover no-repeat;
 display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font-weight:800;font-size:1.05rem;text-shadow:0 1px 6px #000,0 0 12px #000}
 #figuur.aan{border-color:#e5484d;box-shadow:0 0 0 6px rgba(229,72,77,.35)}
 #status{min-height:1.5em;font-weight:700;margin:8px 0 4px}
@@ -60,8 +60,21 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid #2b3f66;backgr
 .check{color:#cfe0f5;line-height:1.7}
 details.kaart summary{cursor:pointer;font-weight:800;font-size:1.02rem}
 #typKaart{display:none}
+.balken-weg #instelKaart,.balken-weg #installeerKaart{display:none!important}
 footer{color:#eaf3ff;font-size:.85rem;margin-top:18px;text-shadow:0 1px 4px rgba(10,30,60,.5)}
 </style>
+<script>
+/* Geïnstalleerd + ingesteld: geen instel-/installeerbalken (Robert 2026-12-22).
+   Direct in head, zodat ze ook niet even in beeld flitsen. */
+(function(){try{
+  var ua=navigator.userAgent||'';
+  if(/;\s*wv\)|WebView|Muse|FBAN|FBAV|Instagram|MicroMessenger|Line\//i.test(ua))return;
+  var geinstalleerd=/iphone|ipad|ipod/i.test(ua)?window.navigator.standalone===true:
+    (window.matchMedia('(display-mode: standalone)').matches&&/[?&]bron=beginscherm(?:&|$)/.test(location.search));
+  var ingesteld=!!(localStorage.getItem('zwevende_muis_web_gemini_key')&&localStorage.getItem('zwevende_muis_web_deelcode'));
+  if(geinstalleerd&&ingesteld)document.documentElement.className+=' balken-weg';
+}catch(e){}})();
+</script>
 </head>
 <body>
 
@@ -112,7 +125,7 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:18px;text-shadow:0 1px 4px rgba
 <details class="kaart" id="installeerKaart">
   <summary>Installeren op beginscherm</summary>
   <p style="color:#b9c4d6;margin:.6em 0">Webversie: eigen scherm in de browser. Echt zweven over andere apps kan web niet — dat kan alleen de Android-app.</p>
-  <div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=2.3#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D2.3;end" style="display:inline-block;text-decoration:none;background:#1d8fe0;color:#fff;font-weight:800;border-radius:999px;font-size:1.05rem;padding:14px 24px">⬇️ Open in Chrome om te installeren</a></div>
+  <div class="rij" style="justify-content:center"><a id="installeer" href="intent://sokkenboer.github.io/zwevende-muis-web/?v=2.4#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsokkenboer.github.io%2Fzwevende-muis-web%2F%3Fv%3D2.4;end" style="display:inline-block;text-decoration:none;background:#1d8fe0;color:#fff;font-weight:800;border-radius:999px;font-size:1.05rem;padding:14px 24px">⬇️ Open in Chrome om te installeren</a></div>
   <div id="installeerHulp" style="margin-top:12px;background:#1b2a44;border:2px solid #1d8fe0;border-radius:16px;padding:14px 16px;text-align:left;font-size:1.02rem;line-height:1.55">
   <b>Installeren lukt alleen in Chrome, niet in de Muse-app.</b><br>
   1. Tik op de blauwe knop hierboven: die opent deze pagina in <b>Chrome</b>.<br>
@@ -123,13 +136,13 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:18px;text-shadow:0 1px 4px rgba
 </details>
 
 <footer>Developed by Robert Reestman · <span id="versie"></span></footer>
-<script src="sync.js?v=2.3"></script>
-<script src="app.js?v=2.3"></script>
+<script src="sync.js?v=2.4"></script>
+<script src="app.js?v=2.4"></script>
 <script>
 (function(){
   var promptEvent=null;
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();promptEvent=e;});
-  window.addEventListener('appinstalled',function(){promptEvent=null;var h=document.getElementById('installeerHulp');if(h)h.innerHTML='<b>Geïnstalleerd ✓</b> Open Muis vanaf je beginscherm.';});
+  window.addEventListener('appinstalled',function(){promptEvent=null;var k=document.getElementById('installeerKaart');if(k)k.style.display='none';});
   function echtGeinstalleerd(){
     var ua=navigator.userAgent||'';
     /* In-app browsers/WebViews (o.a. Muse-app) melden soms display-mode:standalone
@@ -144,8 +157,8 @@ footer{color:#eaf3ff;font-size:.85rem;margin-top:18px;text-shadow:0 1px 4px rgba
   document.addEventListener('DOMContentLoaded',function(){
     var b=document.getElementById('installeer'),h=document.getElementById('installeerHulp');
     if(!b||!h)return;
-    if(echtGeinstalleerd()){h.innerHTML='<b>Muis is al geïnstalleerd ✓</b>';}
-    else if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(apps){if(apps&&apps.length)h.innerHTML='<b>Muis is al geïnstalleerd ✓</b> Open Muis vanaf je beginscherm.';}).catch(function(){});}
+    if(echtGeinstalleerd()){var k=document.getElementById('installeerKaart');if(k)k.style.display='none';}
+    else if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(apps){if(apps&&apps.length){var k=document.getElementById('installeerKaart');if(k)k.style.display='none';}}).catch(function(){});}
     b.addEventListener('click',function(e){
       if(promptEvent){e.preventDefault();var p=promptEvent;promptEvent=null;p.prompt();
         if(p.userChoice)p.userChoice.then(function(c){if(!c||c.outcome!=='accepted'){h.scrollIntoView({behavior:'smooth',block:'center'});}}).catch(function(){});
