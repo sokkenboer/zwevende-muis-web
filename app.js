@@ -1,11 +1,11 @@
 'use strict';
-/* Zwevende Muis webversie v2.8 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v2.9 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Bij openen meteen live proberen; browser kan microfoon zonder tik tegenhouden.
    App sluiten/verbergen stopt live en microfoon direct. */
-var VERSIE = 'v2.8 web';
-var VERSIENUMMER = '2.8';
+var VERSIE = 'v2.9 web';
+var VERSIENUMMER = '2.9';
 
 /* Versienummers vergelijken ('2.10' > '2.9'). Pure logica, in Node getest. */
 function versieNieuwere(a, b) {
@@ -28,7 +28,16 @@ var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek
   'Begint Robert met het woord muisje, dan is dat een privé-wens aan Muse over de app zelf: ' +
   'roep dan ALTIJD meteen de functie muisje_wens aan met de wens zonder het woord muisje. ' +
   'Zeg vooraf niets, voer zelf niets uit en bouw of beslis niets; de app stuurt de wens ' +
-  'versleuteld door naar Muse en bevestigt zelf. Zeg daarna niets meer over de wens.';
+  'versleuteld door naar Muse en bevestigt zelf. Zeg daarna niets meer over de wens. ' +
+  'Zoeken op internet: zegt Robert "zoek ..." of vraagt hij iets dat actuele internetinformatie ' +
+  'nodig heeft, zoals openingstijden, prijzen of nieuws, roep dan ALTIJD meteen de functie ' +
+  'zoek_internet aan met de zoekvraag. Zeg vooraf niets en verzin nooit openingstijden of andere ' +
+  'feiten. Lees daarna alleen kort het antwoord uit het functieresultaat voor. ' +
+  'Verder roep je altijd meteen de passende functie aan, zonder vooraf iets te zeggen: ' +
+  '"bel <naam>" wordt bel_contact, "stuur WhatsApp naar <naam>: <tekst>" wordt whatsapp_bericht, ' +
+  '"wat staat er bij <winkel>" wordt lees_lijst, "wat is er in de aanbieding bij <winkel>" wordt ' +
+  'aanbiedingen, en "wat heb ik vandaag" wordt vandaag. Zelf bellen of verzenden kun je niet; ' +
+  'de app zet het klaar en Robert tikt zelf. Lees alleen het functieresultaat kort voor.';
 var MODELLEN = ['models/gemini-4-live', 'models/gemini-3.8-live'];
 
 /* ---------- pure logica (ook in Node getest) ---------- */
@@ -74,6 +83,64 @@ function layoutWens(wens) {
     return { soort: 'knop', delta: groter ? 0.1 : -0.1, label: groter ? 'Knoppen groter' : 'Knoppen kleiner' };
   return null;
 }
+/* Spraakgestuurd zoeken (Robert 2026-12-22): "zoek ...",
+   "wat zijn de openingstijden van ...", "wanneer is ... open".
+   Geeft de zoekvraag terug of null. */
+function parseZoek(tekst) {
+  var t = String(tekst || '').trim().replace(/[.!?]+$/, '').trim();
+  var m = t.match(/^(?:hee\s+|hey\s+)?(?:zoek|zoeken|google)\s+(?:even\s+|op internet\s+|op het internet\s+)?(.+)$/i);
+  if (m && m[1].trim()) return m[1].trim();
+  if (/openingstijden|hoe laat.*\b(open|dicht)\b|wanneer.*\b(open|dicht)\b/i.test(t)) return t;
+  return null;
+}
+function zoekLink(vraag) {
+  return 'https://www.google.com/search?q=' + encodeURIComponent(String(vraag || ''));
+}
+/* Antwoord + bronnen uit een Gemini generateContent-antwoord met
+   Google Search-grounding. Alleen wat de bron teruggeeft, niets verzonnen. */
+function parseZoekAntwoord(json) {
+  var cand = json && json.candidates && json.candidates[0];
+  if (!cand) return null;
+  var tekst = ((cand.content && cand.content.parts) || [])
+    .map(function (p) { return p.text || ''; }).join('').trim();
+  if (!tekst) return null;
+  var bronnen = [];
+  var chunks = (cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || [];
+  chunks.forEach(function (c) {
+    if (c.web && c.web.uri) bronnen.push({ titel: c.web.title || c.web.uri, url: c.web.uri });
+  });
+  return { tekst: tekst, bronnen: bronnen };
+}
+/* Alle vastgehouden ideeën erin (Robert 2026-12-22 "Ja, alles erin"):
+   bel <naam>, WhatsApp klaarzetten, vandaag, lijst voorlezen, aanbiedingen. */
+function parseBel(tekst) {
+  var m = String(tekst || '').trim().match(/^(?:bel|bellen naar|bel naar)\s+(.+)$/i);
+  return m ? m[1].trim().replace(/[.!?]+$/, '') : null;
+}
+function parseWhatsApp(tekst) {
+  var m = String(tekst || '').trim().match(/^(?:stuur|zend|whatsapp)\s+(?:een\s+)?whatsapp(?:-bericht)?\s+naar\s+([^:]+?)(?:\s*:\s*|\s+dat\s+|\s+met\s+tekst\s+)([\s\S]+)$/i);
+  if (!m) return null;
+  return { naam: m[1].trim(), tekst: m[2].trim() };
+}
+function parseLijst(tekst) {
+  var t = String(tekst || '').trim();
+  var m = t.match(/^wat staat er (?:op de lijst\s+)?bij\s+(?:de\s+|het\s+)?(.+?)[?.!]*$/i) ||
+          t.match(/^lees (?:de lijst\s+)?(?:van|bij)\s+(?:de\s+|het\s+)?(.+?)(?:\s+voor)?[?.!]*$/i);
+  return m ? m[1].trim() : null;
+}
+function parseAanbieding(tekst) {
+  var m = String(tekst || '').trim().match(/^wat is er in de aanbieding bij\s+(?:de\s+|het\s+)?(.+?)[?.!]*$/i) ||
+          String(tekst || '').trim().match(/^aanbiedingen (?:van|bij)\s+(?:de\s+|het\s+)?(.+?)[?.!]*$/i);
+  return m ? m[1].trim() : null;
+}
+function parseVandaag(tekst) {
+  return /\bwat heb ik vandaag\b|\bagenda\b.*\bvandaag\b|\bweer\b.*\bvandaag\b/i.test(String(tekst || ''));
+}
+function schoonNummer(n) {
+  var s = String(n || '').replace(/[\s().-]/g, '');
+  if (s.indexOf('00') === 0) s = '+' + s.slice(2);
+  return /^\+?\d{6,15}$/.test(s) ? s : '';
+}
 function cap(s) { s = String(s || '').trim(); return s ? s[0].toUpperCase() + s.slice(1) : s; }
 function slug(s) { return norm(s).replace(/ /g, '-') || 'winkel'; }
 /* Voeg toe aan payload-object; geeft {payload, product, winkel} terug. */
@@ -110,7 +177,7 @@ function payloadHeeft(payload, product, winkel) {
   } catch (e) { return false; }
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, VERSIENUMMER: VERSIENUMMER };
+  module.exports = { parseZet: parseZet, parseMuisje: parseMuisje, parseZoek: parseZoek, zoekLink: zoekLink, parseZoekAntwoord: parseZoekAntwoord, parseBel: parseBel, parseWhatsApp: parseWhatsApp, parseLijst: parseLijst, parseAanbieding: parseAanbieding, parseVandaag: parseVandaag, schoonNummer: schoonNummer, layoutWens: layoutWens, canonWinkel: canonWinkel, addToPayload: addToPayload, payloadHeeft: payloadHeeft, versieNieuwere: versieNieuwere, VERSIENUMMER: VERSIENUMMER };
 }
 
 /* ---------- browser ---------- */
@@ -121,7 +188,7 @@ if (typeof document !== 'undefined') {
   var ws = null, stream = null, actx = null, processor = null, source = null;
   var playCtx = null, playNext = 0, playingUntil = 0;
   var actief = false, setupKlaar = false, poging = 0, laatsteSpraak = 0, stilTimer = null;
-  var inputTekst = '', outputTekst = '', toolSleutel = '', vangnetSleutel = '', wensSleutel = '', greeted = false;
+  var inputTekst = '', outputTekst = '', toolSleutel = '', vangnetSleutel = '', wensSleutel = '', zoekSleutel = '', greeted = false;
 
   function status(t) { $('status').textContent = t; }
   /* Grote melding direct onder de Bewaar-knop: de status bovenaan de pagina
@@ -265,7 +332,7 @@ if (typeof document !== 'undefined') {
   }
 
 
-  /* --- muisje-wensen: versleuteld naar Muse's brievenbus (v2.8) ---
+  /* --- muisje-wensen: versleuteld naar Muse's brievenbus (v2.9) ---
      Zelfde mailbox/protocol als Shopping List: RSA-OAEP/SHA-256 met
      Muse's publieke sleutel, wensformaat {v,id,at,bron,wens}.
      Alleen Muse kan lezen; privésleutel staat nergens in de app.
@@ -370,6 +437,209 @@ if (typeof document !== 'undefined') {
       wensMislukt(wens, spreekZelf);
       return { ok: false, tekst: 'Niet gelukt, typ het even.' };
     });
+  }
+
+  /* --- spraakgestuurd zoeken op internet (v2.9, Robert 2026-12-22) ---
+     Route: Gemini Live roept zoek_internet aan; de app zoekt via de
+     Gemini REST-API met Google Search-grounding en Roberts eigen sleutel
+     (alleen op dit toestel). Antwoord kort in donkere kaart + bronlink,
+     gesproken voorgelezen. Nooit feiten verzinnen: alleen wat de
+     grounding teruggeeft. Lukt dat niet, dan eerlijke melding +
+     Google-zoeklink in de kaart en typvak, geen nep-antwoord. */
+  var ZOEK_MODELLEN = ['gemini-3-flash', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  function zoekKaart(titel, tekst, bronTekst, url) {
+    var kaart = $('zoekKaart');
+    if (!kaart) return;
+    $('zoekTitel').textContent = titel;
+    $('zoekTekst').textContent = tekst;
+    $('zoekBron').textContent = bronTekst || '';
+    var open = $('zoekOpen');
+    open.href = url;
+    open.style.display = url ? '' : 'none';
+    kaart.style.display = 'block';
+    try { kaart.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  }
+  function zoekMislukt(vraag, spreekZelf) {
+    zoekKaart(cap(vraag), 'Zoeken lukte niet. Open de zoekopdracht hieronder, of typ het opnieuw.',
+      'Bron: Google-zoekopdracht', zoekLink(vraag));
+    status('Niet gelukt. Typ het hieronder.');
+    var kaart = $('wensKaart');
+    if (kaart) {
+      $('wensTekst').textContent = 'Niet gelukt. Typ het hieronder.';
+      $('wensTyp').value = 'zoek ' + vraag;
+      kaart.style.display = 'block';
+    }
+    if (spreekZelf) zegTekst('Niet gelukt, typ het even.');
+  }
+  function zoekInternet(vraag, bron, spreekZelf) {
+    vraag = String(vraag || '').trim();
+    if (!vraag) { zoekMislukt('', spreekZelf); return Promise.resolve({ ok: false, tekst: 'Niet gelukt, typ het even.' }); }
+    var key = localStorage.getItem(LS_KEY) || '';
+    status('Zoeken…');
+    if (!key) { zoekMislukt(vraag, spreekZelf); return Promise.resolve({ ok: false, tekst: 'Niet gelukt, typ het even.' }); }
+    var prompt = 'Zoek op internet en antwoord in het Nederlands, kort en feitelijk, ' +
+      'alleen met informatie uit de zoekresultaten. Verzin niets; weet je het niet zeker, zeg dat. ' +
+      'Vraag: ' + vraag;
+    function poging(i) {
+      if (i >= ZOEK_MODELLEN.length) return Promise.reject(new Error('zoeken'));
+      var ctrl = ('AbortController' in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 25000) : null;
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + ZOEK_MODELLEN[i] +
+        ':generateContent?key=' + encodeURIComponent(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctrl ? ctrl.signal : undefined,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          tools: [{ google_search: {} }]
+        })
+      }).then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (!r.ok) throw new Error('zoeken ' + r.status);
+        return r.json();
+      }).then(function (json) {
+        var uit = parseZoekAntwoord(json);
+        if (!uit) throw new Error('leeg');
+        return uit;
+      }).catch(function (e) {
+        if (timer) clearTimeout(timer);
+        return poging(i + 1);
+      });
+    }
+    return poging(0).then(function (uit) {
+      var bron = uit.bronnen[0];
+      zoekKaart(cap(vraag), uit.tekst,
+        bron ? 'Bron: ' + bron.titel : 'Bron: Google Search via Gemini',
+        bron ? bron.url : zoekLink(vraag));
+      status('');
+      if (spreekZelf) zegTekst(uit.tekst);
+      return { ok: true, tekst: uit.tekst };
+    }).catch(function () {
+      zoekMislukt(vraag, spreekZelf);
+      return { ok: false, tekst: 'Niet gelukt, typ het even.' };
+    });
+  }
+
+  /* --- alles erin: bel, WhatsApp, vandaag, lijst, aanbiedingen --- */
+  var LS_CONTACTEN = 'zwevende_muis_contacten';
+  var contactWacht = null; /* {soort:'bel'|'whatsapp', naam, tekst} */
+  function contacten() {
+    try { return JSON.parse(localStorage.getItem(LS_CONTACTEN) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function contactNummer(naam) {
+    var c = contacten();
+    return schoonNummer(c[norm(naam)] || '');
+  }
+  function actieKaart(titel, tekst, knopTekst, url, toonContactVeld) {
+    var kaart = $('actieKaart');
+    if (!kaart) return;
+    $('actieTitel').textContent = titel;
+    $('actieTekst').textContent = tekst;
+    $('contactVeld').style.display = toonContactVeld ? 'block' : 'none';
+    var open = $('actieOpen');
+    open.textContent = knopTekst || 'Openen';
+    open.href = url || '#';
+    open.style.display = url ? '' : 'none';
+    kaart.style.display = 'block';
+    try { kaart.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  }
+  function belKlaar(naam, spreekZelf) {
+    naam = cap(naam);
+    var nummer = contactNummer(naam);
+    if (!nummer) {
+      contactWacht = { soort: 'bel', naam: naam, tekst: '' };
+      actieKaart('Bel ' + naam, 'Nummer van ' + naam + ' ken ik nog niet. Vul het één keer in; het blijft alleen op dit toestel.', '', '', true);
+      if (spreekZelf) zegTekst('Nummer van ' + naam + ' ken ik nog niet. Vul het één keer in.');
+      return Promise.resolve({ ok: false, tekst: 'Nummer van ' + naam + ' ken ik nog niet. Vul het één keer in.' });
+    }
+    actieKaart('Bel ' + naam, 'Klaar om te bellen. Tik zelf op Bellen.', '📞 Bellen', 'tel:' + nummer, false);
+    if (spreekZelf) zegTekst('Klaar om ' + naam + ' te bellen. Tik zelf op Bellen.');
+    return Promise.resolve({ ok: true, tekst: 'Klaar om ' + naam + ' te bellen. Tik zelf op Bellen.' });
+  }
+  function whatsappKlaar(naam, tekst, spreekZelf) {
+    naam = cap(naam);
+    var nummer = contactNummer(naam);
+    if (!nummer) {
+      contactWacht = { soort: 'whatsapp', naam: naam, tekst: tekst };
+      actieKaart('WhatsApp naar ' + naam, 'Nummer van ' + naam + ' ken ik nog niet. Vul het één keer in; het blijft alleen op dit toestel.', '', '', true);
+      if (spreekZelf) zegTekst('Nummer van ' + naam + ' ken ik nog niet. Vul het één keer in.');
+      return Promise.resolve({ ok: false, tekst: 'Nummer van ' + naam + ' ken ik nog niet. Vul het één keer in.' });
+    }
+    var intl = nummer.replace(/^\+/, '').replace(/^0/, '31');
+    var url = 'https://wa.me/' + intl + '?text=' + encodeURIComponent(tekst);
+    actieKaart('WhatsApp naar ' + naam, tekst + '\nTik zelf op verzenden in WhatsApp.', '💬 Open WhatsApp', url, false);
+    if (spreekZelf) zegTekst('WhatsApp naar ' + naam + ' staat klaar. Tik zelf op verzenden.');
+    return Promise.resolve({ ok: true, tekst: 'WhatsApp naar ' + naam + ' staat klaar. Tik zelf op verzenden.' });
+  }
+  function leesLijst(winkel, spreekZelf) {
+    var code = (localStorage.getItem(LS_CODE) || '').trim();
+    var winkelNaam = canonWinkel(winkel);
+    if (!code) {
+      actieKaart('Lijst ' + winkelNaam, 'Geen deelcode bewaard, dus ik kan de lijst niet lezen.', '', '', false);
+      if (spreekZelf) zegTekst('Geen deelcode bewaard, dus ik kan de lijst niet lezen.');
+      return Promise.resolve({ ok: false, tekst: 'Geen deelcode bewaard, dus ik kan de lijst niet lezen.' });
+    }
+    status('Lijst lezen…');
+    return syncStap(function () { window.AndroidSync.join(code, '{"stores":[]}'); }).then(function (ev) {
+      var data = {};
+      try { data = JSON.parse(ev.payload || '{}'); } catch (e) {}
+      var store = (data.stores || []).filter(function (s) {
+        return !s.deleted && norm(s.name) === norm(winkelNaam);
+      })[0];
+      var items = store ? (store.items || []).filter(function (it) { return !it.deleted && !it.done; }) : [];
+      var tekst = items.length
+        ? 'Bij ' + winkelNaam + ' staat: ' + items.map(function (it) { return it.name; }).join(', ') + '.'
+        : 'Bij ' + winkelNaam + ' staat niets op de lijst.';
+      actieKaart('Lijst ' + winkelNaam, tekst, '', '', false);
+      status('');
+      if (spreekZelf) zegTekst(tekst);
+      return { ok: true, tekst: tekst };
+    }).catch(function () {
+      actieKaart('Lijst ' + winkelNaam, 'Niet gelukt. Typ het hieronder.', '', '', false);
+      wensMislukt('wat staat er bij ' + winkel, spreekZelf);
+      return { ok: false, tekst: 'Niet gelukt, typ het even.' };
+    });
+  }
+  function aanbiedingen(winkel, spreekZelf) {
+    /* Echte folderdata van Shopping List is vanuit deze webapp niet
+       bereikbaar; eerlijke route is zoeken met bron, niets verzinnen. */
+    return zoekInternet('aanbiedingen ' + winkel + ' deze week folder', 'spraak', spreekZelf).then(function (r) {
+      if (r.ok) {
+        var bron = $('zoekBron');
+        if (bron) bron.textContent += ' · Gezocht op internet, geen folderdata uit Shopping List.';
+        $('zoekTitel').textContent = 'Aanbiedingen ' + cap(winkel);
+      }
+      return r;
+    });
+  }
+  function vandaag(spreekZelf) {
+    var agenda = 'Je agenda kan ik in deze webapp niet lezen; die staat in de Muse-app.';
+    return zoekInternet('weer Enschede vandaag temperatuur kans op regen wind', 'spraak', false).then(function (r) {
+      var tekst = agenda + (r.ok ? ' Weer in Enschede: ' + r.tekst : ' Het weer zoeken lukte niet.');
+      if (r.ok) {
+        $('zoekTitel').textContent = 'Vandaag';
+        $('zoekTekst').textContent = tekst;
+      } else {
+        actieKaart('Vandaag', tekst, '', '', false);
+      }
+      if (spreekZelf) zegTekst(tekst);
+      return { ok: r.ok, tekst: tekst };
+    });
+  }
+  /* Eén ingang voor alle commando's, spraak en typen. */
+  function verwerkCommando(tekst, spreekZelf) {
+    var naam;
+    if ((naam = parseBel(tekst))) return belKlaar(naam, spreekZelf);
+    var wa = parseWhatsApp(tekst);
+    if (wa) return whatsappKlaar(wa.naam, wa.tekst, spreekZelf);
+    if (parseVandaag(tekst)) return vandaag(spreekZelf);
+    var aanb = parseAanbieding(tekst);
+    if (aanb) return aanbiedingen(aanb, spreekZelf);
+    var lijst = parseLijst(tekst);
+    if (lijst) return leesLijst(lijst, spreekZelf);
+    var zoek = parseZoek(tekst);
+    if (zoek) return zoekInternet(zoek, 'typen', spreekZelf);
+    return null;
   }
 
   /* --- instellingen --- */
@@ -481,7 +751,22 @@ if (typeof document !== 'undefined') {
         parameters: { type: 'OBJECT', properties: {
           product: { type: 'STRING', description: 'Het product, bijvoorbeeld pindakaas' },
           winkel: { type: 'STRING', description: 'De winkel, bijvoorbeeld Aldi of Lidl' } },
-          required: ['product', 'winkel'] } }] }];
+          required: ['product', 'winkel'] } },
+        { name: 'zoek_internet',
+        description: 'Zoek op internet naar actuele informatie, bijvoorbeeld openingstijden, prijzen of nieuws. Alleen als Robert zegt "zoek ..." of een vraag stelt die internet nodig heeft. Verzin zelf nooit feiten; lees alleen het functieresultaat kort voor.',
+        parameters: { type: 'OBJECT', properties: {
+          vraag: { type: 'STRING', description: 'De zoekvraag, bijvoorbeeld: openingstijden Action Enschede' } },
+          required: ['vraag'] } },
+        { name: 'bel_contact', description: 'Zet een telefoongesprek klaar; Robert tikt zelf op bellen. Alleen bij "bel <naam>".',
+          parameters: { type: 'OBJECT', properties: { naam: { type: 'STRING' } }, required: ['naam'] } },
+        { name: 'whatsapp_bericht', description: 'Zet een WhatsApp-bericht klaar; Robert tikt zelf op verzenden.',
+          parameters: { type: 'OBJECT', properties: { naam: { type: 'STRING' }, tekst: { type: 'STRING' } }, required: ['naam', 'tekst'] } },
+        { name: 'lees_lijst', description: 'Lees de Shopping List artikelen van een winkel voor.',
+          parameters: { type: 'OBJECT', properties: { winkel: { type: 'STRING' } }, required: ['winkel'] } },
+        { name: 'aanbiedingen', description: 'Zoek aanbiedingen van een winkel deze week.',
+          parameters: { type: 'OBJECT', properties: { winkel: { type: 'STRING' } }, required: ['winkel'] } },
+        { name: 'vandaag', description: 'Wat heb ik vandaag: agenda eerlijk melden en weer Enschede zoeken.',
+          parameters: { type: 'OBJECT', properties: {} } }] }];
     }
     if (niveau === 2) setup.realtimeInputConfig = { automaticActivityDetection: {
       disabled: false, startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
@@ -545,6 +830,30 @@ if (typeof document !== 'undefined') {
           });
           return;
         }
+        if (fc.name === 'zoek_internet') {
+          var vraag = String(args.vraag || '').trim();
+          zoekSleutel = norm(vraag);
+          zoekInternet(vraag, 'spraak', false).then(function (r) {
+            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ toolResponse: { functionResponses: [
+              { id: fc.id, name: fc.name, response: { output: r.ok
+                ? 'Lees dit kort voor aan Robert en niets anders: ' + r.tekst
+                : 'Zeg exact dit tegen Robert en niets anders: Niet gelukt, typ het even.' } }] } }));
+          });
+          return;
+        }
+        if (['bel_contact', 'whatsapp_bericht', 'lees_lijst', 'aanbiedingen', 'vandaag'].indexOf(fc.name) >= 0) {
+          var belofte =
+            fc.name === 'bel_contact' ? belKlaar(args.naam || '', false) :
+            fc.name === 'whatsapp_bericht' ? whatsappKlaar(args.naam || '', args.tekst || '', false) :
+            fc.name === 'lees_lijst' ? leesLijst(args.winkel || '', false) :
+            fc.name === 'aanbiedingen' ? aanbiedingen(args.winkel || '', false) :
+            vandaag(false);
+          belofte.then(function (r) {
+            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ toolResponse: { functionResponses: [
+              { id: fc.id, name: fc.name, response: { output: 'Lees dit kort voor aan Robert en niets anders: ' + r.tekst } }] } }));
+          });
+          return;
+        }
         toolSleutel = norm(args.product) + '|' + norm(args.winkel);
         typMelding('⏳ Op lijst zetten…', 'bezig', 'spraak');
         zetOpLijst(args.product || '', args.winkel || '').then(function (r) {
@@ -588,6 +897,15 @@ if (typeof document !== 'undefined') {
         clientTekst('Zeg exact dit tegen Robert en niets anders: Niet gelukt, typ het even.');
       }
       wensSleutel = '';
+      var commando = verwerkCommando(gehoord, false);
+      if (commando) {
+        /* Vangnet als Gemini geen functie aanriep: zelf uitvoeren,
+           Gemini leest het resultaat voor, kaart toont het ook. */
+        commando.then(function (r) {
+          clientTekst('Lees dit kort voor aan Robert en niets anders: ' + r.tekst);
+        });
+      }
+      zoekSleutel = '';
       var z = parseZet(gehoord);
       if (z) {
         var sleutel = norm(z.product) + '|' + norm(z.winkel);
@@ -720,6 +1038,15 @@ if (typeof document !== 'undefined') {
     pasLayoutToe(false);
     $('wensKnop').addEventListener('click', function () {
       var invoer = $('wensTyp').value.trim();
+      var commando = verwerkCommando(invoer, true);
+      if (commando) {
+        var zknop = $('wensKnop'); zknop.disabled = true;
+        commando.then(function (r) {
+          zknop.disabled = false;
+          if (r.ok) { $('wensTyp').value = ''; $('wensKaart').style.display = 'none'; }
+        });
+        return;
+      }
       var wens = parseMuisje(invoer) || invoer;
       if (!wens) { wensMislukt('', true); return; }
       var knop = $('wensKnop'); knop.disabled = true;
@@ -727,6 +1054,22 @@ if (typeof document !== 'undefined') {
         knop.disabled = false;
         if (r.ok) $('wensTyp').value = '';
       });
+    });
+    $('contactBewaar').addEventListener('click', function () {
+      if (!contactWacht) return;
+      var nummer = schoonNummer($('contactNummer').value);
+      if (!nummer) {
+        actieKaart('Nummer', 'Dat nummer klopt niet. Vul een geldig telefoonnummer in.', '', '', true);
+        zegTekst('Dat nummer klopt niet.');
+        return;
+      }
+      var c = contacten();
+      c[norm(contactWacht.naam)] = nummer;
+      try { localStorage.setItem(LS_CONTACTEN, JSON.stringify(c)); } catch (e) {}
+      $('contactNummer').value = '';
+      var wacht = contactWacht; contactWacht = null;
+      if (wacht.soort === 'whatsapp') whatsappKlaar(wacht.naam, wacht.tekst, true);
+      else belKlaar(wacht.naam, true);
     });
     $('figuur').addEventListener('click', startGesprek);
     $('praatKnop').addEventListener('click', startGesprek);
@@ -758,6 +1101,13 @@ if (typeof document !== 'undefined') {
         bel('jijTekst', invoer);
         var wknop = $('typKnop'); wknop.disabled = true;
         verwerkWens(wens, 'typen', true).then(function () { wknop.disabled = false; });
+        return;
+      }
+      var commando2 = verwerkCommando(invoer, true);
+      if (commando2) {
+        bel('jijTekst', invoer);
+        var zknop2 = $('typKnop'); zknop2.disabled = true;
+        commando2.then(function () { zknop2.disabled = false; });
         return;
       }
       var z = parseZet(invoer);
