@@ -1,9 +1,9 @@
 'use strict';
-/* Actiecentrum web v1.3 — acties per apparaat uit meldingen.json,
+/* Actiecentrum web v1.4 — acties per apparaat uit meldingen.json,
    Live = Gemini Live met Roberts eigen sleutel alleen op dit toestel.
    Geen overbodige rusttekst: tekst alleen tijdens een actie, klaar = weg;
    echte fout blijft staan tot tik of oplossing. */
-var VERSIE = 'v1.3 web';
+var VERSIE = 'v1.4 web';
 var MUSE_URL = 'https://muse.ai';
 var MELDINGEN_URL = 'https://raw.githubusercontent.com/sokkenboer/zwevende-muse/main/meldingen.json';
 var LS_APPARAAT = 'actiecentrum_apparaat';
@@ -44,6 +44,9 @@ function meldingNaarActies(m, apparaat, nu) {
   return [{ id: m.id, tekst: tekst, url: m.url || '', detail: m.detail || uitleg || '' }];
 }
 function klapOm(openId, id) { return openId === id ? '' : id; }
+/* Sleutelblok alleen tonen als er nog geen sleutel is, of bij wijzigen.
+   Bewaard = ophalen-knop, veld en instructies weg. */
+function sleutelZichtbaar(heeftSleutel, wijzigen) { return !heeftSleutel || !!wijzigen; }
 function museRoute() { return 'https://muse.ai'; }
 function stapInfo(meldingen, apparaat, afgevinkt, nu) {
   var alle = openActies(meldingen, apparaat, {}, nu);
@@ -96,7 +99,7 @@ function setupJson(model, niveau) {
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { meldingNaarActies: meldingNaarActies, openActies: openActies,
-    isStopCommando: isStopCommando, klapOm: klapOm, museRoute: museRoute, stapInfo: stapInfo, setupJson: setupJson, micGain: micGain };
+    isStopCommando: isStopCommando, klapOm: klapOm, sleutelZichtbaar: sleutelZichtbaar, museRoute: museRoute, stapInfo: stapInfo, setupJson: setupJson, micGain: micGain };
 }
 
 /* ---------- browser ---------- */
@@ -189,10 +192,28 @@ if (typeof document !== 'undefined') {
   }
   $('kiesTelefoon').addEventListener('click', function () { kiesApparaat('telefoon'); });
   $('kiesTablet').addEventListener('click', function () { kiesApparaat('tablet'); });
+  var sleutelWijzigen = false;
+  function toonSleutelBlok() {
+    var heeft = false;
+    try { heeft = !!(localStorage.getItem(LS_SLEUTEL) || ''); } catch (e) {}
+    var zichtbaar = sleutelZichtbaar(heeft, sleutelWijzigen);
+    $('sleutelBlok').style.display = zichtbaar ? 'block' : 'none';
+    $('bewaarKnop').style.display = zichtbaar ? '' : 'none';
+    $('wijzigKnop').style.display = zichtbaar ? 'none' : '';
+    if (zichtbaar) {
+      try { $('sleutelVeld').value = localStorage.getItem(LS_SLEUTEL) || ''; } catch (e) {}
+    }
+  }
   $('instelKnop').addEventListener('click', function () {
     markeerKeuze();
-    try { $('sleutelVeld').value = localStorage.getItem(LS_SLEUTEL) || ''; } catch (e) {}
+    sleutelWijzigen = false;
+    toonSleutelBlok();
     scherm('instel');
+  });
+  $('wijzigKnop').addEventListener('click', function () {
+    sleutelWijzigen = true;
+    toonSleutelBlok();
+    try { $('sleutelVeld').focus(); } catch (e) {}
   });
   $('terugKnop').addEventListener('click', function () { scherm('acties'); render(); });
   $('bewaarKnop').addEventListener('click', function () {
@@ -202,7 +223,11 @@ if (typeof document !== 'undefined') {
       else localStorage.removeItem(LS_SLEUTEL);
       var terug = localStorage.getItem(LS_SLEUTEL) || '';
       if (terug !== sleutel) throw new Error('bewaren');
-      toonFout(''); scherm('acties'); render(); klaarTekst();
+      sleutelWijzigen = false;
+      toonFout('');
+      if (sleutel) { scherm('acties'); render(); }
+      else toonSleutelBlok();
+      klaarTekst();
     } catch (e) { toonFout('Bewaren mislukte. Tik om het opnieuw te proberen.'); }
   });
 
@@ -364,7 +389,7 @@ if (typeof document !== 'undefined') {
 
   /* Service worker: actief updaten, nieuwe versie vanzelf binnen */
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=1.3', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('sw.js?v=1.4', { updateViaCache: 'none' })
       .then(function (reg) {
         reg.update().catch(function () {});
         setInterval(function () { reg.update().catch(function () {}); }, 60000);

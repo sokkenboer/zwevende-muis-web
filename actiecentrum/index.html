@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
 <title>Actiecentrum</title>
-<link rel="manifest" href="manifest.webmanifest?v=1.3">
-<link rel="icon" href="icon.svg?v=1.3">
-<link rel="apple-touch-icon" href="icon.svg?v=1.3">
+<link rel="manifest" href="manifest.webmanifest?v=1.4">
+<link rel="icon" href="icon.svg?v=1.4">
+<link rel="apple-touch-icon" href="icon.svg?v=1.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
@@ -35,6 +35,7 @@ h1 .versie{color:#93c5fd;font-size:15px;font-weight:600}
 main{flex:1}
 footer{text-align:center;color:#94a3b8;font-size:13px;margin-top:16px}
 .knoprij{text-align:center;margin-top:14px}
+a.klein{text-decoration:none;display:inline-block}
 .klein{background:#334155;color:#e2e8f0;border:0;border-radius:999px;padding:9px 20px;
  font-size:15px;cursor:pointer;margin:0 4px}
 .pil{display:block;width:100%;background:linear-gradient(90deg,#38bdf8,#2563eb);color:#fff;
@@ -58,7 +59,7 @@ footer{text-align:center;color:#94a3b8;font-size:13px;margin-top:16px}
 </style>
 </head>
 <body>
-<header><h1 id="titel">Actiecentrum&nbsp;&nbsp;<span class="versie">v1.3 web</span></h1><div id="teller" class="leeg">0</div></header>
+<header><h1 id="titel">Actiecentrum&nbsp;&nbsp;<span class="versie">v1.4 web</span></h1><div id="teller" class="leeg">0</div></header>
 <div id="fout" role="alert"></div>
 <div id="actietekst"></div>
 <main>
@@ -79,14 +80,18 @@ footer{text-align:center;color:#94a3b8;font-size:13px;margin-top:16px}
    <button id="kiesTelefoon">📱 Telefoon</button>
    <button id="kiesTablet">📟 Tablet</button>
   </div>
-  <input id="sleutelVeld" type="password" placeholder="🔑 Gemini-sleutel" autocomplete="off">
+  <div id="sleutelBlok">
+   <input id="sleutelVeld" type="password" placeholder="🔑 Gemini-sleutel" autocomplete="off">
+   <div class="knoprij"><a class="klein" id="ophalenKnop" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔗 Sleutel ophalen</a></div>
+  </div>
   <div class="knoprij">
    <button class="klein" id="bewaarKnop">Bewaar</button>
+   <button class="klein" id="wijzigKnop" style="display:none">Sleutel wijzigen</button>
    <button class="klein" id="terugKnop">Terug</button>
   </div>
  </section>
 </main>
-<footer>Ontworpen door Robert Reestman · v1.3 web</footer>
-<script src="app.js?v=1.3"></script>
+<footer>Ontworpen door Robert Reestman · v1.4 web</footer>
+<script src="app.js?v=1.4"></script>
 </body>
 </html>
