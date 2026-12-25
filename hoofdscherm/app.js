@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v2.3 (fase 3).
+/* Zwevende Muis hoofdscherm web v2.4 (fase 3 + stap-klik fix).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '2.3';
+var WEB_VERSIE = '2.4';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -44,6 +44,16 @@ function stapLabel(stap, stapNr, totaal) {
   var tot = Math.max(nr, totaal || nr);
   return 'Stap ' + nr + ' van ' + tot + ' — ' +
     String(stap.tekst || '').trim();
+}
+function stapUrl(stap) {
+  var u = stap && stap.url ? String(stap.url).trim() : '';
+  return /^https:\/\//i.test(u) ? u : '';
+}
+function stapOpenStatus(stap) {
+  var u = stapUrl(stap);
+  if (!u) return '';
+  return u.indexOf('drive.google.com') >= 0
+    ? 'Drive opent\u2026' : 'Link opent\u2026';
 }
 function zweefLabel(zweeft) {
   return zweeft ? '📍 Stop zweven' : '📍 Start zweven';
@@ -118,6 +128,7 @@ if (typeof module !== 'undefined' && module.exports) {
     analyseGeldig: analyseGeldig,
     toestemmingGeldig: toestemmingGeldig,
     eersteStap: eersteStap, stapLabel: stapLabel,
+    stapUrl: stapUrl, stapOpenStatus: stapOpenStatus,
     zweefLabel: zweefLabel, sleutelLabel: sleutelLabel,
     sectieLabel: sectieLabel, apparaatAan: apparaatAan,
     veldZichtbaar: veldZichtbaar, wijzigLabel: wijzigLabel,
@@ -287,8 +298,9 @@ if (typeof document !== 'undefined') {
     }
     var detail = el('stapDetail');
     if (stap && detailOpen) {
-      detail.textContent = stap.detail || stap.tekst ||
-        'Geen extra uitleg bij deze stap.';
+      detail.textContent = (stap.detail || stap.tekst ||
+        'Geen extra uitleg bij deze stap.') +
+        (stapUrl(stap) ? ' Tik om te openen.' : '');
       detail.style.display = 'block';
     } else detail.style.display = 'none';
     el('zweefKnop').textContent = zweefLabel(staat.zweeft);
@@ -422,16 +434,24 @@ if (typeof document !== 'undefined') {
   el('zweefKnop').addEventListener('click', function () {
     commando(staat.zweeft ? 'stopZweven' : 'startZweven');
   });
-  el('stapKnop').addEventListener('click', function () {
+  /* v2.4 Robert 14:11: stap met url opent extern
+     (Drive) met zichtbare status; detail eronder
+     is ook aanklikbaar. Zonder url: detail klappen. */
+  function stapTik() {
     var stap = eersteStap(staat.stappen);
     if (!stap) { render(); return; }
-    if (stap.url) {
-      toonStatus('Bezig…', false, false, BEZIG_MS);
-      window.location.href = stap.url;
+    var u = stapUrl(stap);
+    if (u) {
+      toonStatus(stapOpenStatus(stap), false, false,
+        BEZIG_MS);
+      detailOpen = true; render();
+      window.location.href = u;
       return;
     }
     detailOpen = !detailOpen; render();
-  });
+  }
+  el('stapKnop').addEventListener('click', stapTik);
+  el('stapDetail').addEventListener('click', stapTik);
   el('klaarKnop').addEventListener('click', function () {
     var stap = eersteStap(staat.stappen);
     if (!stap) { render(); return; }
