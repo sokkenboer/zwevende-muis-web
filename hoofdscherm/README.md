@@ -60,3 +60,6 @@ v3.0 Robert foto1: tekstvak dicht bij openen Zwevende, pas Praat met Muse knop o
 
 ## v3.2 (2026-12-25)
 Tekstvak kaal: alleen potlood + microfoon, geen status/tekst/verzenden, kruisje vrij.
+
+## v3.3 (2026-12-25)
+Robert foto v8.5 kaal vak werkt: X rechtsboven IN het tekstvak, helemaal zichtbaar, direct naar Muse-chat. Alleen potlood + microfoon, geen tekst.
