@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='3.9','versie');
+ok(app.WEB_VERSIE==='4.0','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -40,7 +40,7 @@ ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 for (const t of ['Action Center','data:image/jpeg;base64,','merkBand','🎤 Live','💬 Muse','Praat met Muse',
-  '✓ Klaar, volgende stap','Start zweven','Ochtend','Toestemmingen','Analyse',
+  'Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
   'Ontworpen door Robert Reestman','APK v7.7',
   'paneel-ochtend','paneel-toestemmingen','paneel-analyse','paneel-sleutel',
@@ -57,7 +57,7 @@ for (const t of ['Action Center','data:image/jpeg;base64,','merkBand','🎤 Live
   ok(html.includes(t),'html '+t);
 /* Elke knop heeft een brugcommando */
 for (const c of ['openLive','openPraatMetMuse','startZweven','stopZweven',
-  'openClaude','stapKlaar','openSectie','sectieGeopend','ochtendVernieuwen',
+  'openClaude','openSectie','sectieGeopend','ochtendVernieuwen',
   'toestemmingToestaan','toestemmingWeigeren','toestemmingIntrekken',
   'zetAnalyse','bewaarSleutel','bewaarDeelcode','deelcodeWissen',
   'sleutelHalen','verbindingTesten','zetWebscherm','updateControleren',
@@ -189,4 +189,5 @@ ok(!html.includes('<h1>Zwevende Muis'),'v3.7 geen oude naam in kop');
 ok(app.rrKnopPullDownOk() && app.rrPullDown(64) && !app.rrPullDown(63),'v3.9 RR pull-down drempel');
 ok(html.includes('id="rrKnop"') && html.includes('id="merkBand"'),'v3.9 RR knop startscherm');
 ok(js.includes("commando('verversUpdatesMeldingen')") && js.includes("el('merkBand').addEventListener('touchend'"),'v3.9 pull-down direct vers brug');
+ok(app.groeneBalkZichtbaar()===false && !html.includes('klaarKnop') && !html.includes('Klaar, volgende stap') && !js.includes('klaarKnop'),'v4.0 geen groene balk alleen updateknop');
 console.log('hoofdscherm web tests OK:',n);

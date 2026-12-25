@@ -1,4 +1,4 @@
-# Action Center hoofdscherm web v3.9 (v9.2 RR pull-down updates/meldingen direct vers, RR knop startscherm, app-icoon origineel RR)
+# Action Center hoofdscherm web v4.0 (v9.3 groene balk klaar eruit, alleen updateknop)
 Alleen voor Robert Reestman, niet publiceren/promoten.
 Webscherm in de APK (v7.7): secties Ochtend/Toestemmingen/
 Analyse/Sleutel/Update/Microfoon openen en sluiten IN web,

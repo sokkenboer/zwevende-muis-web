@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v3.9 (v9.2 RR pull-down updates/meldingen, RR knop startscherm).
+/* Action Center hoofdscherm web v4.0 (v9.3 groene balk klaar eruit, alleen updateknop).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '3.9';
+var WEB_VERSIE = '4.0';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -124,6 +124,8 @@ function praatTekstvakToggle(open) { return !open; }
 var RR_PULL_DOWN_DREMPEL_PX = 64;
 function rrPullDown(dy) { return dy >= RR_PULL_DOWN_DREMPEL_PX; }
 function rrKnopPullDownOk() { return rrPullDown(64) && !rrPullDown(63); }
+/* v4.0/v9.3 groene balk klaar eruit */
+function groeneBalkZichtbaar() { return false; }
 function praatKnopIsMuisje() { return false; }
 function praatMetMuseKaalZonderAnimatie() { return true; }
 function kruisRechtsbovenSnelChat() { return true; }
@@ -221,6 +223,7 @@ if (typeof module !== 'undefined' && module.exports) {
     praatKnopIsMuisje: praatKnopIsMuisje,
     rrPullDown: rrPullDown,
     rrKnopPullDownOk: rrKnopPullDownOk,
+    groeneBalkZichtbaar: groeneBalkZichtbaar,
     RR_PULL_DOWN_DREMPEL_PX: RR_PULL_DOWN_DREMPEL_PX,
     praatMetMuseKaalZonderAnimatie: praatMetMuseKaalZonderAnimatie,
     kruisRechtsbovenSnelChat: kruisRechtsbovenSnelChat,
@@ -408,13 +411,12 @@ if (typeof document !== 'undefined') {
   function render() {
     renderGesprek();
     var stap = eersteStap(staat.stappen);
-    var knop = el('stapKnop'), klaar = el('klaarKnop');
+    var knop = el('stapKnop');
     if (stap) {
       knop.textContent = stapLabel(stap, staat.stapNr, staat.totaal);
       knop.style.display = 'block';
-      klaar.style.display = 'block';
     } else {
-      knop.style.display = 'none'; klaar.style.display = 'none';
+      knop.style.display = 'none';
       detailOpen = false;
     }
     /* v8.9 alleen lichtblauwe knop, geen tekst eronder. */
@@ -635,13 +637,8 @@ if (typeof document !== 'undefined') {
     render(); /* v8.9 geen detailtekst onder knop */
   }
   el('stapKnop').addEventListener('click', stapTik);
-  el('klaarKnop').addEventListener('click', function () {
-    var stap = eersteStap(staat.stappen);
-    if (!stap) { render(); return; }
-    if (commando('stapKlaar', String(stap.id))) {
-      detailOpen = false;
-    }
-  });
+  /* v9.3 groene balk eruit: alleen updateknop,
+     RR ziet zelf of het klaar is. */
   var sectieKnoppen =
     document.querySelectorAll('[data-sectie]');
   for (var i = 0; i < sectieKnoppen.length; i++) {
