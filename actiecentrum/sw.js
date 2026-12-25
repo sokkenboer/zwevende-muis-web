@@ -1,8 +1,8 @@
 'use strict';
-/* Actiecentrum v1.1: updates echt binnen, ook tegen Pages-CDN-cache.
+/* Actiecentrum v1.2: updates echt binnen, ook tegen Pages-CDN-cache.
    Codebestanden met unieke query ophalen, cache alleen offline-vangnet,
    nieuwe SW activeert direct en ruimt oude caches op. */
-var CACHE = 'actiecentrum-v1.1';
+var CACHE = 'actiecentrum-v1.2';
 var KERN = ['./', './index.html', './app.js?v=1.1', './manifest.webmanifest?v=1.1',
   './icon.svg?v=1.1', './icon.svg?v=1.1'];
 function versAdres(url) {

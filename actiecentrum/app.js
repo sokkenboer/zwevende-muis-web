@@ -1,9 +1,10 @@
 'use strict';
-/* Actiecentrum web v1.1 — acties per apparaat uit meldingen.json,
+/* Actiecentrum web v1.2 — acties per apparaat uit meldingen.json,
    Live = Gemini Live met Roberts eigen sleutel alleen op dit toestel.
    Geen overbodige rusttekst: tekst alleen tijdens een actie, klaar = weg;
    echte fout blijft staan tot tik of oplossing. */
-var VERSIE = 'v1.1 web';
+var VERSIE = 'v1.2 web';
+var MUSE_URL = 'https://muse.ai';
 var MELDINGEN_URL = 'https://raw.githubusercontent.com/sokkenboer/zwevende-muse/main/meldingen.json';
 var LS_APPARAAT = 'actiecentrum_apparaat';
 var LS_AFGEVINKT = 'actiecentrum_afgevinkt';
@@ -43,6 +44,7 @@ function meldingNaarActies(m, apparaat, nu) {
   return [{ id: m.id, tekst: tekst, url: m.url || '', detail: m.detail || uitleg || '' }];
 }
 function klapOm(openId, id) { return openId === id ? '' : id; }
+function museRoute() { return 'https://muse.ai'; }
 function openActies(meldingen, apparaat, afgevinkt, nu) {
   var uit = [];
   (meldingen || []).forEach(function (m) {
@@ -87,7 +89,7 @@ function setupJson(model, niveau) {
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { meldingNaarActies: meldingNaarActies, openActies: openActies,
-    isStopCommando: isStopCommando, klapOm: klapOm, setupJson: setupJson, micGain: micGain };
+    isStopCommando: isStopCommando, klapOm: klapOm, museRoute: museRoute, setupJson: setupJson, micGain: micGain };
 }
 
 /* ---------- browser ---------- */
@@ -117,7 +119,7 @@ if (typeof document !== 'undefined') {
     $('actieScherm').style.display = naam === 'acties' ? 'block' : 'none';
     $('liveScherm').style.display = naam === 'live' ? 'block' : 'none';
     $('instelScherm').style.display = naam === 'instel' ? 'block' : 'none';
-    $('titel').textContent = naam === 'live' ? '🎤 Live' : '📋 Actiecentrum';
+    $('titel').innerHTML = naam === 'live' ? '🎤 Live' : 'Actiecentrum&nbsp;&nbsp;<span class="versie">' + VERSIE + '</span>';
     if (naam !== 'acties') $('teller').classList.add('leeg');
   }
   function render() {
@@ -126,8 +128,8 @@ if (typeof document !== 'undefined') {
     teller.textContent = String(acties.length);
     teller.classList.toggle('leeg', acties.length === 0);
     var bak = $('acties'); bak.innerHTML = '';
-    acties.forEach(function (a) {
-      var rij = document.createElement('button'); rij.className = 'actie';
+    acties.forEach(function (a, i) {
+      var rij = document.createElement('button'); rij.className = 'actie' + (i === 0 ? ' eerste' : '');
       var tekst = document.createElement('span'); tekst.className = 'tekst';
       tekst.textContent = a.tekst;
       var vink = document.createElement('span'); vink.className = 'vink';
@@ -333,6 +335,12 @@ if (typeof document !== 'undefined') {
     scherm('acties'); render();
   }
   $('liveKnop').addEventListener('click', startLive);
+  $('museKnop').addEventListener('click', function () {
+    actietekst('Bezig…');
+    var venster = window.open(museRoute(), '_blank');
+    if (!venster) { location.href = museRoute(); return; }
+    klaarTekst();
+  });
   $('stopKnop').addEventListener('click', stopLive);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && actief) stopLive();
@@ -350,7 +358,7 @@ if (typeof document !== 'undefined') {
 
   /* Service worker: actief updaten, nieuwe versie vanzelf binnen */
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=1.1', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('sw.js?v=1.2', { updateViaCache: 'none' })
       .then(function (reg) {
         reg.update().catch(function () {});
         setInterval(function () { reg.update().catch(function () {}); }, 60000);
