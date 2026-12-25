@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v2.6 (typen in gesprek-omhulsel).
+/* Zwevende Muis hoofdscherm web v2.7 (typen in gesprek-omhulsel).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '2.6';
+var WEB_VERSIE = '2.7';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];

@@ -1,4 +1,4 @@
-# Zwevende Muis hoofdscherm web v2.6 (typen in gesprek-omhulsel)
+# Zwevende Muis hoofdscherm web v2.7 (Muse typen blijft paars in muisje)
 Alleen voor Robert Reestman, niet publiceren/promoten.
 Webscherm in de APK (v7.7): secties Ochtend/Toestemmingen/
 Analyse/Sleutel/Update/Microfoon openen en sluiten IN web,
@@ -43,3 +43,8 @@ hem door dezelfde bubbel. Tekst alleen naar
 Android; web bewaart/logt/verstuurt niets zelf,
 geen codes. Oudere APK zonder typTekst: eerlijke
 update-melding, tekst blijft in het veld.
+
+v2.7 Muse typen (Robert 14:48): Muse typen/zeggen
+schakelt paars en blijft in muisje typen, opent de
+Claude-app niet; alleen de Muse-knop opent de app.
+Fleur roze, sluiten reset blauw.
