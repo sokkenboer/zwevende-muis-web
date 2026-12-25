@@ -1,4 +1,4 @@
-# Zwevende Muis hoofdscherm web v2.7 (Muse typen blijft paars in muisje)
+# Zwevende Muis hoofdscherm web v3.0 (tekstvak dicht bij openen, pas knop opent)
 Alleen voor Robert Reestman, niet publiceren/promoten.
 Webscherm in de APK (v7.7): secties Ochtend/Toestemmingen/
 Analyse/Sleutel/Update/Microfoon openen en sluiten IN web,
@@ -48,3 +48,12 @@ v2.7 Muse typen (Robert 14:48): Muse typen/zeggen
 schakelt paars en blijft in muisje typen, opent de
 Claude-app niet; alleen de Muse-knop opent de app.
 Fleur roze, sluiten reset blauw.
+
+v2.8 Robert: web-typevak verwijderd. Alleen
+typevak in muisje-overlay zelf, zichtbaar,
+typen/verzenden daar. Muse typen paars
+blijven, geen Muse-app openen; alleen
+Muse-knop opent de app. Web toont alleen
+bubbels/status/stop in het omhulsel.
+
+v3.0 Robert foto1: tekstvak dicht bij openen Zwevende, pas Praat met Muse knop opent; geen gesprek bezig=tekstvak dicht; muisTekstvakDicht reset vanuit Android onResume.

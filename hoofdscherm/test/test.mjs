@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='2.7','versie');
+ok(app.WEB_VERSIE==='3.1','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -39,7 +39,7 @@ ok(app.wijzigLabel('Deelcode',true)==='Deelcode wijzigen  ✓','deelcode wijzige
 ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje');
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-for (const t of ['Zwevende Muis','v2.7 web','🎤 Live','💬 Muse','Praat met Muse',
+for (const t of ['Zwevende Muis','v3.1 web','🎤 Live','💬 Muse','Praat met Muse',
   '✓ Klaar, volgende stap','Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
   'Ontworpen door Robert Reestman','APK v7.7',
@@ -85,7 +85,7 @@ ok(js.includes('aria-expanded'),'aria-expanded secties');
 new Function(js.replace(/'use strict';/,''));
 ok(true,'app.js parseert');
 /* v7.2 exact Robert screenshot 13:39, v2.3 titel */
-ok(html.includes('<h1>Zwevende Muis v2.7 web</h1>'),'titel volledig v2.3');
+ok(html.includes('<h1>Zwevende Muis v3.1 web</h1>'),'titel volledig v2.3');
 ok(html.includes('clamp(21px,6.5vw,30px)'),'titel past op scherm');
 ok(!html.includes('&nbsp;&nbsp;&nbsp;'),'geen nbsp-titel afkapping');
 ok(js.includes('BEZIG_MS = 4000'),'Bezig timeout');
@@ -103,8 +103,8 @@ ok(!app.zonderNaam('Hallo Fleur').includes('Fleur'),'naam gemaskeerd');
 ok(app.zonderNaam('Hallo Fleur').includes('\u{1F338}'),'naam wordt bloemetje');
 ok(app.gesprekZichtbaar({bezig:true,bubbels:[]}),'zichtbaar bezig');
 ok(app.gesprekZichtbaar({bezig:false,bubbels:[{tekst:'hoi'}]}),'zichtbaar bubbel');
-ok(app.gesprekZichtbaar({bezig:false,bubbels:[],status:''}),'v2.6 omhulsel altijd zichtbaar typen');
-ok(app.gesprekZichtbaar(null),'v2.6 omhulsel zichtbaar zonder gesprek');
+ok(!app.gesprekZichtbaar({bezig:false,bubbels:[],status:''}),'v2.8 leeg omhulsel weg, geen web-typevak');
+ok(!app.gesprekZichtbaar(null),'v2.8 geen gesprek geen omhulsel');
 ok(app.bubbelKlasse(true)==='bubbel robert','bubbel rechts groen');
 ok(app.bubbelKlasse(false)==='bubbel muis','bubbel links donker');
 ok(app.gesprekStatusTekst({status:'Fleur luistert'})==='\u{1F338} luistert','status zonder naam');
@@ -129,19 +129,37 @@ ok(app.stapUrl({url:'http://x'})==='','stap url alleen https');
 ok(app.stapOpenStatus({url:'https://drive.google.com/x'})==='Drive opent\u2026','drive status');
 ok(js.includes("el('stapDetail').addEventListener('click', stapTik)"),'detail aanklikbaar');
 ok(js.includes('Tik om te openen'),'detail hint');
-/* v2.6 typen Robert: bij Muse geen typen mogelijk */
-ok(app.typTekstSchoon('  hoi Robbie  ')==='hoi Robbie','typtekst schoon');
-ok(app.typTekstSchoon('   ')==='','typtekst leeg');
-ok(app.typTekstSchoon(null)==='','typtekst null');
-ok(app.typTekstSchoon('x'.repeat(3000)).length===2000,'typtekst max 2000');
-ok(app.typPlaceholder({stand:'paars'}).includes('Muse'),'placeholder paars Muse');
-ok(app.typPlaceholder({stand:'roze'}).includes('\u{1F338}'),'placeholder roze bloemetje');
-ok(!app.typPlaceholder({stand:'roze'}).includes('Fleur'),'placeholder geen naam');
-ok(app.typPlaceholder({stand:'blauw'}).includes('muisje'),'placeholder blauw muisje');
-for (const t of ['gesprekTypVeld','gesprekVerzend','Verzenden','enterkeyhint="send"'])
-  ok(html.includes(t),'html typen '+t);
-for (const c of ['typTekst','verstuurTypTekst','gesprekTypVeld','gesprekVerzend',
-  "e.key === 'Enter'",'Update de app om vanuit dit'])
-  ok(js.includes(c),'js typen '+c);
-ok(js.includes('vanRobert: true, tekst: tekst'),'typbubbel meteen zichtbaar');
+/* v2.9 Robert: praat klik open/dicht blauw
+   tekstvak, tweede klik dicht geen paars,
+   kruisje naar Muse-chat */
+ok(app.praatTekstvakToggle(false)===true,'praat klik opent tekstvak');
+ok(app.praatTekstvakToggle(true)===false,'praat klik dicht tekstvak');
+for (const t of ['gesprekTypVeld','gesprekVerzend','gesprekTypRij','Typ aan Muse'])
+  ok(html.includes(t),'html tekstvak '+t);
+for (const c of ['typTekst','verstuurTypTekst','tekstvakOpen',
+  "bak.className = tekstvakOpen ? 'blauw'"])
+  ok(js.includes(c),'js tekstvak '+c);
+ok(js.includes("commando('sluitGesprek')"),'tweede klik dicht');
+ok(js.includes("commando('openClaude')"),'kruisje naar Muse-chat');
+/* v3.0 Robert foto1: openen tekstvak dicht */
+ok(app.tekstvakOpenBijOpenen()===false,'openen tekstvak dicht');
+ok(app.tekstvakZichtbaar(false)===false,'standaard geen tekstvak');
+ok(app.tekstvakZichtbaar(true)===true,'knop opent tekstvak');
+ok(js.includes('muisTekstvakDicht'),'reset bij openen');
+ok(js.includes('tekstvakOpen = false'),'geen gesprek tekstvak dicht');
+/* v3.1 Robert foto: tekstvak max 55dvh,
+   scrollbaar, kruisje zichtbaar, Praat-knop
+   sticky bovenkant zichtbaar */
+ok(app.TEKSTVAK_MAX_SCHERM_PROCENT===55,'tekstvak max 55 procent');
+ok(app.tekstvakMaxHoogteVh()===55,'tekstvak max 55dvh');
+ok(app.tekstvakScrollbaar()===true,'tekstvak scrollbaar');
+ok(app.kruisjeBlijftZichtbaar()===true,'kruisje blijft zichtbaar');
+ok(app.praatKnopBovenZichtbaar()===true,'praat knop boven zichtbaar');
+for (const s of ['max-height:55dvh','overflow-y:auto',
+  'position:sticky;top:8px','flex-direction:column',
+  '#gesprekKop{display:flex'])
+  ok(html.includes(s),'html v3.1 '+s);
+ok(js.includes("? 'flex' : 'none'"),'gesprekbak flex scroll');
+const kruisBlok = js.slice(js.indexOf("el('gesprekSluit')"));
+ok(kruisBlok.indexOf("commando('openClaude')") < kruisBlok.indexOf('render();'),'kruisje commando voor render direct chat');
 console.log('hoofdscherm web tests OK:',n);

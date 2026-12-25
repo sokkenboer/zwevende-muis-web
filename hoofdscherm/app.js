@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v2.7 (typen in gesprek-omhulsel).
+/* Zwevende Muis hoofdscherm web v3.1 (tekstvak dicht bij openen, pas knop opent).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '2.7';
+var WEB_VERSIE = '3.1';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -99,21 +99,36 @@ function standBadge(stand) {
   return standKleur(stand) === 'roze'
     ? '\uD83C\uDF38' : '';
 }
-/* v2.6 Robert: bij Muse geen typen mogelijk.
-   Omhulsel altijd zichtbaar met typeveld, ook
-   zonder lopend gesprek; typen start dan Muse. */
+/* v2.8 Robert: web-typevak weg, alleen
+   typevak in muisje-overlay zelf. Omhulsel
+   toont alleen bubbels/status/stop. */
+/* v2.9 Robert: Praat met Muse gewoon klik
+   open/dicht tekstvak, muisje blauw zonder
+   animatie; tweede klik dicht, geen paars. */
+function praatTekstvakToggle(open) { return !open; }
+/* v3.0 Robert foto1: bij openen Zwevende
+   tekstvak dicht, pas openen als knop Praat
+   met Muse wordt gedrukt. */
+function tekstvakOpenBijOpenen() { return false; }
+function tekstvakZichtbaar(open) { return !!open; }
+/* v3.1 Robert foto: tekstvak maximaal zo
+   groot als foto (+-55% schermhoogte),
+   scrollbaar, kruisje blijft zichtbaar,
+   Praat met Muse knop bovenkant zichtbaar
+   (sticky bovenaan, scrollt nooit weg). */
+var TEKSTVAK_MAX_SCHERM_PROCENT = 55;
+function tekstvakMaxHoogteVh() {
+  return TEKSTVAK_MAX_SCHERM_PROCENT;
+}
+function tekstvakScrollbaar() { return true; }
+function kruisjeBlijftZichtbaar() { return true; }
+function praatKnopBovenZichtbaar() { return true; }
 function gesprekZichtbaar(gesprek) {
-  return true;
-}
-function typTekstSchoon(tekst) {
-  var t = String(tekst || '').trim();
-  return t.length > 2000 ? t.slice(0, 2000) : t;
-}
-function typPlaceholder(gesprek) {
-  var stand = standKleur(gesprek && gesprek.stand);
-  if (stand === 'paars') return 'Typ aan Muse\u2026';
-  if (stand === 'roze') return 'Typ\u2026 \uD83C\uDF38';
-  return 'Typ aan muisje\u2026';
+  if (!gesprek) return false;
+  return !!gesprek.bezig
+    || (Array.isArray(gesprek.bubbels)
+        && gesprek.bubbels.length > 0)
+    || !!String(gesprek.status || '').trim();
 }
 function bubbelKlasse(vanRobert) {
   return 'bubbel ' + (vanRobert ? 'robert' : 'muis');
@@ -145,10 +160,18 @@ if (typeof module !== 'undefined' && module.exports) {
     zonderNaam: zonderNaam, standKleur: standKleur,
     standBadge: standBadge,
     gesprekZichtbaar: gesprekZichtbaar,
+    praatTekstvakToggle: praatTekstvakToggle,
+    tekstvakOpenBijOpenen: tekstvakOpenBijOpenen,
+    tekstvakZichtbaar: tekstvakZichtbaar,
+    TEKSTVAK_MAX_SCHERM_PROCENT:
+      TEKSTVAK_MAX_SCHERM_PROCENT,
+    tekstvakMaxHoogteVh: tekstvakMaxHoogteVh,
+    tekstvakScrollbaar: tekstvakScrollbaar,
+    kruisjeBlijftZichtbaar: kruisjeBlijftZichtbaar,
+    praatKnopBovenZichtbaar:
+      praatKnopBovenZichtbaar,
     bubbelKlasse: bubbelKlasse,
-    gesprekStatusTekst: gesprekStatusTekst,
-    typTekstSchoon: typTekstSchoon,
-    typPlaceholder: typPlaceholder};
+    gesprekStatusTekst: gesprekStatusTekst};
 }
 if (typeof document !== 'undefined') {
   var staat = {stappen: [], totaal: 0, stapNr: 1,
@@ -164,6 +187,7 @@ if (typeof document !== 'undefined') {
     gesprek: {bubbels: [], status: '',
       stand: 'blauw', bezig: false, modus: ''}};
   var detailOpen = false, statusTimer = null;
+  var tekstvakOpen = tekstvakOpenBijOpenen();
   var openSectieNaam = '';
   var sleutelWijzigen = false, deelcodeWijzigen = false;
   var laatsteMelding = null;
@@ -273,19 +297,26 @@ if (typeof document !== 'undefined') {
   function renderGesprek() {
     var g = staat.gesprek || {};
     var bak = el('gesprekBak');
-    bak.style.display = gesprekZichtbaar(g)
-      ? 'block' : 'none';
-    bak.className = standKleur(g.stand);
+    bak.style.display = (tekstvakOpen
+      || gesprekZichtbaar(g)) ? 'flex' : 'none';
+    bak.className = tekstvakOpen ? 'blauw'
+      : standKleur(g.stand);
+    el('gesprekTypRij').style.display = tekstvakZichtbaar(tekstvakOpen)
+      ? 'flex' : 'none';
+    el('praatKnop').setAttribute('aria-expanded',
+      tekstvakOpen ? 'true' : 'false');
     var badge = el('gesprekBadge');
     badge.textContent = standBadge(g.stand);
     badge.style.display = badge.textContent
       ? 'block' : 'none';
-    el('gesprekStatus').textContent =
-      gesprekStatusTekst(g);
+    el('gesprekStatus').textContent = tekstvakOpen
+      ? (gesprekStatusTekst(g)
+        || 'Typ aan Muse \u2014 antwoord duurt '
+          + '\u00B115-40 seconden. Kruisje = '
+          + 'naar de Muse-chat.')
+      : gesprekStatusTekst(g);
     el('gesprekStop').style.display = g.bezig
       ? 'block' : 'none';
-    el('gesprekTypVeld').placeholder =
-      typPlaceholder(g);
     var bakBubbels = el('gesprekBubbels');
     bakBubbels.textContent = '';
     (g.bubbels || []).forEach(function (bubbel) {
@@ -424,6 +455,11 @@ if (typeof document !== 'undefined') {
       var nieuw = (typeof json === 'string')
         ? JSON.parse(json) : json;
       if (nieuw && typeof nieuw === 'object') staat = nieuw;
+    /* v3.0 geen gesprek bezig = tekstvak dicht,
+       nooit standaard open bij openen. */
+    if (!staat.gesprek || !staat.gesprek.bezig) {
+      tekstvakOpen = false;
+    }
     } catch (e) { /* oude staat blijft staan */ }
     render();
     var melding = staat.melding || '';
@@ -436,6 +472,10 @@ if (typeof document !== 'undefined') {
       el('status').style.display = 'none';
     }
   };
+  window.muisTekstvakDicht = function () {
+    tekstvakOpen = false;
+    render();
+  };
   el('liveKnop').addEventListener('click', function () {
     commando('openLive');
   });
@@ -443,8 +483,33 @@ if (typeof document !== 'undefined') {
     commando('openClaude');
   });
   el('praatKnop').addEventListener('click', function () {
-    commando('openPraatMetMuse');
+    tekstvakOpen = praatTekstvakToggle(tekstvakOpen);
+    if (tekstvakOpen) {
+      commando('openPraatMetMuse');
+      render();
+      el('gesprekTypVeld').focus();
+    } else {
+      /* Klik dicht: gesprek/muisje sluiten,
+         nooit opnieuw (paars) openen. */
+      commando('sluitGesprek');
+      staat.gesprek = {bubbels: [], status: '',
+        stand: 'blauw', bezig: false, modus: ''};
+      render();
+    }
   });
+  function verstuurTypTekst() {
+    var veld = el('gesprekTypVeld');
+    var tekst = veld.value.trim();
+    if (!tekst) {
+      toonStatus('Typ eerst iets.', true, true);
+      return;
+    }
+    if (commando('typTekst', tekst)) veld.value = '';
+  }
+  el('gesprekVerzend').addEventListener('click',
+    verstuurTypTekst);
+  el('gesprekTypVeld').addEventListener('keydown',
+    function (e) { if (e.key === 'Enter') verstuurTypTekst(); });
   el('zweefKnop').addEventListener('click', function () {
     commando(staat.zweeft ? 'stopZweven' : 'startZweven');
   });
@@ -588,52 +653,6 @@ if (typeof document !== 'undefined') {
   el('tabletKnop').addEventListener('click', function () {
     apparaatTik('tablet');
   });
-  /* v2.6 typen: veld + Enter/verzendknop via brug
-     typTekst naar Android bestaande route (Muse-
-     opdracht paars, Live getypte tekst anders).
-     Bubbel meteen zichtbaar; Android-staat vervangt
-     hem daarna door dezelfde bubbel. Geen codes:
-     tekst gaat alleen naar Android, web bewaart/
-     logt/verstuurt niets zelf. Oudere APK zonder
-     typTekst: eerlijke update-melding, tekst blijft
-     in het veld staan. */
-  function verstuurTypTekst() {
-    var veld = el('gesprekTypVeld');
-    var tekst = typTekstSchoon(veld.value);
-    if (!tekst) {
-      toonStatus('Typ eerst iets.', true, true);
-      veld.focus();
-      return;
-    }
-    var b = brug();
-    if (!b || typeof b.typTekst !== 'function') {
-      toonStatus('Update de app om vanuit dit ' +
-        'scherm te typen.', true, true);
-      return;
-    }
-    if (!commando('typTekst', tekst)) return;
-    veld.value = '';
-    if (!staat.gesprek) {
-      staat.gesprek = {bubbels: [], status: '',
-        stand: 'blauw', bezig: false, modus: ''};
-    }
-    if (!Array.isArray(staat.gesprek.bubbels)) {
-      staat.gesprek.bubbels = [];
-    }
-    staat.gesprek.bubbels.push(
-      {vanRobert: true, tekst: tekst});
-    render();
-    veld.focus();
-  }
-  el('gesprekVerzend').addEventListener('click',
-    verstuurTypTekst);
-  el('gesprekTypVeld').addEventListener('keydown',
-    function (e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        verstuurTypTekst();
-      }
-    });
   /* Rood kruis/stop: Android stopt het gesprek,
      bubbels weg, stand terug blauw standaard.
      Oudere APK zonder sluitGesprek: eerlijke
@@ -651,7 +670,17 @@ if (typeof document !== 'undefined') {
     render();
   }
   el('gesprekSluit').addEventListener('click',
-    sluitGesprek);
+    function () {
+      if (tekstvakOpen) {
+        /* v3.1 kruisje direct chat, geen
+           vertraging: commando eerst. */
+        tekstvakOpen = false;
+        commando('openClaude');
+        render();
+        return;
+      }
+      sluitGesprek();
+    });
   el('gesprekStop').addEventListener('click',
     sluitGesprek);
   /* Geen internet: eerlijk melden, geen stilte. */
