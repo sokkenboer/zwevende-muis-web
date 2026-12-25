@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.5 (v9.8 logknop naast X, X chat in RR vak, weer direct).
+/* Action Center hoofdscherm web v4.6 (v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.5';
+var WEB_VERSIE = '4.6';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -61,6 +61,20 @@ function stapOpenStatus(stap) {
 }
 function zweefLabel(zweeft) {
   return zweeft ? '📍 Stop zweven' : '📍 Start zweven';
+}
+/* v9.9 Robert ja: muisje bij opstarten RR
+   standaard uit (web staat zweeft:false,
+   knop Start zweven); zwevende knop optie
+   venster onderste 3 met Muse. */
+var OPTIE_VENSTER_KOP = '🎙️ Muse';
+var OPTIE_VENSTER = ['App openen','Stop zweven','Sluiten'];
+function muisjeStandaardUitBijOpstartenRr() { return true; }
+function optieVensterOnderste3() {
+  return OPTIE_VENSTER_KOP.indexOf('Muse') >= 0
+    && OPTIE_VENSTER.length === 3
+    && OPTIE_VENSTER[0] === 'App openen'
+    && OPTIE_VENSTER[1] === 'Stop zweven'
+    && OPTIE_VENSTER[2] === 'Sluiten';
 }
 function sleutelLabel(aanwezig, akkoord, open) {
   var basis = (aanwezig && akkoord)
@@ -227,6 +241,10 @@ if (typeof module !== 'undefined' && module.exports) {
     eersteStap: eersteStap, stapLabel: stapLabel,
     stapUrl: stapUrl, stapOpenStatus: stapOpenStatus,
     zweefLabel: zweefLabel, sleutelLabel: sleutelLabel,
+    OPTIE_VENSTER_KOP: OPTIE_VENSTER_KOP,
+    OPTIE_VENSTER: OPTIE_VENSTER,
+    muisjeStandaardUitBijOpstartenRr: muisjeStandaardUitBijOpstartenRr,
+    optieVensterOnderste3: optieVensterOnderste3,
     sectieLabel: sectieLabel, apparaatAan: apparaatAan,
     veldZichtbaar: veldZichtbaar, wijzigLabel: wijzigLabel,
     zonderNaam: zonderNaam, standKleur: standKleur,
