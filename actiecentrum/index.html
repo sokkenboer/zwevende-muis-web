@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
 <title>Actiecentrum</title>
-<link rel="manifest" href="manifest.webmanifest?v=1.2">
-<link rel="icon" href="icon.svg?v=1.2">
-<link rel="apple-touch-icon" href="icon.svg?v=1.2">
+<link rel="manifest" href="manifest.webmanifest?v=1.3">
+<link rel="icon" href="icon.svg?v=1.3">
+<link rel="apple-touch-icon" href="icon.svg?v=1.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
@@ -39,6 +39,10 @@ footer{text-align:center;color:#94a3b8;font-size:13px;margin-top:16px}
  font-size:15px;cursor:pointer;margin:0 4px}
 .pil{display:block;width:100%;background:linear-gradient(90deg,#38bdf8,#2563eb);color:#fff;
  border:0;border-radius:999px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px}
+.klaar{background:linear-gradient(90deg,#22c55e,#16a34a)}
+.stap{background:#7dd3fc;color:#0b1220;border:0;border-radius:12px;padding:16px;width:100%;
+ font-size:16px;font-weight:700;cursor:pointer;text-align:center;margin-bottom:10px}
+.stap .detail{display:block;font-weight:400;padding-top:6px}
 .breed{display:block;width:100%;background:#94a3b8;color:#0b1220;border:0;border-radius:12px;
  padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px}
 .stop{background:#7f1d1d;color:#fff}
@@ -54,7 +58,7 @@ footer{text-align:center;color:#94a3b8;font-size:13px;margin-top:16px}
 </style>
 </head>
 <body>
-<header><h1 id="titel">Actiecentrum&nbsp;&nbsp;<span class="versie">v1.2 web</span></h1><div id="teller" class="leeg">0</div></header>
+<header><h1 id="titel">Actiecentrum&nbsp;&nbsp;<span class="versie">v1.3 web</span></h1><div id="teller" class="leeg">0</div></header>
 <div id="fout" role="alert"></div>
 <div id="actietekst"></div>
 <main>
@@ -62,6 +66,7 @@ footer{text-align:center;color:#94a3b8;font-size:13px;margin-top:16px}
   <button class="pil" id="liveKnop">🎤 Live</button>
   <button class="pil" id="museKnop">💬 Muse</button>
   <div id="acties"></div>
+  <button class="pil klaar" id="klaarKnop" style="display:none">✓ Klaar, volgende stap</button>
   <button class="breed" id="instelKnop">⚙️ Instellingen ▸</button>
  </section>
  <section id="liveScherm">
@@ -81,7 +86,7 @@ footer{text-align:center;color:#94a3b8;font-size:13px;margin-top:16px}
   </div>
  </section>
 </main>
-<footer>Ontworpen door Robert Reestman · v1.2 web</footer>
-<script src="app.js?v=1.2"></script>
+<footer>Ontworpen door Robert Reestman · v1.3 web</footer>
+<script src="app.js?v=1.3"></script>
 </body>
 </html>
