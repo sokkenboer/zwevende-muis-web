@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.6 (v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
+/* Action Center hoofdscherm web v4.7 (v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.6';
+var WEB_VERSIE = '4.7';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -146,6 +146,11 @@ function praatKnopIsMuisje() { return true; } /* v9.8 muisje kopie Live direct, 
 function praatMetMuseKaalZonderAnimatie() { return false; }
 function praatMetMuseAnimatie() { return true; }
 function kruisRechtsbovenSnelChat() { return true; }
+/* v10.0 X doet niets fix: eerste X deze
+   chat in RR vak zichtbaar (typveld dicht,
+   chat blijft), tweede X sluiten. */
+function kruisActie(rrChatVakOpen) { return rrChatVakOpen ? 'sluiten' : 'rr-chat'; }
+function kruisNooitNiets() { return kruisActie(false)==='rr-chat' && kruisActie(true)==='sluiten'; }
 /* v3.0 Robert foto1: bij openen Zwevende
    tekstvak dicht, pas openen als knop Praat
    met Muse wordt gedrukt. */
@@ -260,6 +265,7 @@ if (typeof module !== 'undefined' && module.exports) {
     RR_PULL_DOWN_DREMPEL_PX: RR_PULL_DOWN_DREMPEL_PX,
     praatMetMuseKaalZonderAnimatie: praatMetMuseKaalZonderAnimatie,
     kruisRechtsbovenSnelChat: kruisRechtsbovenSnelChat,
+    kruisActie: kruisActie, kruisNooitNiets: kruisNooitNiets,
     tekstvakOpenBijOpenen: tekstvakOpenBijOpenen,
     tekstvakZichtbaar: tekstvakZichtbaar,
     TEKSTVAK_MAX_SCHERM_PROCENT:

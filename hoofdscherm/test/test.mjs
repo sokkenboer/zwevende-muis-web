@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='4.6','versie');
+ok(app.WEB_VERSIE==='4.7','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -195,6 +195,7 @@ ok(app.groeneBalkZichtbaar()===false && !html.includes('klaarKnop') && !html.inc
 ok(app.kaderRandOnderkantHeel() && app.tekstbalkTegenOnderkant() && app.TEKSTVAK_MAX_SCHERM_PROCENT>=94 && html.includes('max-height:62dvh') && html.includes('margin-top:auto'),'v4.1 kader onderkant heel vak groter tekstbalk onderkant');
 ok(app.tekstvakAutomatischPerToestel()===true,'v9.7 automatisch per toestel kader');
 ok(html.includes('max-height:58dvh'),'v9.7 tablet kader 58dvh');
-ok(app.muisjeStandaardUitBijOpstartenRr()===true && app.zweefLabel(false)==='📍 Start zweven','v4.6 muisje standaard uit bij opstarten RR');
-ok(app.optieVensterOnderste3()===true && app.OPTIE_VENSTER_KOP.includes('Muse') && app.OPTIE_VENSTER.join('|')==='App openen|Stop zweven|Sluiten','v4.6 zwevende knop optie venster onderste 3 Muse');
+ok(app.muisjeStandaardUitBijOpstartenRr()===true && app.zweefLabel(false)==='📍 Start zweven','v4.7 muisje standaard uit bij opstarten RR');
+ok(app.optieVensterOnderste3()===true && app.OPTIE_VENSTER_KOP.includes('Muse') && app.OPTIE_VENSTER.join('|')==='App openen|Stop zweven|Sluiten','v4.7 zwevende knop optie venster onderste 3 Muse');
+ok(app.kruisNooitNiets() && app.kruisActie(false)==='rr-chat' && app.kruisActie(true)==='sluiten','v4.7 X eerste chat RR vak tweede sluiten nooit niets');
 console.log('hoofdscherm web tests OK:',n);
