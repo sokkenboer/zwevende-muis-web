@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v3.7 (v9.0 naam/logo/band; scherm verder zoals nu).
+/* Action Center hoofdscherm web v3.8 (v9.1 Praat met Muse kaal zonder animatie, X rechtsboven snel chat).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '3.7';
+var WEB_VERSIE = '3.8';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -113,10 +113,14 @@ function standBadge(stand) {
    open/dicht tekstvak, muisje blauw zonder
    animatie; tweede klik dicht, geen paars. */
 function praatTekstvakToggle(open) { return !open; }
-/* v3.5/v8.8 Robert ja: muisje kopieren onder
-   Praat met Muse knop. Knop opent muisje zelf
-   (overlay), geen apart web-tekstvak/gedrag. */
-function praatKnopIsMuisje() { return true; }
+/* v3.8/v9.1 Robert foto Praat met Muse:
+   geen animatie, kaal vak in overlay met
+   potlood/microfoon, X rechtsbovenin snel
+   deze chat, Hallo direct. Knop opent de
+   kale Praat-modus, niet Live-animatie. */
+function praatKnopIsMuisje() { return false; }
+function praatMetMuseKaalZonderAnimatie() { return true; }
+function kruisRechtsbovenSnelChat() { return true; }
 /* v3.0 Robert foto1: bij openen Zwevende
    tekstvak dicht, pas openen als knop Praat
    met Muse wordt gedrukt. */
@@ -209,6 +213,8 @@ if (typeof module !== 'undefined' && module.exports) {
     gesprekZichtbaar: gesprekZichtbaar,
     praatTekstvakToggle: praatTekstvakToggle,
     praatKnopIsMuisje: praatKnopIsMuisje,
+    praatMetMuseKaalZonderAnimatie: praatMetMuseKaalZonderAnimatie,
+    kruisRechtsbovenSnelChat: kruisRechtsbovenSnelChat,
     tekstvakOpenBijOpenen: tekstvakOpenBijOpenen,
     tekstvakZichtbaar: tekstvakZichtbaar,
     TEKSTVAK_MAX_SCHERM_PROCENT:
@@ -538,11 +544,11 @@ if (typeof document !== 'undefined') {
     commando('openClaude');
   });
   el('praatKnop').addEventListener('click', function () {
-    /* v3.5 knop = muisje kopie: Android opent
-       muisje zelf (kaal vak/potlood/microfoon/
-       X/swipe/direct antwoord), klik opnieuw
-       dicht via Android-toggle. Geen apart
-       web-tekstvak openen hier. */
+    /* v3.8 knop = kaal vak zonder animatie:
+       Android opent kale Praat-modus
+       (potlood/microfoon/X rechtsboven/
+       Hallo direct), klik opnieuw dicht
+       via Android-toggle. */
     tekstvakOpen = false; typVeldOpen = false;
     commando('openPraatMetMuse');
     render();
