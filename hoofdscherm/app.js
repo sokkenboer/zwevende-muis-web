@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.0 (v9.3 groene balk klaar eruit, alleen updateknop).
+/* Action Center hoofdscherm web v4.1 (v9.4 kader onderkant heel, vak groter, tekstbalk onderkant).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.0';
+var WEB_VERSIE = '4.1';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -126,6 +126,8 @@ function rrPullDown(dy) { return dy >= RR_PULL_DOWN_DREMPEL_PX; }
 function rrKnopPullDownOk() { return rrPullDown(64) && !rrPullDown(63); }
 /* v4.0/v9.3 groene balk klaar eruit */
 function groeneBalkZichtbaar() { return false; }
+function kaderRandOnderkantHeel() { return true; }
+function tekstbalkTegenOnderkant() { return true; }
 function praatKnopIsMuisje() { return false; }
 function praatMetMuseKaalZonderAnimatie() { return true; }
 function kruisRechtsbovenSnelChat() { return true; }
@@ -139,7 +141,7 @@ function tekstvakZichtbaar(open) { return !!open; }
    scrollbaar, kruisje blijft zichtbaar,
    Praat met Muse knop bovenkant zichtbaar
    (sticky bovenaan, scrollt nooit weg). */
-var TEKSTVAK_MAX_SCHERM_PROCENT = 88; /* v3.6/v8.9 Robert tekstveld groter typen */
+var TEKSTVAK_MAX_SCHERM_PROCENT = 94; /* v3.6/v8.9 Robert tekstveld groter typen */
 function tekstvakMaxHoogteVh() {
   return TEKSTVAK_MAX_SCHERM_PROCENT;
 }
@@ -224,6 +226,8 @@ if (typeof module !== 'undefined' && module.exports) {
     rrPullDown: rrPullDown,
     rrKnopPullDownOk: rrKnopPullDownOk,
     groeneBalkZichtbaar: groeneBalkZichtbaar,
+    kaderRandOnderkantHeel: kaderRandOnderkantHeel,
+    tekstbalkTegenOnderkant: tekstbalkTegenOnderkant,
     RR_PULL_DOWN_DREMPEL_PX: RR_PULL_DOWN_DREMPEL_PX,
     praatMetMuseKaalZonderAnimatie: praatMetMuseKaalZonderAnimatie,
     kruisRechtsbovenSnelChat: kruisRechtsbovenSnelChat,

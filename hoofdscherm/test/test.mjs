@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='4.0','versie');
+ok(app.WEB_VERSIE==='4.1','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -150,12 +150,12 @@ ok(js.includes('tekstvakOpen = false'),'geen gesprek tekstvak dicht');
 /* v3.4 Robert foto: tekstvak max 88dvh,
    scrollbaar, kruisje zichtbaar, Praat-knop
    sticky bovenkant zichtbaar */
-ok(app.TEKSTVAK_MAX_SCHERM_PROCENT===88,'tekstvak groter max 88 procent');
-ok(app.tekstvakMaxHoogteVh()===88,'tekstvak max 88dvh');
+ok(app.TEKSTVAK_MAX_SCHERM_PROCENT===94,'tekstvak groter max 88 procent');
+ok(app.tekstvakMaxHoogteVh()===94,'tekstvak max 88dvh');
 ok(app.tekstvakScrollbaar()===true,'tekstvak scrollbaar');
 ok(app.kruisjeBlijftZichtbaar()===true,'kruisje blijft zichtbaar');
 ok(app.praatKnopBovenZichtbaar()===true,'praat knop boven zichtbaar');
-for (const s of ['max-height:88dvh','overflow-y:auto',
+for (const s of ['max-height:94dvh','overflow-y:auto',
   'position:sticky;top:8px','flex-direction:column',
   '#gesprekKop{display:flex'])
   ok(html.includes(s),'html v3.4 '+s);
@@ -190,4 +190,5 @@ ok(app.rrKnopPullDownOk() && app.rrPullDown(64) && !app.rrPullDown(63),'v3.9 RR 
 ok(html.includes('id="rrKnop"') && html.includes('id="merkBand"'),'v3.9 RR knop startscherm');
 ok(js.includes("commando('verversUpdatesMeldingen')") && js.includes("el('merkBand').addEventListener('touchend'"),'v3.9 pull-down direct vers brug');
 ok(app.groeneBalkZichtbaar()===false && !html.includes('klaarKnop') && !html.includes('Klaar, volgende stap') && !js.includes('klaarKnop'),'v4.0 geen groene balk alleen updateknop');
+ok(app.kaderRandOnderkantHeel() && app.tekstbalkTegenOnderkant() && app.TEKSTVAK_MAX_SCHERM_PROCENT>=94 && html.includes('max-height:94dvh') && html.includes('margin-top:auto'),'v4.1 kader onderkant heel vak groter tekstbalk onderkant');
 console.log('hoofdscherm web tests OK:',n);
