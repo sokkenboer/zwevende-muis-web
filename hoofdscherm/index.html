@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>Zwevende Muis v3.1 web</title>
+<title>Zwevende Muis v3.2 web</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 body{background:#0f172a;color:#e8eaed;font-family:system-ui,-apple-system,sans-serif;
@@ -70,9 +70,9 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 #gesprekBak.blauw{border-color:#1a73e8}
 #gesprekBak.roze{border-color:#ec4899}
 #gesprekBak.paars{border-color:#a855f7}
-#gesprekKop{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:#111827;padding:2px 0 6px;flex:none}
-#gesprekBadge{font-size:20px;display:none}
-#gesprekStatus{flex:1;color:#bdc1c6;font-size:15px;overflow-wrap:break-word}
+#gesprekKop{display:flex;align-items:center;justify-content:flex-end;gap:8px;position:sticky;top:0;z-index:5;background:#111827;padding:2px 0 6px;flex:none}
+#gesprekBadge{display:none!important}
+#gesprekStatus{display:none!important}
 #gesprekSluit{background:#b91c1c;color:#fff;border-radius:999px;
  width:44px;height:44px;font-size:20px;font-weight:700;flex:none}
 #gesprekBubbels{display:flex;flex-direction:column;gap:6px;margin-top:8px;overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -85,13 +85,12 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 #gesprekStop{display:none;background:#b91c1c}
 #gesprekTypRij{display:none;gap:8px;margin-top:8px;flex:none}
 #gesprekTypVeld{flex:1;min-width:0}
-#gesprekVerzend{flex:none;background:#1a73e8;color:#fff;
- border-radius:999px;padding:12px 16px;font-weight:700}
+#gesprekMic,#gesprekPotlood{flex:none;background:transparent;color:#fff;font-size:26px;padding:8px}
 #apkVersie{text-align:center;color:#64748b;font-size:12px;padding-top:4px}
 </style>
 </head>
 <body>
-<h1>Zwevende Muis v3.1 web</h1>
+<h1>Zwevende Muis v3.2 web</h1>
 <div class="rij">
  <button class="pil" id="liveKnop">🎤 Live</button>
  <button class="pil" id="claudeKnop">💬 Muse</button>
@@ -105,9 +104,10 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
  </div>
  <div id="gesprekBubbels"></div>
  <div id="gesprekTypRij">
+  <button id="gesprekMic" aria-label="Microfoon">🎤</button>
   <input class="veld" id="gesprekTypVeld" type="text"
-   placeholder="Typ aan Muse…" autocomplete="off">
-  <button id="gesprekVerzend">➤ Verzenden</button>
+   placeholder="" autocomplete="off">
+  <button id="gesprekPotlood" aria-label="Typen">✏️</button>
  </div>
  <button class="breed" id="gesprekStop">⏹ Stop gesprek</button>
 </div>
@@ -196,6 +196,6 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 </div>
 <footer>Ontworpen door Robert Reestman</footer>
 <div id="apkVersie">APK v7.7</div>
-<script src="app.js?v=2.8"></script>
+<script src="app.js?v=3.2"></script>
 </body>
 </html>

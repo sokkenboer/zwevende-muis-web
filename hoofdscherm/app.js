@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v3.1 (tekstvak dicht bij openen, pas knop opent).
+/* Zwevende Muis hoofdscherm web v3.2 (tekstvak dicht bij openen, pas knop opent).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '3.1';
+var WEB_VERSIE = '3.2';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -122,6 +122,13 @@ function tekstvakMaxHoogteVh() {
 }
 function tekstvakScrollbaar() { return true; }
 function kruisjeBlijftZichtbaar() { return true; }
+/* v3.2 Robert: muisje zonder animatie,
+   tekstvak kaal alleen potlood+microfoon,
+   geen tekst/iconen verder, kruisje vrij. */
+function tekstvakKaal() { return true; }
+function tekstvakIconen() {
+  return ['potlood','microfoon'];
+}
 function praatKnopBovenZichtbaar() { return true; }
 function gesprekZichtbaar(gesprek) {
   if (!gesprek) return false;
@@ -168,6 +175,8 @@ if (typeof module !== 'undefined' && module.exports) {
     tekstvakMaxHoogteVh: tekstvakMaxHoogteVh,
     tekstvakScrollbaar: tekstvakScrollbaar,
     kruisjeBlijftZichtbaar: kruisjeBlijftZichtbaar,
+    tekstvakKaal: tekstvakKaal,
+    tekstvakIconen: tekstvakIconen,
     praatKnopBovenZichtbaar:
       praatKnopBovenZichtbaar,
     bubbelKlasse: bubbelKlasse,
@@ -305,18 +314,12 @@ if (typeof document !== 'undefined') {
       ? 'flex' : 'none';
     el('praatKnop').setAttribute('aria-expanded',
       tekstvakOpen ? 'true' : 'false');
-    var badge = el('gesprekBadge');
-    badge.textContent = standBadge(g.stand);
-    badge.style.display = badge.textContent
-      ? 'block' : 'none';
-    el('gesprekStatus').textContent = tekstvakOpen
-      ? (gesprekStatusTekst(g)
-        || 'Typ aan Muse \u2014 antwoord duurt '
-          + '\u00B115-40 seconden. Kruisje = '
-          + 'naar de Muse-chat.')
-      : gesprekStatusTekst(g);
-    el('gesprekStop').style.display = g.bezig
-      ? 'block' : 'none';
+    /* v3.2 kaal: geen badge/status/tekst. */
+    el('gesprekBadge').style.display = 'none';
+    el('gesprekStatus').textContent = '';
+    el('gesprekStatus').style.display = 'none';
+    el('gesprekStop').style.display =
+      (!tekstvakOpen && g.bezig) ? 'block' : 'none';
     var bakBubbels = el('gesprekBubbels');
     bakBubbels.textContent = '';
     (g.bubbels || []).forEach(function (bubbel) {
@@ -506,8 +509,10 @@ if (typeof document !== 'undefined') {
     }
     if (commando('typTekst', tekst)) veld.value = '';
   }
-  el('gesprekVerzend').addEventListener('click',
-    verstuurTypTekst);
+  el('gesprekMic').addEventListener('click',
+    function () { commando('micTekstvak'); });
+  el('gesprekPotlood').addEventListener('click',
+    function () { el('gesprekTypVeld').focus(); });
   el('gesprekTypVeld').addEventListener('keydown',
     function (e) { if (e.key === 'Enter') verstuurTypTekst(); });
   el('zweefKnop').addEventListener('click', function () {

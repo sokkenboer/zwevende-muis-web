@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='3.1','versie');
+ok(app.WEB_VERSIE==='3.2','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -39,7 +39,7 @@ ok(app.wijzigLabel('Deelcode',true)==='Deelcode wijzigen  ✓','deelcode wijzige
 ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje');
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-for (const t of ['Zwevende Muis','v3.1 web','🎤 Live','💬 Muse','Praat met Muse',
+for (const t of ['Zwevende Muis','v3.2 web','🎤 Live','💬 Muse','Praat met Muse',
   '✓ Klaar, volgende stap','Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
   'Ontworpen door Robert Reestman','APK v7.7',
@@ -85,7 +85,7 @@ ok(js.includes('aria-expanded'),'aria-expanded secties');
 new Function(js.replace(/'use strict';/,''));
 ok(true,'app.js parseert');
 /* v7.2 exact Robert screenshot 13:39, v2.3 titel */
-ok(html.includes('<h1>Zwevende Muis v3.1 web</h1>'),'titel volledig v2.3');
+ok(html.includes('<h1>Zwevende Muis v3.2 web</h1>'),'titel volledig v2.3');
 ok(html.includes('clamp(21px,6.5vw,30px)'),'titel past op scherm');
 ok(!html.includes('&nbsp;&nbsp;&nbsp;'),'geen nbsp-titel afkapping');
 ok(js.includes('BEZIG_MS = 4000'),'Bezig timeout');
@@ -134,7 +134,7 @@ ok(js.includes('Tik om te openen'),'detail hint');
    kruisje naar Muse-chat */
 ok(app.praatTekstvakToggle(false)===true,'praat klik opent tekstvak');
 ok(app.praatTekstvakToggle(true)===false,'praat klik dicht tekstvak');
-for (const t of ['gesprekTypVeld','gesprekVerzend','gesprekTypRij','Typ aan Muse'])
+for (const t of ['gesprekTypVeld','gesprekMic','gesprekPotlood','gesprekTypRij'])
   ok(html.includes(t),'html tekstvak '+t);
 for (const c of ['typTekst','verstuurTypTekst','tekstvakOpen',
   "bak.className = tekstvakOpen ? 'blauw'"])
@@ -147,7 +147,7 @@ ok(app.tekstvakZichtbaar(false)===false,'standaard geen tekstvak');
 ok(app.tekstvakZichtbaar(true)===true,'knop opent tekstvak');
 ok(js.includes('muisTekstvakDicht'),'reset bij openen');
 ok(js.includes('tekstvakOpen = false'),'geen gesprek tekstvak dicht');
-/* v3.1 Robert foto: tekstvak max 55dvh,
+/* v3.2 Robert foto: tekstvak max 55dvh,
    scrollbaar, kruisje zichtbaar, Praat-knop
    sticky bovenkant zichtbaar */
 ok(app.TEKSTVAK_MAX_SCHERM_PROCENT===55,'tekstvak max 55 procent');
@@ -158,8 +158,12 @@ ok(app.praatKnopBovenZichtbaar()===true,'praat knop boven zichtbaar');
 for (const s of ['max-height:55dvh','overflow-y:auto',
   'position:sticky;top:8px','flex-direction:column',
   '#gesprekKop{display:flex'])
-  ok(html.includes(s),'html v3.1 '+s);
+  ok(html.includes(s),'html v3.2 '+s);
 ok(js.includes("? 'flex' : 'none'"),'gesprekbak flex scroll');
 const kruisBlok = js.slice(js.indexOf("el('gesprekSluit')"));
 ok(kruisBlok.indexOf("commando('openClaude')") < kruisBlok.indexOf('render();'),'kruisje commando voor render direct chat');
+ok(app.tekstvakKaal()===true,'v3.2 tekstvak kaal');
+ok(JSON.stringify(app.tekstvakIconen())==='["potlood","microfoon"]','v3.2 alleen potlood+microfoon');
+ok(!html.includes('Verzenden') && !html.includes('Typ aan Muse'),'v3.2 geen tekst in tekstvak');
+ok(js.includes("commando('micTekstvak')"),'v3.2 microfoon dicteren brug');
 console.log('hoofdscherm web tests OK:',n);

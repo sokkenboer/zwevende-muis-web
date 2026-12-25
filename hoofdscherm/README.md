@@ -57,3 +57,6 @@ Muse-knop opent de app. Web toont alleen
 bubbels/status/stop in het omhulsel.
 
 v3.0 Robert foto1: tekstvak dicht bij openen Zwevende, pas Praat met Muse knop opent; geen gesprek bezig=tekstvak dicht; muisTekstvakDicht reset vanuit Android onResume.
+
+## v3.2 (2026-12-25)
+Tekstvak kaal: alleen potlood + microfoon, geen status/tekst/verzenden, kruisje vrij.
