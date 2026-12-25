@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.7 (v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
+/* Action Center hoofdscherm web v4.8 (v10.1 tekstbalk vrij boven toetsenbord, X telefoon/tablet; v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.7';
+var WEB_VERSIE = '4.8';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -151,6 +151,28 @@ function kruisRechtsbovenSnelChat() { return true; }
    chat blijft), tweede X sluiten. */
 function kruisActie(rrChatVakOpen) { return rrChatVakOpen ? 'sluiten' : 'rr-chat'; }
 function kruisNooitNiets() { return kruisActie(false)==='rr-chat' && kruisActie(true)==='sluiten'; }
+/* v10.1 X telefoon/tablet: echte toestand,
+   vak al open en niet typen = sluiten,
+   typen/chill = chat in RR vak. */
+function kruisActieNu(rrOpen, vakOpen, typOpen) {
+  return (rrOpen || (vakOpen && !typOpen)) ? 'sluiten' : 'rr-chat';
+}
+function kruisWerktTelefoonTablet() {
+  return kruisActieNu(false,false,false)==='rr-chat'
+    && kruisActieNu(false,true,true)==='rr-chat'
+    && kruisActieNu(false,true,false)==='sluiten'
+    && kruisActieNu(true,true,false)==='sluiten';
+}
+/* v10.1 tekstbalk vrij boven toetsenbord:
+   visualViewport meet keyboardhoogte,
+   balk schuift mee omhoog, veilige marge. */
+function toetsenbordHoogtePx(innerH, vvH, vvTop) {
+  var kb = Math.round((innerH||0) - (vvH||0) - (vvTop||0));
+  return kb > 80 ? kb : 0;
+}
+function tekstbalkVrijBovenToetsenbord(kbPx, margePx) {
+  return kbPx <= 0 || margePx >= kbPx + 16;
+}
 /* v3.0 Robert foto1: bij openen Zwevende
    tekstvak dicht, pas openen als knop Praat
    met Muse wordt gedrukt. */
@@ -266,6 +288,10 @@ if (typeof module !== 'undefined' && module.exports) {
     praatMetMuseKaalZonderAnimatie: praatMetMuseKaalZonderAnimatie,
     kruisRechtsbovenSnelChat: kruisRechtsbovenSnelChat,
     kruisActie: kruisActie, kruisNooitNiets: kruisNooitNiets,
+    kruisActieNu: kruisActieNu,
+    kruisWerktTelefoonTablet: kruisWerktTelefoonTablet,
+    toetsenbordHoogtePx: toetsenbordHoogtePx,
+    tekstbalkVrijBovenToetsenbord: tekstbalkVrijBovenToetsenbord,
     tekstvakOpenBijOpenen: tekstvakOpenBijOpenen,
     tekstvakZichtbaar: tekstvakZichtbaar,
     TEKSTVAK_MAX_SCHERM_PROCENT:
@@ -850,5 +876,34 @@ if (typeof document !== 'undefined') {
       el('deelcodeVeld').value = '';
     }
   });
+  /* v10.1 herlayout tijdens openen/typen:
+     keyboardhoogte in --kb, balk vrij. */
+  function pasToetsenbordLayoutToe() {
+    var vv = window.visualViewport;
+    var kb = vv ? toetsenbordHoogtePx(
+      window.innerHeight, vv.height, vv.offsetTop) : 0;
+    document.documentElement.style.setProperty(
+      '--kb', kb + 'px');
+    var rij = el('gesprekTypRij');
+    if (rij && kb > 0) {
+      rij.scrollIntoView({block: 'end'});
+    }
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener(
+      'resize', pasToetsenbordLayoutToe);
+    window.visualViewport.addEventListener(
+      'scroll', pasToetsenbordLayoutToe);
+  }
+  window.addEventListener('resize',
+    pasToetsenbordLayoutToe);
+  el('gesprekTypVeld').addEventListener('focus',
+    function () {
+      setTimeout(pasToetsenbordLayoutToe, 120);
+      setTimeout(pasToetsenbordLayoutToe, 350);
+      setTimeout(pasToetsenbordLayoutToe, 800);
+    });
+  el('gesprekTypVeld').addEventListener('input',
+    pasToetsenbordLayoutToe);
   render();
 }

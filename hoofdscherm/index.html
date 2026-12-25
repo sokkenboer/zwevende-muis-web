@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>Action Center v4.7 web</title>
+<title>Action Center v4.8 web</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 body{background:#0f172a;color:#e8eaed;font-family:system-ui,-apple-system,sans-serif;
@@ -66,16 +66,16 @@ input.veld::placeholder{color:#9aa0a6}
 .apparaat.aan{background:linear-gradient(90deg,#5b8cff,#2563eb)}
 footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 #gesprekBak{display:none;flex-direction:column;position:relative;border:3px solid #1a73e8;border-radius:18px;
- padding:10px 12px 8px;margin-top:12px;background:#111827;max-height:62dvh}
+ padding:10px 12px 8px;margin-top:12px;margin-bottom:calc(var(--kb,0px) + 16px);background:#111827;max-height:62dvh}
 #gesprekBak.blauw{border-color:#1a73e8}
 #gesprekBak.roze{border-color:#ec4899}
 #gesprekBak.paars{border-color:#a855f7}
 #gesprekKop{display:flex;align-items:center;justify-content:flex-end;gap:8px;position:sticky;top:0;z-index:5;background:#111827;padding:2px 0 6px;flex:none}
 #gesprekBadge{display:none!important}
 #gesprekStatus{display:none!important}
-#gesprekLog{margin-left:auto;background:#111827;color:#fff;border:1px solid #94a3b8;border-radius:999px;width:44px;height:44px;font-size:19px;flex:none}
+#gesprekLog{margin-left:auto;background:#111827;color:#fff;border:1px solid #94a3b8;border-radius:999px;width:48px;height:48px;min-width:48px;min-height:48px;font-size:19px;flex:none;position:relative;z-index:30;touch-action:manipulation}
 #gesprekSluit{margin-left:0;background:#b91c1c;color:#fff;border-radius:999px;
- width:44px;height:44px;font-size:20px;font-weight:700;flex:none}
+ width:48px;height:48px;min-width:48px;min-height:48px;font-size:20px;font-weight:700;flex:none;position:relative;z-index:30;touch-action:manipulation}
 #gesprekBubbels{display:flex;flex-direction:column;gap:6px;margin-top:8px;overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .bubbel{max-width:85%;padding:10px 14px;border-radius:18px;font-size:17px;
  line-height:1.35;white-space:pre-wrap;word-break:break-word}
@@ -84,7 +84,7 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 .bubbel.muis{align-self:flex-start;background:#1e293b;color:#e8eaed;
  border-top-left-radius:4px}
 #gesprekStop{display:none;background:#b91c1c}
-#gesprekTypRij{display:none;gap:8px;margin-top:auto;padding-top:8px;flex:none}
+#gesprekTypRij{display:none;gap:8px;margin-top:auto;padding-top:8px;flex:none;position:sticky;bottom:calc(var(--kb,0px) + 8px);z-index:20;background:#111827;padding-bottom:8px}
 #gesprekTypVeld{flex:1;min-width:0}
 #gesprekMic,#gesprekPotlood{flex:none;background:transparent;color:#fff;font-size:26px;padding:8px}
 #apkVersie{text-align:center;color:#64748b;font-size:12px;padding-top:4px}
@@ -197,6 +197,6 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 </div>
 <footer>Ontworpen door Robert Reestman</footer>
 <div id="apkVersie">APK v7.7</div>
-<script src="app.js?v=4.7"></script>
+<script src="app.js?v=4.8"></script>
 </body>
 </html>
