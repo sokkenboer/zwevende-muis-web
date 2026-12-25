@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.3 (v9.6 chat in RR tekstvak).
+/* Action Center hoofdscherm web v4.4 (v9.7 automatisch per toestel).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.3';
+var WEB_VERSIE = '4.4';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -145,6 +145,16 @@ var TEKSTVAK_MAX_SCHERM_PROCENT = 94; /* v3.6/v8.9 Robert tekstveld groter typen
 function tekstvakMaxHoogteVh() {
   return TEKSTVAK_MAX_SCHERM_PROCENT;
 }
+/* v9.7 automatisch per toestel: kader
+   openen niet te groot leeg, telefoon
+   62dvh tablet 58dvh. */
+function tekstvakMaxHoogteAuto(breedtePx) {
+  return breedtePx >= 600 ? 58 : 62;
+}
+function tekstvakAutomatischPerToestel() {
+  return tekstvakMaxHoogteAuto(360) === 62
+    && tekstvakMaxHoogteAuto(600) === 58;
+}
 function tekstvakScrollbaar() { return true; }
 function kruisjeBlijftZichtbaar() { return true; }
 /* v3.4 Robert: muisje zonder animatie,
@@ -236,6 +246,8 @@ if (typeof module !== 'undefined' && module.exports) {
     TEKSTVAK_MAX_SCHERM_PROCENT:
       TEKSTVAK_MAX_SCHERM_PROCENT,
     tekstvakMaxHoogteVh: tekstvakMaxHoogteVh,
+    tekstvakMaxHoogteAuto: tekstvakMaxHoogteAuto,
+    tekstvakAutomatischPerToestel: tekstvakAutomatischPerToestel,
     tekstvakScrollbaar: tekstvakScrollbaar,
     kruisjeBlijftZichtbaar: kruisjeBlijftZichtbaar,
     tekstvakKaal: tekstvakKaal,
@@ -777,7 +789,7 @@ if (typeof document !== 'undefined') {
   el('gesprekSluit').addEventListener('click',
     function () {
       if (tekstvakOpen) {
-        /* v4.3 Robert correctie: alleen X
+        /* v4.4 Robert correctie: alleen X
            snel naar deze chat, verder chat
            in RR vak. */
         tekstvakOpen = false; typVeldOpen = false;

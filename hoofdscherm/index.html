@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>Action Center v4.3 web</title>
+<title>Action Center v4.4 web</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 body{background:#0f172a;color:#e8eaed;font-family:system-ui,-apple-system,sans-serif;
@@ -66,7 +66,7 @@ input.veld::placeholder{color:#9aa0a6}
 .apparaat.aan{background:linear-gradient(90deg,#5b8cff,#2563eb)}
 footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 #gesprekBak{display:none;flex-direction:column;position:relative;border:3px solid #1a73e8;border-radius:18px;
- padding:10px 12px 8px;margin-top:12px;background:#111827;max-height:94dvh}
+ padding:10px 12px 8px;margin-top:12px;background:#111827;max-height:62dvh}
 #gesprekBak.blauw{border-color:#1a73e8}
 #gesprekBak.roze{border-color:#ec4899}
 #gesprekBak.paars{border-color:#a855f7}
@@ -87,6 +87,7 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 #gesprekTypVeld{flex:1;min-width:0}
 #gesprekMic,#gesprekPotlood{flex:none;background:transparent;color:#fff;font-size:26px;padding:8px}
 #apkVersie{text-align:center;color:#64748b;font-size:12px;padding-top:4px}
+@media (min-width:600px){#gesprekBak{max-height:58dvh}}
 </style>
 </head>
 <body>
@@ -194,6 +195,6 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 </div>
 <footer>Ontworpen door Robert Reestman</footer>
 <div id="apkVersie">APK v7.7</div>
-<script src="app.js?v=4.3"></script>
+<script src="app.js?v=4.4"></script>
 </body>
 </html>

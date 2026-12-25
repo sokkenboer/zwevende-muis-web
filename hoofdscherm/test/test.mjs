@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='4.3','versie');
+ok(app.WEB_VERSIE==='4.4','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -141,7 +141,7 @@ for (const c of ['typTekst','verstuurTypTekst','tekstvakOpen',
   ok(js.includes(c),'js tekstvak '+c);
 ok(js.includes("commando('sluitGesprek')"),'tweede klik dicht');
 ok(js.includes("commando('openClaude')"),'Muse-knop naar Muse-app');
-ok(js.includes('verder chat'),'v4.3 alleen X deze chat verder RR vak');
+ok(js.includes('verder chat'),'v4.4 alleen X deze chat verder RR vak');
 /* v3.0 Robert foto1: openen tekstvak dicht */
 ok(app.tekstvakOpenBijOpenen()===false,'openen tekstvak dicht');
 ok(app.tekstvakZichtbaar(false)===false,'standaard geen tekstvak');
@@ -156,13 +156,13 @@ ok(app.tekstvakMaxHoogteVh()===94,'tekstvak max 88dvh');
 ok(app.tekstvakScrollbaar()===true,'tekstvak scrollbaar');
 ok(app.kruisjeBlijftZichtbaar()===true,'kruisje blijft zichtbaar');
 ok(app.praatKnopBovenZichtbaar()===true,'praat knop boven zichtbaar');
-for (const s of ['max-height:94dvh','overflow-y:auto',
+for (const s of ['max-height:62dvh','overflow-y:auto',
   'position:sticky;top:8px','flex-direction:column',
   '#gesprekKop{display:flex'])
   ok(html.includes(s),'html v3.4 '+s);
 ok(js.includes("? 'flex' : 'none'"),'gesprekbak flex scroll');
 const kruisBlok = js.slice(js.lastIndexOf("el('gesprekSluit')"));
-ok(kruisBlok.includes("commando('openClaude')"),'v4.3 alleen X snel deze chat');
+ok(kruisBlok.includes("commando('openClaude')"),'v4.4 alleen X snel deze chat');
 ok(app.tekstvakKaal()===true,'v3.4 tekstvak kaal');
 ok(JSON.stringify(app.tekstvakIconen())==='["potlood","microfoon"]','v3.4 alleen potlood+microfoon');
 ok(!html.includes('Verzenden') && !html.includes('Typ aan Muse'),'v3.4 geen tekst in tekstvak');
@@ -191,5 +191,7 @@ ok(app.rrKnopPullDownOk() && app.rrPullDown(64) && !app.rrPullDown(63),'v3.9 RR 
 ok(html.includes('id="rrKnop"') && html.includes('id="merkBand"'),'v3.9 RR knop startscherm');
 ok(js.includes("commando('verversUpdatesMeldingen')") && js.includes("el('merkBand').addEventListener('touchend'"),'v3.9 pull-down direct vers brug');
 ok(app.groeneBalkZichtbaar()===false && !html.includes('klaarKnop') && !html.includes('Klaar, volgende stap') && !js.includes('klaarKnop'),'v4.0 geen groene balk alleen updateknop');
-ok(app.kaderRandOnderkantHeel() && app.tekstbalkTegenOnderkant() && app.TEKSTVAK_MAX_SCHERM_PROCENT>=94 && html.includes('max-height:94dvh') && html.includes('margin-top:auto'),'v4.1 kader onderkant heel vak groter tekstbalk onderkant');
+ok(app.kaderRandOnderkantHeel() && app.tekstbalkTegenOnderkant() && app.TEKSTVAK_MAX_SCHERM_PROCENT>=94 && html.includes('max-height:62dvh') && html.includes('margin-top:auto'),'v4.1 kader onderkant heel vak groter tekstbalk onderkant');
+ok(app.tekstvakAutomatischPerToestel()===true,'v9.7 automatisch per toestel kader');
+ok(html.includes('max-height:58dvh'),'v9.7 tablet kader 58dvh');
 console.log('hoofdscherm web tests OK:',n);
