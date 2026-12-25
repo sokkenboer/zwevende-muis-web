@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='3.8','versie');
+ok(app.WEB_VERSIE==='3.9','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -183,7 +183,10 @@ ok(app.microfoonLinkerbovenhoek(true)===true && app.microfoonLinkerbovenhoek(fal
 ok(app.stapDetailZichtbaar()===false && !html.includes('stapDetail'),'v3.6 alleen lichtblauwe updateknop geen tekst eronder');
 ok(app.APP_NAAM==='Action Center' && app.actionCenterNaamLogoBand(),'v3.7 Action Center naam logo band');
 ok(app.actionCenterBandGecentreerd() && app.ACTION_CENTER_LOGO_TEKST_RUIMTE_PX>=42,'v3.7 logo ervoor meer ruimte gecentreerd');
-for (const s of ['.merkBand{background:#281334','margin:0 -18px 14px','justify-content:center','align-items:center','gap:42px','color:#f6f6f8','alt="RR logo"><h1>Action Center</h1>'])
+for (const s of ['.merkBand{background:#281334','margin:0 -18px 14px','justify-content:center','align-items:center','gap:42px','color:#f6f6f8','alt="RR logo"></button><h1>Action Center</h1>'])
   ok(html.includes(s),'html v3.7 band '+s);
 ok(!html.includes('<h1>Zwevende Muis'),'v3.7 geen oude naam in kop');
+ok(app.rrKnopPullDownOk() && app.rrPullDown(64) && !app.rrPullDown(63),'v3.9 RR pull-down drempel');
+ok(html.includes('id="rrKnop"') && html.includes('id="merkBand"'),'v3.9 RR knop startscherm');
+ok(js.includes("commando('verversUpdatesMeldingen')") && js.includes("el('merkBand').addEventListener('touchend'"),'v3.9 pull-down direct vers brug');
 console.log('hoofdscherm web tests OK:',n);

@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v3.8 (v9.1 Praat met Muse kaal zonder animatie, X rechtsboven snel chat).
+/* Action Center hoofdscherm web v3.9 (v9.2 RR pull-down updates/meldingen, RR knop startscherm).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '3.8';
+var WEB_VERSIE = '3.9';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -118,6 +118,12 @@ function praatTekstvakToggle(open) { return !open; }
    potlood/microfoon, X rechtsbovenin snel
    deze chat, Hallo direct. Knop opent de
    kale Praat-modus, niet Live-animatie. */
+/* v3.9/v9.2 Robert: RR omlaag vegen
+   (pull-down) updates/meldingen kijken;
+   RR-logo zelf is knop op startscherm. */
+var RR_PULL_DOWN_DREMPEL_PX = 64;
+function rrPullDown(dy) { return dy >= RR_PULL_DOWN_DREMPEL_PX; }
+function rrKnopPullDownOk() { return rrPullDown(64) && !rrPullDown(63); }
 function praatKnopIsMuisje() { return false; }
 function praatMetMuseKaalZonderAnimatie() { return true; }
 function kruisRechtsbovenSnelChat() { return true; }
@@ -213,6 +219,9 @@ if (typeof module !== 'undefined' && module.exports) {
     gesprekZichtbaar: gesprekZichtbaar,
     praatTekstvakToggle: praatTekstvakToggle,
     praatKnopIsMuisje: praatKnopIsMuisje,
+    rrPullDown: rrPullDown,
+    rrKnopPullDownOk: rrKnopPullDownOk,
+    RR_PULL_DOWN_DREMPEL_PX: RR_PULL_DOWN_DREMPEL_PX,
     praatMetMuseKaalZonderAnimatie: praatMetMuseKaalZonderAnimatie,
     kruisRechtsbovenSnelChat: kruisRechtsbovenSnelChat,
     tekstvakOpenBijOpenen: tekstvakOpenBijOpenen,
@@ -537,6 +546,28 @@ if (typeof document !== 'undefined') {
     tekstvakOpen = false; typVeldOpen = false;
     render();
   };
+  /* v3.9 RR knop + pull-down op band:
+     updates/meldingen direct vers kijken.
+     Oude APK zonder brugmethode: update-check. */
+  function rrVervers() {
+    var b = brug();
+    if (b && typeof b.verversUpdatesMeldingen === 'function') {
+      commando('verversUpdatesMeldingen');
+    } else {
+      commando('updateControleren');
+    }
+  }
+  el('rrKnop').addEventListener('click', rrVervers);
+  var rrStartY = null;
+  el('merkBand').addEventListener('touchstart', function (e) {
+    rrStartY = e.touches[0].clientY;
+  }, {passive: true});
+  el('merkBand').addEventListener('touchend', function (e) {
+    if (rrStartY === null) return;
+    var dy = e.changedTouches[0].clientY - rrStartY;
+    rrStartY = null;
+    if (rrPullDown(dy)) rrVervers();
+  }, {passive: true});
   el('liveKnop').addEventListener('click', function () {
     commando('openLive');
   });
