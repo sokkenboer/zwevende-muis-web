@@ -72,8 +72,6 @@ h2{font-size:clamp(22px,6vw,30px);margin:6px 0 12px;text-align:center}
 .pic:active{background:var(--panel2)}
 .pic .e{font-size:56px;line-height:1.15;display:block}
 .pic .w{font-size:19px;font-weight:700;display:block;margin-top:4px}
-#picBig{font-size:clamp(90px,30vw,170px);line-height:1.1}
-#picWord{font-size:clamp(34px,10vw,52px);font-weight:800;letter-spacing:.02em}
 .puppet{width:min(44vw,190px);height:auto}
 .puppet.celebrate{animation:bounce .7s ease}
 @keyframes bounce{0%{transform:translateY(0)}35%{transform:translateY(-16px)}70%{transform:translateY(4px)}100%{transform:translateY(0)}}
@@ -99,6 +97,22 @@ table.counts td:last-child{text-align:right;font-weight:700}
 #sparkCanvas{position:fixed;inset:0;pointer-events:none;z-index:50}
 .hidden{display:none!important}
 .micLive{background:#c62f3b!important}
+/* gebaarder-video: bijna beeldvullend, gezicht en handen vrij, knoppen eronder */
+.signWrap{position:relative;width:100%;max-width:560px;margin:0 auto;background:#2b6cb0;
+  border-radius:22px;overflow:hidden;min-height:300px;display:flex;align-items:center;justify-content:center}
+.signWrap video{width:100%;height:auto;max-height:62dvh;display:block;object-fit:contain;background:#2b6cb0}
+.signWord{position:absolute;left:10px;bottom:10px;background:rgba(11,18,32,.82);color:#fff;
+  font-size:17px;font-weight:800;border-radius:999px;padding:6px 14px;pointer-events:none}
+.signCorner{position:absolute;right:10px;bottom:10px;width:52px;height:52px;border-radius:50%;
+  background:rgba(255,217,77,.92);display:flex;align-items:center;justify-content:center;
+  font-size:24px;pointer-events:none}
+.signCorner .puppet{width:44px}
+.signState{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;
+  justify-content:center;background:rgba(11,18,32,.55);color:#fff;font-size:19px;font-weight:700;
+  text-align:center;padding:18px}
+.signState .bigEmoji{font-size:72px;line-height:1}
+.videoBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px;width:100%}
+.wishList{font-size:16px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -141,14 +155,15 @@ table.counts td:last-child{text-align:right;font-weight:700}
 
   <section class="screen" id="screen-picture">
     <div class="topbar"><button class="pill grey" id="picBack">← Plaatjes</button><div class="spacer"></div></div>
-    <div class="stage">
-      <div id="picBig">🥛</div>
-      <div id="picWord">melk</div>
-      <div id="picPuppet"></div>
-      <div class="row">
-        <button class="pill" id="picAgain" style="font-size:20px">Nog een keer</button>
-        <button class="pill grey" id="picHome">Klaar</button>
-      </div>
+    <div class="signWrap" id="picSignWrap">
+      <video id="picVideo" playsinline muted preload="auto" aria-label="Gebaarvideo"></video>
+      <div class="signState hidden" id="picSignState"></div>
+      <div class="signWord" id="picWord">melk</div>
+      <div class="signCorner" id="picPuppet" aria-hidden="true"></div>
+    </div>
+    <div class="videoBtns">
+      <button class="pill" id="picAgain" style="font-size:20px">Nog een keer</button>
+      <button class="pill grey" id="picHome">Klaar</button>
     </div>
   </section>
 
@@ -156,10 +171,6 @@ table.counts td:last-child{text-align:right;font-weight:700}
   <section class="screen" id="screen-together">
     <div class="topbar"><button class="pill grey backBtn">← Terug</button><div class="spacer"></div></div>
     <h2>Samen</h2>
-    <div class="seg" style="justify-content:center" role="group" aria-label="NGT of NmG">
-      <button class="pill small modeBtn" data-mode="NmG" aria-pressed="true">NmG</button>
-      <button class="pill small modeBtn" data-mode="NGT" aria-pressed="false">NGT</button>
-    </div>
     <p class="note" id="modeNote" style="text-align:center"></p>
     <textarea id="sentence" rows="2" placeholder="Typ een zin, bijvoorbeeld: Lucas wil melk drinken"></textarea>
     <div class="row">
@@ -169,11 +180,19 @@ table.counts td:last-child{text-align:right;font-weight:700}
     </div>
     <p class="note" id="micNote" style="text-align:center"></p>
     <div class="balloons" id="balloons"></div>
-    <div class="stage" style="flex:0;padding:12px">
-      <div id="togetherPuppet"></div>
-      <div id="togetherWord" style="font-size:30px;font-weight:800"></div>
-      <p class="note" id="signNote" style="text-align:center;margin:0"></p>
+    <div class="signWrap" id="togetherSignWrap">
+      <video id="togetherVideo" playsinline muted preload="auto" aria-label="Gebaarvideo"></video>
+      <div class="signState" id="togetherSignState">
+        <span style="font-size:44px">🤲</span>
+        <span>Tik op een woordballon</span>
+      </div>
+      <div class="signWord hidden" id="togetherWord"></div>
+      <div class="signCorner" id="togetherPuppet" aria-hidden="true"></div>
     </div>
+    <div class="videoBtns">
+      <button class="pill" id="togetherAgain" style="font-size:19px">Nog een keer</button>
+    </div>
+    <p class="note" id="signNote" style="text-align:center"></p>
   </section>
 
 
@@ -250,19 +269,48 @@ table.counts td:last-child{text-align:right;font-weight:700}
       <button class="pill small grey" id="resetCounts">Tellingen wissen</button>
     </div>
 
+    <h3>Gebarenvorm (alleen volwassenen)</h3>
+    <div class="seg" role="group" aria-label="NGT of NmG">
+      <button class="pill small modeBtn" data-mode="NmG" aria-pressed="true">NmG</button>
+      <button class="pill small modeBtn" data-mode="NGT" aria-pressed="false">NGT</button>
+    </div>
+    <p class="note">NmG staat standaard aan. In NmG spreekt de app het aangetikte woord uit bij het gebaar;
+      in NGT zijn de ballonnen alleen Nederlandse ondertitel en spreekt de app niet woord-voor-woord.
+      Welke vorm voor Lucas wordt geadviseerd is nog open — zie de vraag hieronder.</p>
+
     <h3>Gebaren: stand van zaken</h3>
     <div class="notebox"><p class="note">
-      In deze versie zijn nog <strong>geen echte gebaren ingebouwd</strong>. Het poppetje zwaait, viert en wijst alleen;
-      het doet niet alsof het gebaren correct maakt. Echte gebaren komen er pas in als er een gecontroleerde,
-      gelicentieerde gebarenbron is én duidelijk is welke vorm voor Lucas geldt: NGT, NmG of allebei.
-      Daarom zit er een NGT/NmG-schakelaar in het Samen-scherm. In NmG spreekt de app het aangetikte woord uit;
-      in NGT zijn de ballonnen alleen Nederlandse ondertitel en spreekt de app niet woord-voor-woord.
+      <strong>Testversie met 10 echte gebaren:</strong> melk, auto, bal, boek, ballon, kat, eten, drinken,
+      slapen en spelen. De gebaren komen van echte dove gebaarders op video; het poppetje viert alleen mee
+      in het hoekje en maakt zelf geen gebaren. Een woord dat er nog niet in zit zegt de app eerlijk
+      (“hebben we nog niet”) en zet het op de wensenlijst hieronder — er wordt nooit een gebaar verzonnen.
+    </p></div>
+    <div class="notebox"><p class="note">
+      ⚠️ <strong>Varianten nog bevestigen:</strong> van meerdere woorden bestaan varianten. Vooral bij
+      <strong>drinken</strong> (varianten kunnen ook zuipen/borrel/bier drinken betekenen) en verder bij eten,
+      slapen, spelen, bal, ballon, kat en de auto-gloss moeten De Cirkelboog en/of de ouders nog bevestigen
+      welke variant voor Lucas geldt. Ook het NmG/NGT-advies is nog open. Tot die bevestiging is dit een
+      testversie om samen te spelen en te kijken, geen lesmateriaal.
     </p></div>
     <div class="notebox"><p class="note">
       <strong>Open vraag voor Kentalis De Cirkelboog:</strong> welke vorm gebruiken of adviseren jullie voor Lucas —
-      NGT, NmG of allebei — en welke eerste plaatjes en woorden gebruiken jullie met hem?
-      Dan sluiten we de app daarop aan.
+      NGT, NmG of allebei — welke eerste plaatjes en woorden gebruiken jullie met hem, en klopt de variant
+      van de 10 gebaren in deze app? Dan sluiten we de app daarop aan.
     </p></div>
+    <div class="notebox"><p class="note">
+      Gebarenvideo's: NGT-LEX-SignBeach (SignLab Amsterdam, Universiteit van Amsterdam), CC BY-NC 4.0,
+      <a href="https://doi.org/10.21942/uva.c.8233876" style="color:#9dbfff">https://doi.org/10.21942/uva.c.8233876</a>.
+      Bewerkt: video's zijn gecomprimeerd naar 720px breed zodat ze snel laden op telefoon en tablet;
+      inhoud en gebaar zijn ongewijzigd. Alleen niet-commercieel familiegebruik, geen verkoop of reclame met deze video's.
+    </p></div>
+
+    <h3>Wensenlijst (woorden die nog ontbreken)</h3>
+    <div class="notebox"><p class="note wishList" id="wishList">Nog leeg.</p></div>
+    <div class="row" style="justify-content:flex-start">
+      <button class="pill small grey" id="clearWish">Wensenlijst wissen</button>
+    </div>
+    <p class="note">Woorden die bij Samen worden aangetikt maar nog geen gebaar hebben, komen hier te staan.
+      Alleen op dit toestel.</p>
 
     <h3>Pincode</h3>
     <div class="row" style="justify-content:flex-start">
@@ -272,7 +320,7 @@ table.counts td:last-child{text-align:right;font-weight:700}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.1<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.2 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -280,7 +328,7 @@ table.counts td:last-child{text-align:right;font-weight:700}
 
 <script>
 "use strict";
-const VERSION = "0.1";
+const VERSION = "0.2";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -310,6 +358,81 @@ const PICTURES = [
   ["melk","🥛"],["auto","🚗"],["bal","⚽"],["boek","📖"],["ballon","🎈"],
   ["kat","🐱"],["eten","🍎"],["drinken","🧃"],["slapen","😴"],["spelen","🧸"]
 ];
+const SIGN_WORDS = new Set(PICTURES.map(([w])=>w));
+const EMOJI = Object.fromEntries(PICTURES);
+
+/* ---------- echte gebarenvideo's (SignBeach, zie bronvermelding bij volwassenen) ----------
+   Per woord één bestand videos/<woord>.js met de gecomprimeerde mp4 als tekst,
+   omdat de publicatiekoppeling geen binaire bestanden accepteert. */
+const videoUrlCache = {};
+function loadSignVideo(word){
+  if (videoUrlCache[word]) return Promise.resolve(videoUrlCache[word]);
+  return new Promise((resolve, reject)=>{
+    const done = ()=>{
+      const b64 = window.GML_VIDEO && window.GML_VIDEO[word];
+      if (!b64) return reject(new Error("video ontbreekt"));
+      try{
+        const bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+        videoUrlCache[word] = URL.createObjectURL(new Blob([bytes], {type:"video/mp4"}));
+        resolve(videoUrlCache[word]);
+      }catch(e){ reject(e); }
+    };
+    if (window.GML_VIDEO && window.GML_VIDEO[word]) return done();
+    const s = document.createElement("script");
+    s.src = "videos/" + word + ".js";
+    s.onload = done;
+    s.onerror = ()=>reject(new Error("video laden mislukt"));
+    document.head.appendChild(s);
+  });
+}
+let signToken = 0;
+async function playSign(videoEl, stateEl, word){
+  const token = ++signToken;
+  stateEl.innerHTML = `<span class="bigEmoji">${EMOJI[word] || "🤲"}</span><span>Even laden…</span>`;
+  stateEl.classList.remove("hidden");
+  try{
+    const url = await loadSignVideo(word);
+    if (token !== signToken) return false;
+    if (videoEl.dataset.word !== word){
+      videoEl.dataset.word = word;
+      videoEl.src = url;
+    }
+    videoEl.currentTime = 0;
+    await videoEl.play();
+    if (token !== signToken) return false;
+    stateEl.classList.add("hidden");
+    return true;
+  }catch(e){
+    if (token !== signToken) return false;
+    stateEl.innerHTML = `<span class="bigEmoji">${EMOJI[word] || "🤲"}</span>
+      <span>De video laadt even niet.<br>Tik op Nog een keer.</span>`;
+    stateEl.classList.remove("hidden");
+    return false;
+  }
+}
+function stopSigns(){
+  signToken++;
+  for (const id of ["picVideo","togetherVideo"]){
+    const v = $(id); if (v && !v.paused) v.pause();
+  }
+}
+
+/* wensenlijst: onbekende woorden, alleen op dit toestel */
+const WISH_KEY = "gml-wishes-v1";
+let wishes = [];
+try { wishes = JSON.parse(localStorage.getItem(WISH_KEY)) || []; } catch(e){}
+function addWish(word){
+  if (!wishes.includes(word)){
+    wishes.push(word);
+    try { localStorage.setItem(WISH_KEY, JSON.stringify(wishes)); } catch(e){}
+  }
+  renderWishes();
+}
+function renderWishes(){
+  const el = $("wishList"); if (!el) return;
+  el.textContent = wishes.length ? wishes.join(", ") : "Nog leeg.";
+}
 
 /* ---------- tekeningen: generieke kat + poppetje (zwaait/viert, geen gebaren) ---------- */
 const CAT_SVG = `<svg viewBox="0 0 240 220" role="img" aria-label="Oranje kat">
@@ -344,6 +467,7 @@ function celebrate(el){
 /* ---------- navigatie ---------- */
 let current = "home";
 function show(name, push=true){
+  if (name !== "picture" && name !== "together") stopSigns();
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   $("screen-"+name).classList.add("active");
   current = name;
@@ -362,6 +486,7 @@ document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=
 document.querySelectorAll(".backBtn").forEach(b=>b.addEventListener("click",()=>show("home")));
 window.addEventListener("popstate", e=>{
   const name = (e.state && e.state.screen) || "home";
+  if (name !== "picture" && name !== "together") stopSigns();
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   $("screen-"+name).classList.add("active"); current = name; applyLock();
 });
@@ -457,16 +582,18 @@ let curPic = null;
 function openPicture(word, emoji, e){
   curPic = {word, emoji};
   counts.pictures[word] = (counts.pictures[word]||0)+1; saveCounts();
-  $("picBig").textContent = emoji;
   $("picWord").textContent = word;
   show("picture");
   sparkles(e?.clientX, e?.clientY);
   celebrate($("picPuppet"));
+  playSign($("picVideo"), $("picSignState"), word);
   speak(word);
 }
 $("picAgain").addEventListener("click", e=>{
   if (!curPic) return;
-  sparkles(e.clientX, e.clientY); celebrate($("picPuppet")); speak(curPic.word);
+  sparkles(e.clientX, e.clientY); celebrate($("picPuppet"));
+  playSign($("picVideo"), $("picSignState"), curPic.word);
+  speak(curPic.word);
 });
 $("picBack").addEventListener("click", ()=>show("pictures"));
 $("picHome").addEventListener("click", ()=>show(settings.lock && settings.defaultVariant!=="home" ? settings.defaultVariant : "home"));
@@ -476,41 +603,102 @@ function modeUI(){
   document.querySelectorAll(".modeBtn").forEach(b=>
     b.setAttribute("aria-pressed", String(b.dataset.mode === settings.mode)));
   $("modeNote").textContent = settings.mode === "NmG"
-    ? "NmG: Nederlands praten, tik een ballon en het woord wordt uitgesproken."
-    : "NGT: ballonnen zijn Nederlandse ondertitel; de app spreekt niet woord-voor-woord uit.";
-  $("signNote").textContent = "Gebaar nog niet ingebouwd — eerst een gecontroleerde gebarenbron en advies over NGT/NmG nodig.";
+    ? "NmG: tik een ballon, dan zie je het gebaar en hoor je het woord."
+    : "NGT: tik een ballon, dan zie je het gebaar; de ballonnen zijn Nederlandse ondertitel.";
+  $("signNote").textContent = "10 echte gebaren in deze testversie: melk, auto, bal, boek, ballon, kat, eten, drinken, slapen, spelen.";
 }
 document.querySelectorAll(".modeBtn").forEach(b=>b.addEventListener("click", ()=>{
   settings.mode = b.dataset.mode; saveSettings("Stand: " + settings.mode + " ✓"); modeUI();
 }));
+function normalizeWord(w){
+  return w.toLowerCase().replace(/[.!?,;:"'()]+/g,"").trim();
+}
+let curTogether = null;
+function tapBalloon(w, btn, e){
+  document.querySelectorAll("#balloons .balloon").forEach(x=>x.classList.remove("sel"));
+  if (btn) btn.classList.add("sel");
+  counts.balloons++; saveCounts();
+  const key = normalizeWord(w);
+  curTogether = key;
+  const wordEl = $("togetherWord");
+  wordEl.textContent = w;
+  wordEl.classList.remove("hidden");
+  sparkles(e?.clientX, e?.clientY);
+  celebrate($("togetherPuppet"));
+  if (SIGN_WORDS.has(key)){
+    $("signNote").textContent = "Echt gebaar voor “" + key + "” (testversie, variant nog te bevestigen).";
+    playSign($("togetherVideo"), $("togetherSignState"), key);
+    if (settings.mode === "NmG") speak(w);
+  } else {
+    stopSigns();
+    const v = $("togetherVideo"); v.removeAttribute("src"); v.dataset.word = ""; v.load();
+    const st = $("togetherSignState");
+    st.innerHTML = `<span style="font-size:44px">🤲</span>
+      <span>“${w}” hebben we nog niet.<br>Het staat op de wensenlijst.</span>`;
+    st.classList.remove("hidden");
+    $("signNote").textContent = "Geen verzonnen gebaar — “" + w + "” staat op de wensenlijst bij volwassenen.";
+    addWish(key || w);
+    if (settings.mode === "NmG") speak(w);
+  }
+}
 function makeBalloons(){
   const words = $("sentence").value.trim().split(/\s+/).filter(Boolean)
     .map(w=>w.replace(/[.!?,;:]+$/,"")).filter(Boolean);
   const box = $("balloons"); box.innerHTML = "";
   $("togetherWord").textContent = "";
+  $("togetherWord").classList.add("hidden");
   if (!words.length){ toast("Typ eerst een zin"); return; }
   words.forEach(w=>{
     const b = document.createElement("button");
     b.className = "balloon"; b.textContent = w;
-    b.addEventListener("click", e=>{
-      box.querySelectorAll(".balloon").forEach(x=>x.classList.remove("sel"));
-      b.classList.add("sel");
-      counts.balloons++; saveCounts();
-      $("togetherWord").textContent = w;
-      sparkles(e.clientX, e.clientY);
-      celebrate($("togetherPuppet"));
-      if (settings.mode === "NmG") speak(w);
-    });
+    b.addEventListener("click", e=>tapBalloon(w, b, e));
     box.appendChild(b);
   });
 }
 $("makeBalloons").addEventListener("click", makeBalloons);
-$("playSentence").addEventListener("click", ()=>{
+$("togetherAgain").addEventListener("click", e=>{
+  if (!curTogether){ toast("Tik eerst op een woordballon"); return; }
+  const btn = [...document.querySelectorAll("#balloons .balloon")]
+    .find(b=>normalizeWord(b.textContent) === curTogether);
+  tapBalloon(curTogether, btn, e);
+});
+$("playSentence").addEventListener("click", async ()=>{
   const s = $("sentence").value.trim();
   if (!s){ toast("Typ eerst een zin"); return; }
-  if (settings.mode === "NGT"){ toast("NGT-zin gebaren kan nog niet — gebaren nog niet ingebouwd"); return; }
-  if (!settings.voice){ toast("Stem staat uit (volwassenenscherm)"); return; }
-  speak(s); celebrate($("togetherPuppet"));
+  const words = s.split(/\s+/).map(normalizeWord).filter(Boolean);
+  const known = words.filter(w=>SIGN_WORDS.has(w));
+  const unknown = words.filter(w=>!SIGN_WORDS.has(w));
+  unknown.forEach(addWish);
+  if (settings.mode === "NmG" && settings.voice) speak(s);
+  celebrate($("togetherPuppet"));
+  if (!known.length){
+    $("signNote").textContent = "Nog geen gebaren voor deze zin — de woorden staan op de wensenlijst.";
+    toast("Deze woorden hebben we nog niet");
+    return;
+  }
+  if (unknown.length)
+    $("signNote").textContent = "Gebaren voor: " + known.join(", ") +
+      ". Nog niet: " + unknown.join(", ") + " (wensenlijst).";
+  for (const w of known){
+    const btn = [...document.querySelectorAll("#balloons .balloon")]
+      .find(b=>normalizeWord(b.textContent) === w);
+    document.querySelectorAll("#balloons .balloon").forEach(x=>x.classList.remove("sel"));
+    if (btn) btn.classList.add("sel");
+    $("togetherWord").textContent = w;
+    $("togetherWord").classList.remove("hidden");
+    curTogether = w;
+    const playing = playSign($("togetherVideo"), $("togetherSignState"), w);
+    const myToken = signToken;
+    const ok = await playing;
+    if (!ok || myToken !== signToken) return;
+    await new Promise(res=>{
+      const v = $("togetherVideo");
+      const done = ()=>{ v.removeEventListener("ended", done); res(); };
+      v.addEventListener("ended", done);
+      setTimeout(done, 6000);
+    });
+    if (myToken !== signToken) return;
+  }
 });
 
 /* microfoon alleen na tik */
@@ -761,8 +949,23 @@ $("resetCounts").addEventListener("click", ()=>{
   toast("Tellingen gewist ✓");
 });
 
+let wishArm = false;
+$("clearWish").addEventListener("click", ()=>{
+  if (!wishArm){
+    wishArm = true;
+    $("clearWish").textContent = "Zeker weten? Tik nog een keer";
+    setTimeout(()=>{ wishArm=false; $("clearWish").textContent="Wensenlijst wissen"; }, 4000);
+    return;
+  }
+  wishes = [];
+  try { localStorage.removeItem(WISH_KEY); } catch(e){}
+  renderWishes(); wishArm = false;
+  $("clearWish").textContent = "Wensenlijst wissen";
+  toast("Wensenlijst gewist ✓");
+});
+
 /* ---------- start ---------- */
-modeUI(); adultUI(); renderCounts();
+modeUI(); adultUI(); renderCounts(); renderWishes();
 const param = new URLSearchParams(location.search).get("screen");
 const startScreen = ["home","cat","pictures","together"].includes(param) ? param
   : (settings.defaultVariant || "home");

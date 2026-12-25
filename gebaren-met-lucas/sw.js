@@ -1,6 +1,8 @@
 "use strict";
-const CACHE = "gebaren-met-lucas-v0.1-2";
+const CACHE = "gebaren-met-lucas-v0.2-1";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
+const VIDEO_ASSETS = ["melk","auto","bal","boek","ballon","kat","eten","drinken","slapen","spelen"]
+  .map(w => "videos/" + w + ".js");
 
 
 // Echte PNG-iconen op het toestel genereren (GitHub-koppeling kan geen binaire bestanden plaatsen).
@@ -52,7 +54,10 @@ async function makeIconPng(size) {
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then(cache =>
+      cache.addAll(ASSETS)
+        .then(() => Promise.all(VIDEO_ASSETS.map(u => cache.add(u).catch(() => {}))))
+    ).then(() => self.skipWaiting())
   );
 });
 
