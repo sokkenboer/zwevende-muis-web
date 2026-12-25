@@ -11,6 +11,7 @@
 <title>Gebaren met Lucas</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <style>
 :root{
@@ -190,6 +191,13 @@ table.counts td:last-child{text-align:right;font-weight:700}
   <section class="screen adult" id="screen-adult">
     <div class="topbar"><button class="pill grey backBtn">← Terug</button><div class="spacer"></div></div>
     <h2>Voor volwassenen</h2>
+
+    <button class="pill" id="allesOk" style="font-size:22px;padding:18px 24px;width:100%">✓ Alles oké — toestemmingen regelen</button>
+    <div id="permStatus" style="margin-top:12px"></div>
+    <p class="note">Eén tik regelt achter elkaar alleen wat deze app nodig heeft: geluid, stem,
+      microfoon voor Samen-inspreken en scherm-aan als dat aanstaat. Geen meldingen, locatie of camera.
+      De browser kan per toestemming nog een eigen systeemvenster tonen; dat kan de app niet wegtoveren.
+      Installeren op het beginscherm blijft een aparte stap in de browser.</p>
 
     <h3>Startvariant</h3>
     <div class="seg" id="defaultSeg">
@@ -603,6 +611,66 @@ async function pinKey(k){
 }
 let pinFlowFirst = "";
 function waitPin(){ return new Promise(r=>setTimeout(r,180)); }
+
+
+/* ---------- Alles oké: toestemmingen in één tik ---------- */
+function permRow(label, state, extra=""){
+  const icon = state === "ok" ? "✅" : state === "off" ? "➖" : "⚠️";
+  return `<div style="display:flex;gap:10px;align-items:center;padding:8px 2px;font-size:17px">
+    <span>${icon}</span><span><strong>${label}</strong>${extra ? " — " + extra : ""}</span></div>`;
+}
+$("allesOk").addEventListener("click", async ()=>{
+  const btn = $("allesOk"), box = $("permStatus");
+  btn.disabled = true; btn.textContent = "Bezig met regelen…";
+  const rows = []; let missing = 0;
+  // 1. Geluid ontgrendelen + testen
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    await audioCtx.resume();
+    if (settings.catSound !== "uit") meow();
+    rows.push(permRow("Geluid", "ok", settings.catSound === "uit" ? "katgeluid staat uit" : "katgeluid getest"));
+  }catch(e){ missing++; rows.push(permRow("Geluid", "warn", "browser blokkeert geluid nog")); }
+  // 2. Stem
+  if (!settings.voice) rows.push(permRow("Stem", "off", "staat uit in instellingen"));
+  else if ("speechSynthesis" in window){
+    const nl = speechSynthesis.getVoices().some(v=>v.lang && v.lang.toLowerCase().startsWith("nl"));
+    rows.push(permRow("Stem", "ok", nl ? "Nederlandse stem gevonden" : "stem van dit toestel"));
+    speak("Alles oké");
+  } else { missing++; rows.push(permRow("Stem", "warn", "niet in deze browser")); }
+  // 3. Microfoon alleen voor Samen-inspreken
+  if (!SR) rows.push(permRow("Microfoon", "off", "inspreken kan niet in deze browser, typen kan altijd"));
+  else if (navigator.mediaDevices?.getUserMedia){
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      stream.getTracks().forEach(t=>t.stop());
+      rows.push(permRow("Microfoon", "ok", "toegestaan voor Samen-inspreken"));
+    }catch(e){
+      missing++;
+      rows.push(permRow("Microfoon", "warn", "niet toegestaan — typen blijft werken, we vragen niet opnieuw bij openen"));
+    }
+  } else rows.push(permRow("Microfoon", "off", "niet beschikbaar, typen kan altijd"));
+  // 4. Scherm aan, alleen als volwassene het aanzette
+  if (!settings.wake) rows.push(permRow("Scherm aan", "off", "staat uit in instellingen"));
+  else if ("wakeLock" in navigator){
+    await applyWake();
+    rows.push(permRow("Scherm aan", wakeLock ? "ok" : "warn",
+      wakeLock ? "actief zolang de app open is" : "browser staat het nu niet toe"));
+    if (!wakeLock) missing++;
+  } else { missing++; rows.push(permRow("Scherm aan", "warn", "niet in deze browser")); }
+  // 5. Opslag op toestel
+  try{
+    localStorage.setItem("gml-test", "1"); localStorage.removeItem("gml-test");
+    rows.push(permRow("Opslag op toestel", "ok", "instellingen en tellingen blijven bewaard"));
+  }catch(e){ missing++; rows.push(permRow("Opslag op toestel", "warn", "browser bewaart niets")); }
+  rows.push(permRow("Installeren op beginscherm", "off", "aparte stap in het browsermenu"));
+  box.innerHTML = rows.join("") +
+    (missing === 0
+      ? `<div style="font-size:30px;font-weight:800;text-align:center;margin:14px 0">✅ Alles oké</div>`
+      : `<div style="font-size:20px;font-weight:800;text-align:center;margin:14px 0">Nog ${missing} punt${missing>1?"en":""} hierboven — de app werkt ook zonder</div>`);
+  btn.disabled = false;
+  btn.textContent = missing === 0 ? "✓ Alles oké — opnieuw controleren" : "✓ Alles oké — opnieuw proberen";
+  toast(missing === 0 ? "Alles oké ✓" : "Zie de lijst hierboven");
+});
 
 /* ---------- volwassenen-instellingen ---------- */
 function segUI(id, attr, value){
