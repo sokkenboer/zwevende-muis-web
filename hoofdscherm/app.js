@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.9 (v10.2 potlood/microfoon vaste plaats per scherm, potlood zichtbaar terug na X; v10.1 tekstbalk vrij boven toetsenbord, X telefoon/tablet; v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
+/* Action Center hoofdscherm web v5.0 (v10.3 typstand stil microfoon uit geen hallo emoji gemist lava Fleur-stand; v10.2 potlood/microfoon vaste plaats per scherm, potlood zichtbaar terug na X; v10.1 tekstbalk vrij boven toetsenbord, X telefoon/tablet; v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.9';
+var WEB_VERSIE = '5.0';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -294,6 +294,27 @@ function gesprekStatusTekst(gesprek) {
   }
   return gesprek.bezig ? 'Bezig\u2026' : '';
 }
+/* v10.3 typstand stil (log 21:55): typen = mic uit,
+   geen hallo/luisterend, alleen tekst. Fleur-stand
+   (roze) warm/heet plagen mag als Robert vraagt,
+   standaard beschaafd, naam nooit in beeld. */
+function typstandStil(typOpen) { return !!typOpen; }
+function begroetingMagWeb(typOpen) { return !typOpen; }
+function isLavaStandWeb(tekst) {
+  var n = String(tekst || '').toLowerCase();
+  return n.indexOf('lava') >= 0
+    && n.indexOf('wat ') !== 0
+    && n.split(/\s+/).length <= 4;
+}
+function fleurStandWeb(stand) { return stand === 'roze'; }
+function typstandStilOkWeb() {
+  return typstandStil(true) && !begroetingMagWeb(true)
+    && begroetingMagWeb(false)
+    && isLavaStandWeb('stand lava')
+    && isLavaStandWeb('stuur lava')
+    && !isLavaStandWeb('wat is lava eigenlijk')
+    && fleurStandWeb('roze') && !fleurStandWeb('blauw');
+}
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {WEB_VERSIE: WEB_VERSIE, SECTIES: SECTIES,
     ANALYSE_NAMEN: ANALYSE_NAMEN,
@@ -362,7 +383,12 @@ if (typeof module !== 'undefined' && module.exports) {
     openenAlleenPotloodMicrofoon: openenAlleenPotloodMicrofoon,
     swipeTerugNaarMuis: swipeTerugNaarMuis,
     bubbelKlasse: bubbelKlasse,
-    gesprekStatusTekst: gesprekStatusTekst};
+    gesprekStatusTekst: gesprekStatusTekst,
+    typstandStil: typstandStil,
+    begroetingMagWeb: begroetingMagWeb,
+    isLavaStandWeb: isLavaStandWeb,
+    fleurStandWeb: fleurStandWeb,
+    typstandStilOkWeb: typstandStilOkWeb};
 }
 if (typeof document !== 'undefined') {
   var staat = {stappen: [], totaal: 0, stapNr: 1,
@@ -711,6 +737,7 @@ if (typeof document !== 'undefined') {
   el('gesprekPotlood').addEventListener('click',
     function () {
       typVeldOpen = !typVeldOpen; render();
+      commando('typModus', typVeldOpen);
       if (typVeldOpen) el('gesprekTypVeld').focus();
     });
   var swipeStartY = null;
