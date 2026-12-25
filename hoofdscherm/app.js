@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.8 (v10.1 tekstbalk vrij boven toetsenbord, X telefoon/tablet; v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
+/* Action Center hoofdscherm web v4.9 (v10.2 potlood/microfoon vaste plaats per scherm, potlood zichtbaar terug na X; v10.1 tekstbalk vrij boven toetsenbord, X telefoon/tablet; v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.8';
+var WEB_VERSIE = '4.9';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -157,6 +157,11 @@ function kruisNooitNiets() { return kruisActie(false)==='rr-chat' && kruisActie(
 function kruisActieNu(rrOpen, vakOpen, typOpen) {
   return (rrOpen || (vakOpen && !typOpen)) ? 'sluiten' : 'rr-chat';
 }
+function swipeOmlaagSluit(dy, dx, inTypVeld, chatScrollbaar, chatAanTop) {
+  return !inTypVeld && !(chatScrollbaar && !chatAanTop)
+    && dy > 36 && Math.abs(dy) > Math.abs(dx || 0);
+}
+function kruisBovenopAlles() { return true; } /* v10.2 X z-index boven gesprek/log/status */
 function kruisWerktTelefoonTablet() {
   return kruisActieNu(false,false,false)==='rr-chat'
     && kruisActieNu(false,true,true)==='rr-chat'
@@ -207,10 +212,41 @@ function tekstvakIconen() {
   return ['potlood','microfoon'];
 }
 function praatKnopBovenZichtbaar() { return true; }
-/* v3.6/v8.9 Robert: potlood uit beeld tijdens
-   typen, microfoon linkerbovenhoek typen. */
-function potloodZichtbaar(typVeldOpen) { return !typVeldOpen; }
+/* v10.2 Robert correctie: vaste plaats per
+   schermsoort, duidelijk, nooit wisselend
+   binnen dat scherm. Web-gesprekvenster:
+   microfoon altijd links in de tekstbalk,
+   potlood altijd rechts in de tekstbalk
+   (ook tijdens typen/dicteren en zichtbaar
+   terug in chat-vak na X). Android-overlay:
+   openen/chat-vak mic linksonder + potlood
+   rechtsonder; typen/dicteren mic linksboven
+   in vak + potlood rechtsboven in vak. */
+function potloodZichtbaar(typVeldOpen) { return true; }
 function microfoonLinkerbovenhoek(typVeldOpen) { return !!typVeldOpen; }
+function schermSoort(typOpen, dicteerOpen, chatVakOpen) {
+  if (dicteerOpen) return 'dicteren';
+  if (typOpen) return 'typen';
+  if (chatVakOpen) return 'chat-vak';
+  return 'openen-animatie';
+}
+function potloodPlaatsPerScherm(typOpen, dicteerOpen, chatVakOpen) {
+  return (typOpen || dicteerOpen) ? 'rechtsboven-in-vak' : 'rechtsonder';
+}
+function microfoonPlaatsPerScherm(typOpen, dicteerOpen, chatVakOpen) {
+  return (typOpen || dicteerOpen) ? 'linksboven-in-vak' : 'linksonder';
+}
+function potloodMicrofoonVastePlaatsWeb() {
+  return potloodZichtbaar(true) && potloodZichtbaar(false)
+    && potloodPlaatsPerScherm(false,false,false)==='rechtsonder'
+    && microfoonPlaatsPerScherm(false,false,false)==='linksonder'
+    && potloodPlaatsPerScherm(false,false,true)==='rechtsonder'
+    && microfoonPlaatsPerScherm(false,false,true)==='linksonder'
+    && potloodPlaatsPerScherm(true,false,true)==='rechtsboven-in-vak'
+    && microfoonPlaatsPerScherm(true,false,true)==='linksboven-in-vak'
+    && potloodPlaatsPerScherm(false,true,true)==='rechtsboven-in-vak'
+    && microfoonPlaatsPerScherm(false,true,true)==='linksboven-in-vak';
+}
 function tekstveldGroterTypen() { return TEKSTVAK_MAX_SCHERM_PROCENT >= 88; }
 function stapDetailZichtbaar() { return false; } /* v8.9 alleen knop */
 /* v9.0 Robert: Action Center, origineel
@@ -290,6 +326,8 @@ if (typeof module !== 'undefined' && module.exports) {
     kruisActie: kruisActie, kruisNooitNiets: kruisNooitNiets,
     kruisActieNu: kruisActieNu,
     kruisWerktTelefoonTablet: kruisWerktTelefoonTablet,
+    swipeOmlaagSluit: swipeOmlaagSluit,
+    kruisBovenopAlles: kruisBovenopAlles,
     toetsenbordHoogtePx: toetsenbordHoogtePx,
     tekstbalkVrijBovenToetsenbord: tekstbalkVrijBovenToetsenbord,
     tekstvakOpenBijOpenen: tekstvakOpenBijOpenen,
@@ -307,6 +345,10 @@ if (typeof module !== 'undefined' && module.exports) {
       praatKnopBovenZichtbaar,
     potloodZichtbaar: potloodZichtbaar,
     microfoonLinkerbovenhoek: microfoonLinkerbovenhoek,
+    schermSoort: schermSoort,
+    potloodPlaatsPerScherm: potloodPlaatsPerScherm,
+    microfoonPlaatsPerScherm: microfoonPlaatsPerScherm,
+    potloodMicrofoonVastePlaatsWeb: potloodMicrofoonVastePlaatsWeb,
     tekstveldGroterTypen: tekstveldGroterTypen,
     stapDetailZichtbaar: stapDetailZichtbaar,
     APP_NAAM: APP_NAAM,
@@ -454,6 +496,9 @@ if (typeof document !== 'undefined') {
     el('gesprekTypRij').style.display = tekstvakZichtbaar(tekstvakOpen)
       ? 'flex' : 'none';
     el('gesprekTypVeld').style.display = typVeldOpen ? '' : 'none';
+    /* v10.2 mic links/potlood rechts altijd zichtbaar in tekstbalk, ook typen/chat-vak na X */
+    el('gesprekMic').style.display = tekstvakOpen ? '' : 'none';
+    el('gesprekPotlood').style.display = tekstvakOpen ? '' : 'none';
     el('gesprekSluit').style.display = tekstvakOpen ? '' : 'none';
     el('gesprekLog').style.display = tekstvakOpen ? '' : 'none'; /* v9.8 log-icoon naast X */
     el('praatKnop').setAttribute('aria-expanded',

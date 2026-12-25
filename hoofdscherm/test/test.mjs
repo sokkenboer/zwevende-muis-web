@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='4.8','versie');
+ok(app.WEB_VERSIE==='4.9','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -174,13 +174,13 @@ ok(app.openenAlleenPotloodMicrofoon(true,false)===true,'openen alleen potlood+mi
 ok(app.swipeTerugNaarMuis(100,false)===true,'swipe terug Muis');
 ok(js.includes('typVeldOpen'),'potlood opent veld');
 ok(html.includes('justify-content:flex-end'),'v3.4 X rechts in kop');
-ok(html.includes('#gesprekLog{margin-left:auto') && html.indexOf('id="gesprekLog"') < html.indexOf('id="gesprekSluit"'),'v4.5 log-icoon naast X helemaal rechts');
+ok(html.includes('#gesprekLog{z-index:35;margin-left:auto') && html.indexOf('id="gesprekLog"') < html.indexOf('id="gesprekSluit"'),'v4.5 log-icoon naast X helemaal rechts');
 ok(html.indexOf('id="gesprekBak"') < html.indexOf('id="gesprekSluit"') && html.indexOf('id="gesprekSluit"') < html.indexOf('id="gesprekBubbels"'),'v3.4 X in tekstvak boven bubbels');
 ok(app.zonderNaam('Muse: Hallo Robbie')==='Hallo Robbie','v3.4 geen Muse: ervoor alleen antwoord');
 ok(app.praatKnopIsMuisje()===true && app.praatMetMuseKaalZonderAnimatie()===false && app.kruisRechtsbovenSnelChat()===true,'v4.5 Praat met Muse muisje kopie Live direct animatie blijft');
 ok(js.includes("commando('openPraatMetMuse')"),'v3.8 knop opent kaal vak');
 ok(app.tekstveldGroterTypen()===true,'v3.6 tekstveld groter typen');
-ok(app.potloodZichtbaar(true)===false && app.potloodZichtbaar(false)===true,'v3.6 potlood uit beeld typen');
+ok(app.potloodZichtbaar(true)===true && app.potloodZichtbaar(false)===true,'v4.9 potlood altijd zichtbaar typen chat-vak');
 ok(app.microfoonLinkerbovenhoek(true)===true && app.microfoonLinkerbovenhoek(false)===false,'v3.6 microfoon linkerbovenhoek typen');
 ok(app.stapDetailZichtbaar()===false && !html.includes('stapDetail'),'v3.6 alleen lichtblauwe updateknop geen tekst eronder');
 ok(app.APP_NAAM==='Action Center' && app.actionCenterNaamLogoBand(),'v3.7 Action Center naam logo band');
@@ -200,4 +200,9 @@ ok(app.optieVensterOnderste3()===true && app.OPTIE_VENSTER_KOP.includes('Muse') 
 ok(app.kruisNooitNiets() && app.kruisActie(false)==='rr-chat' && app.kruisActie(true)==='sluiten','v4.7 X eerste chat RR vak tweede sluiten nooit niets');
 ok(app.kruisWerktTelefoonTablet() && app.kruisActieNu(false,true,false)==='sluiten' && app.kruisActieNu(false,true,true)==='rr-chat','v4.8 X telefoon tablet eerste chat RR vak tweede sluiten nooit niets');
 ok(app.toetsenbordHoogtePx(915,455,0)===460 && app.toetsenbordHoogtePx(853,433,0)===420 && app.tekstbalkVrijBovenToetsenbord(460,492) && html.includes('--kb') && js.includes('visualViewport'),'v4.8 tekstbalk vrij boven toetsenbord telefoon tablet visualViewport');
+ok(app.potloodMicrofoonVastePlaatsWeb() && app.schermSoort(false,false,false)==='openen-animatie' && app.schermSoort(false,false,true)==='chat-vak' && app.schermSoort(true,false,true)==='typen' && app.schermSoort(false,true,true)==='dicteren','v4.9 vaste plaats per scherm openen chat-vak typen dicteren');
+ok(html.includes('#gesprekMic{margin-right:auto}') && html.includes('#gesprekPotlood{margin-left:auto}') && js.includes("el('gesprekPotlood').style.display") && js.includes("el('gesprekMic').style.display"),'v4.9 web mic altijd links potlood altijd rechts tekstbalk zichtbaar terug na X');
+ok(app.kruisWerktTelefoonTablet() && app.tekstbalkVrijBovenToetsenbord(460,492) && html.includes('--kb'),'v4.9 behoud X eerste chat RR tweede sluiten balk vrij toetsenbord');
+ok(app.swipeOmlaagSluit(40,10,false,false,true) && app.swipeOmlaagSluit(40,10,false,true,true) && !app.swipeOmlaagSluit(40,10,false,true,false) && !app.swipeOmlaagSluit(40,10,true,false,true) && !app.swipeOmlaagSluit(30,0,false,false,true),'v4.9 swipe omlaag 36dp sluiten scrollen sluit niet typveld niet');
+ok(app.kruisBovenopAlles() && html.includes('#gesprekSluit{z-index:40') && app.kruisWerktTelefoonTablet(),'v4.9 X bovenop alles eerste chat RR tweede sluiten');
 console.log('hoofdscherm web tests OK:',n);
