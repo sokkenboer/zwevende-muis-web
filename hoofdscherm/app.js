@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v2.4 (fase 3 + stap-klik fix).
+/* Zwevende Muis hoofdscherm web v2.5 (fase 3 + kleur blauw/roze/paars).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '2.4';
+var WEB_VERSIE = '2.5';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -92,7 +92,8 @@ function zonderNaam(tekst) {
     /\bFleur\b/gi, '\uD83C\uDF38');
 }
 function standKleur(stand) {
-  return stand === 'roze' ? 'roze' : 'paars';
+  return (stand === 'roze' || stand === 'paars')
+    ? stand : 'blauw';
 }
 function standBadge(stand) {
   return standKleur(stand) === 'roze'
@@ -150,7 +151,7 @@ if (typeof document !== 'undefined') {
     updateBeschikbaar: false, updateTekst: '',
     melding: '', meldingFout: false,
     gesprek: {bubbels: [], status: '',
-      stand: 'paars', bezig: false, modus: ''}};
+      stand: 'blauw', bezig: false, modus: ''}};
   var detailOpen = false, statusTimer = null;
   var openSectieNaam = '';
   var sleutelWijzigen = false, deelcodeWijzigen = false;
@@ -434,7 +435,7 @@ if (typeof document !== 'undefined') {
   el('zweefKnop').addEventListener('click', function () {
     commando(staat.zweeft ? 'stopZweven' : 'startZweven');
   });
-  /* v2.4 Robert 14:11: stap met url opent extern
+  /* v2.5 Robert 14:11: stap met url opent extern
      (Drive) met zichtbare status; detail eronder
      is ook aanklikbaar. Zonder url: detail klappen. */
   function stapTik() {
@@ -575,7 +576,7 @@ if (typeof document !== 'undefined') {
     apparaatTik('tablet');
   });
   /* Rood kruis/stop: Android stopt het gesprek,
-     bubbels weg, stand terug paars standaard.
+     bubbels weg, stand terug blauw standaard.
      Oudere APK zonder sluitGesprek: eerlijke
      melding, niets stiekem stoppen. */
   function sluitGesprek() {
@@ -587,7 +588,7 @@ if (typeof document !== 'undefined') {
     }
     commando('sluitGesprek');
     staat.gesprek = {bubbels: [], status: '',
-      stand: 'paars', bezig: false, modus: ''};
+      stand: 'blauw', bezig: false, modus: ''};
     render();
   }
   el('gesprekSluit').addEventListener('click',

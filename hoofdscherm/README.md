@@ -1,4 +1,4 @@
-# Zwevende Muis hoofdscherm web v2.4 (fase 3 + stap-klik fix)
+# Zwevende Muis hoofdscherm web v2.5 (fase 3 + kleur blauw/roze/paars)
 Alleen voor Robert Reestman, niet publiceren/promoten.
 Webscherm in de APK (v7.4): secties Ochtend/Toestemmingen/
 Analyse/Sleutel/Update/Microfoon openen en sluiten IN web,
