@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.4 (v9.7 automatisch per toestel).
+/* Action Center hoofdscherm web v4.5 (v9.8 logknop naast X, X chat in RR vak, weer direct).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.4';
+var WEB_VERSIE = '4.5';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -128,8 +128,9 @@ function rrKnopPullDownOk() { return rrPullDown(64) && !rrPullDown(63); }
 function groeneBalkZichtbaar() { return false; }
 function kaderRandOnderkantHeel() { return true; }
 function tekstbalkTegenOnderkant() { return true; }
-function praatKnopIsMuisje() { return false; }
-function praatMetMuseKaalZonderAnimatie() { return true; }
+function praatKnopIsMuisje() { return true; } /* v9.8 muisje kopie Live direct, animatie blijft */
+function praatMetMuseKaalZonderAnimatie() { return false; }
+function praatMetMuseAnimatie() { return true; }
 function kruisRechtsbovenSnelChat() { return true; }
 /* v3.0 Robert foto1: bij openen Zwevende
    tekstvak dicht, pas openen als knop Praat
@@ -403,7 +404,8 @@ if (typeof document !== 'undefined') {
     el('gesprekTypRij').style.display = tekstvakZichtbaar(tekstvakOpen)
       ? 'flex' : 'none';
     el('gesprekTypVeld').style.display = typVeldOpen ? '' : 'none';
-    el('gesprekSluit').style.display = typVeldOpen ? '' : 'none';
+    el('gesprekSluit').style.display = tekstvakOpen ? '' : 'none';
+    el('gesprekLog').style.display = tekstvakOpen ? '' : 'none'; /* v9.8 log-icoon naast X */
     el('praatKnop').setAttribute('aria-expanded',
       tekstvakOpen ? 'true' : 'false');
     /* v3.4 kaal: geen badge/status/tekst. */
@@ -593,11 +595,9 @@ if (typeof document !== 'undefined') {
     commando('openClaude');
   });
   el('praatKnop').addEventListener('click', function () {
-    /* v3.8 knop = kaal vak zonder animatie:
-       Android opent kale Praat-modus
-       (potlood/microfoon/X rechtsboven/
-       Hallo direct), klik opnieuw dicht
-       via Android-toggle. */
+    /* v9.8 knop = muisje kopie Live direct,
+       animatie blijft staan; Android opent
+       Live, klik opnieuw dicht via toggle. */
     tekstvakOpen = false; typVeldOpen = false;
     commando('openPraatMetMuse');
     render();
@@ -786,15 +786,25 @@ if (typeof document !== 'undefined') {
       stand: 'blauw', bezig: false, modus: ''};
     render();
   }
+  el('gesprekLog').addEventListener('click',
+    function () {
+      /* v9.8 logknop naast X: complete log
+         sturen, gelijk Muse vol scherm. */
+      commando('logNaarMuse');
+    });
   el('gesprekSluit').addEventListener('click',
     function () {
-      if (tekstvakOpen) {
-        /* v4.4 Robert correctie: alleen X
-           snel naar deze chat, verder chat
-           in RR vak. */
-        tekstvakOpen = false; typVeldOpen = false;
-        commando('openClaude');
+      if (tekstvakOpen && typVeldOpen) {
+        /* v9.8 X is deze chat daarin RR vak,
+           niet naar de Muse-app: typveld
+           dicht, chat blijft in het vak. */
+        typVeldOpen = false;
         render();
+        return;
+      }
+      if (tekstvakOpen) {
+        tekstvakOpen = false; typVeldOpen = false;
+        sluitGesprek();
         return;
       }
       sluitGesprek();

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='4.4','versie');
+ok(app.WEB_VERSIE==='4.5','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -141,7 +141,7 @@ for (const c of ['typTekst','verstuurTypTekst','tekstvakOpen',
   ok(js.includes(c),'js tekstvak '+c);
 ok(js.includes("commando('sluitGesprek')"),'tweede klik dicht');
 ok(js.includes("commando('openClaude')"),'Muse-knop naar Muse-app');
-ok(js.includes('verder chat'),'v4.4 alleen X deze chat verder RR vak');
+ok(js.includes('deze chat daarin RR vak'),'v4.5 X deze chat daarin RR vak niet Muse-app');
 /* v3.0 Robert foto1: openen tekstvak dicht */
 ok(app.tekstvakOpenBijOpenen()===false,'openen tekstvak dicht');
 ok(app.tekstvakZichtbaar(false)===false,'standaard geen tekstvak');
@@ -162,7 +162,8 @@ for (const s of ['max-height:62dvh','overflow-y:auto',
   ok(html.includes(s),'html v3.4 '+s);
 ok(js.includes("? 'flex' : 'none'"),'gesprekbak flex scroll');
 const kruisBlok = js.slice(js.lastIndexOf("el('gesprekSluit')"));
-ok(kruisBlok.includes("commando('openClaude')"),'v4.4 alleen X snel deze chat');
+ok(!kruisBlok.includes("commando('openClaude')"),'v4.5 X niet naar Muse-app');
+ok(js.includes("commando('logNaarMuse')") && html.includes('gesprekLog'),'v4.5 logknop naast X complete log Muse vol scherm');
 ok(app.tekstvakKaal()===true,'v3.4 tekstvak kaal');
 ok(JSON.stringify(app.tekstvakIconen())==='["potlood","microfoon"]','v3.4 alleen potlood+microfoon');
 ok(!html.includes('Verzenden') && !html.includes('Typ aan Muse'),'v3.4 geen tekst in tekstvak');
@@ -173,10 +174,10 @@ ok(app.openenAlleenPotloodMicrofoon(true,false)===true,'openen alleen potlood+mi
 ok(app.swipeTerugNaarMuis(100,false)===true,'swipe terug Muis');
 ok(js.includes('typVeldOpen'),'potlood opent veld');
 ok(html.includes('justify-content:flex-end'),'v3.4 X rechts in kop');
-ok(html.includes('#gesprekSluit{margin-left:auto'),'v3.4 X helemaal rechts zichtbaar');
+ok(html.includes('#gesprekLog{margin-left:auto') && html.indexOf('id="gesprekLog"') < html.indexOf('id="gesprekSluit"'),'v4.5 log-icoon naast X helemaal rechts');
 ok(html.indexOf('id="gesprekBak"') < html.indexOf('id="gesprekSluit"') && html.indexOf('id="gesprekSluit"') < html.indexOf('id="gesprekBubbels"'),'v3.4 X in tekstvak boven bubbels');
 ok(app.zonderNaam('Muse: Hallo Robbie')==='Hallo Robbie','v3.4 geen Muse: ervoor alleen antwoord');
-ok(app.praatKnopIsMuisje()===false && app.praatMetMuseKaalZonderAnimatie()===true && app.kruisRechtsbovenSnelChat()===true,'v3.8 Praat met Muse geen animatie kaal vak X rechtsboven snel chat');
+ok(app.praatKnopIsMuisje()===true && app.praatMetMuseKaalZonderAnimatie()===false && app.kruisRechtsbovenSnelChat()===true,'v4.5 Praat met Muse muisje kopie Live direct animatie blijft');
 ok(js.includes("commando('openPraatMetMuse')"),'v3.8 knop opent kaal vak');
 ok(app.tekstveldGroterTypen()===true,'v3.6 tekstveld groter typen');
 ok(app.potloodZichtbaar(true)===false && app.potloodZichtbaar(false)===true,'v3.6 potlood uit beeld typen');
