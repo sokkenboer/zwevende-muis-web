@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v2.1 (fase 2).
+/* Zwevende Muis hoofdscherm web v2.2 (fase 2).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,8 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '2.1';
+var WEB_VERSIE = '2.2';
+var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
 var ANALYSE_NAMEN = ['chat','beeld','audio','foutlog',
@@ -98,14 +99,14 @@ if (typeof document !== 'undefined') {
   var sleutelWijzigen = false, deelcodeWijzigen = false;
   var laatsteMelding = null;
   function el(id) { return document.getElementById(id); }
-  function toonStatus(tekst, blijft, fout) {
+  function toonStatus(tekst, blijft, fout, ms) {
     var s = el('status');
     s.textContent = tekst; s.style.display = 'block';
     s.className = fout ? 'fout' : '';
     if (statusTimer) clearTimeout(statusTimer);
     if (!blijft) statusTimer = setTimeout(function () {
       s.style.display = 'none'; s.textContent = '';
-    }, 2000);
+    }, ms || 2000);
   }
   function brug() {
     return (typeof MuisBrug !== 'undefined') ? MuisBrug : null;
@@ -123,7 +124,9 @@ if (typeof document !== 'undefined') {
       toonStatus('Open dit scherm in de Zwevende Muis app.', true, true);
       return false;
     }
-    toonStatus('Bezig…', true);
+    /* v7.2: Bezig verdwijnt altijd, ook als er
+       geen nieuwe staat terugkomt. */
+    toonStatus('Bezig…', false, false, BEZIG_MS);
     try {
       if (arg2 !== undefined) b[naam](arg, arg2);
       else if (arg !== undefined) b[naam](arg);
@@ -350,7 +353,7 @@ if (typeof document !== 'undefined') {
     var stap = eersteStap(staat.stappen);
     if (!stap) { render(); return; }
     if (stap.url) {
-      toonStatus('Bezig…', true);
+      toonStatus('Bezig…', false, false, BEZIG_MS);
       window.location.href = stap.url;
       return;
     }

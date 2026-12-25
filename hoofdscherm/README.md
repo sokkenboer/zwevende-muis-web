@@ -1,4 +1,4 @@
-# Zwevende Muis hoofdscherm web v2.1 (fase 2)
+# Zwevende Muis hoofdscherm web v2.2 (fase 2)
 Alleen voor Robert Reestman, niet publiceren/promoten.
 Webscherm in de APK (v7.1): secties Ochtend/Toestemmingen/
 Analyse/Sleutel/Update/Microfoon openen en sluiten IN web.

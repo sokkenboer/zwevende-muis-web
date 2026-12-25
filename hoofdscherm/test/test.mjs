@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='2.1','versie');
+ok(app.WEB_VERSIE==='2.2','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -39,10 +39,10 @@ ok(app.wijzigLabel('Deelcode',true)==='Deelcode wijzigen  ✓','deelcode wijzige
 ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje');
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-for (const t of ['Zwevende Muis','v2.1 web','🎤 Live','💬 Muse','Praat met Muse',
+for (const t of ['Zwevende Muis','v2.2 web','🎤 Live','💬 Muse','Praat met Muse',
   '✓ Klaar, volgende stap','Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
-  'Ontworpen door Robert Reestman','APK v7.1',
+  'Ontworpen door Robert Reestman','APK v7.2',
   'paneel-ochtend','paneel-toestemmingen','paneel-analyse','paneel-sleutel',
   'paneel-update','paneel-microfoon',
   'Voer hier de deelcode van de Shopping List in',
@@ -84,4 +84,11 @@ ok(js.includes('aria-expanded'),'aria-expanded secties');
 /* Syntax van app.js zelf */
 new Function(js.replace(/'use strict';/,''));
 ok(true,'app.js parseert');
+/* v7.2 exact Robert screenshot 13:39 */
+ok(html.includes('<h1>Zwevende Muis v2.2 web</h1>'),'titel volledig v2.2');
+ok(html.includes('clamp(21px,6.5vw,30px)'),'titel past op scherm');
+ok(!html.includes('&nbsp;&nbsp;&nbsp;'),'geen nbsp-titel afkapping');
+ok(js.includes('BEZIG_MS = 4000'),'Bezig timeout');
+ok(!js.includes("toonStatus('Bezig\u2026', true)"),'Bezig blijft niet staan');
+ok(js.includes("toonStatus('Bezig\u2026', false, false, BEZIG_MS)"),'Bezig weg na actie');
 console.log('hoofdscherm web tests OK:',n);
