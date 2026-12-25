@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='4.1','versie');
+ok(app.WEB_VERSIE==='4.2','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');

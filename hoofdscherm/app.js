@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.1 (v9.4 kader onderkant heel, vak groter, tekstbalk onderkant).
+/* Action Center hoofdscherm web v4.2 (v9.5 geen GitHub-balk).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.1';
+var WEB_VERSIE = '4.2';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';

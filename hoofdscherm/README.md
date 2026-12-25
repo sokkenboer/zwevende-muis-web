@@ -1,4 +1,4 @@
-# Action Center hoofdscherm web v4.1 (v9.4 kader onderkant heel, vak groter, tekstbalk onderkant)
+# Action Center hoofdscherm web v4.2 (v9.5 geen GitHub-balk)
 Alleen voor Robert Reestman, niet publiceren/promoten.
 Webscherm in de APK (v7.7): secties Ochtend/Toestemmingen/
 Analyse/Sleutel/Update/Microfoon openen en sluiten IN web,
