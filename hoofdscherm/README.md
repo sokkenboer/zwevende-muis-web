@@ -1,7 +1,15 @@
-# Zwevende Muis hoofdscherm web v2.2 (fase 2)
+# Zwevende Muis hoofdscherm web v2.3 (fase 3)
 Alleen voor Robert Reestman, niet publiceren/promoten.
-Webscherm in de APK (v7.1): secties Ochtend/Toestemmingen/
-Analyse/Sleutel/Update/Microfoon openen en sluiten IN web.
+Webscherm in de APK (v7.4): secties Ochtend/Toestemmingen/
+Analyse/Sleutel/Update/Microfoon openen en sluiten IN web,
+plus gesprek-omhulsel: bubbels (groen rechts/donker links),
+status en stand (paars standaard, roze persoonlijk met
+bloemetje, geen persoonsnaam ooit in beeld) komen via de
+brug uit Android. Live/Praat-knoppen en rood kruis/Stop in
+web sturen brugcommando's; stem, herkenning en TTS blijven
+Android. Sluiten/stop wist bubbels en zet de stand terug
+op paars; opnieuw openen begint standaard. Oudere APK
+zonder sluitGesprek krijgt een eerlijke update-melding.
 Inhoud komt via de brug als status (ja/nee/waarden, nooit
 codes); knoppen in de secties sturen brugcommando's naar de
 bestaande Android-acties (ochtend vernieuwen, toestemming
@@ -17,5 +25,6 @@ console, geen netwerk). Groen vinkje komt uit Android
 (sleutelAanwezig/deelcodeAkkoord ja/nee); weg-na-bewaren:
 alleen Sleutel wijzigen ✓ / Deelcode wijzigen ✓.
 Sleutel halen linkt extern naar Google AI Studio.
-Oudere APK v7.0 valt terug op fase 1 (secties openen de
-Android-sectie). Ontworpen door Robert Reestman.
+Geen internet: eerlijke melding in web en Android-terugval.
+Schakelaar webscherm uit = Android-hoofdscherm terugval.
+Ontworpen door Robert Reestman.

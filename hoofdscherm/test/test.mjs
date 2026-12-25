@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='2.2','versie');
+ok(app.WEB_VERSIE==='2.3','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -39,10 +39,10 @@ ok(app.wijzigLabel('Deelcode',true)==='Deelcode wijzigen  ✓','deelcode wijzige
 ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje');
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-for (const t of ['Zwevende Muis','v2.2 web','🎤 Live','💬 Muse','Praat met Muse',
+for (const t of ['Zwevende Muis','v2.3 web','🎤 Live','💬 Muse','Praat met Muse',
   '✓ Klaar, volgende stap','Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
-  'Ontworpen door Robert Reestman','APK v7.2',
+  'Ontworpen door Robert Reestman','APK v7.4',
   'paneel-ochtend','paneel-toestemmingen','paneel-analyse','paneel-sleutel',
   'paneel-update','paneel-microfoon',
   'Voer hier de deelcode van de Shopping List in',
@@ -84,11 +84,38 @@ ok(js.includes('aria-expanded'),'aria-expanded secties');
 /* Syntax van app.js zelf */
 new Function(js.replace(/'use strict';/,''));
 ok(true,'app.js parseert');
-/* v7.2 exact Robert screenshot 13:39 */
-ok(html.includes('<h1>Zwevende Muis v2.2 web</h1>'),'titel volledig v2.2');
+/* v7.2 exact Robert screenshot 13:39, v2.3 titel */
+ok(html.includes('<h1>Zwevende Muis v2.3 web</h1>'),'titel volledig v2.3');
 ok(html.includes('clamp(21px,6.5vw,30px)'),'titel past op scherm');
 ok(!html.includes('&nbsp;&nbsp;&nbsp;'),'geen nbsp-titel afkapping');
 ok(js.includes('BEZIG_MS = 4000'),'Bezig timeout');
 ok(!js.includes("toonStatus('Bezig\u2026', true)"),'Bezig blijft niet staan');
 ok(js.includes("toonStatus('Bezig\u2026', false, false, BEZIG_MS)"),'Bezig weg na actie');
+
+/* Fase 3 gesprek-omhulsel v2.3 */
+ok(app.standKleur('roze')==='roze','stand roze');
+ok(app.standKleur('paars')==='paars','stand paars');
+ok(app.standKleur('iets')==='paars','stand onbekend paars');
+ok(app.standBadge('roze').includes('\u{1F338}'),'bloemetje roze');
+ok(app.standBadge('paars')==='','geen badge paars');
+ok(!app.zonderNaam('Hallo Fleur').includes('Fleur'),'naam gemaskeerd');
+ok(app.zonderNaam('Hallo Fleur').includes('\u{1F338}'),'naam wordt bloemetje');
+ok(app.gesprekZichtbaar({bezig:true,bubbels:[]}),'zichtbaar bezig');
+ok(app.gesprekZichtbaar({bezig:false,bubbels:[{tekst:'hoi'}]}),'zichtbaar bubbel');
+ok(!app.gesprekZichtbaar({bezig:false,bubbels:[],status:''}),'leeg onzichtbaar');
+ok(!app.gesprekZichtbaar(null),'null onzichtbaar');
+ok(app.bubbelKlasse(true)==='bubbel robert','bubbel rechts groen');
+ok(app.bubbelKlasse(false)==='bubbel muis','bubbel links donker');
+ok(app.gesprekStatusTekst({status:'Fleur luistert'})==='\u{1F338} luistert','status zonder naam');
+ok(app.gesprekStatusTekst({bezig:true,modus:'live',status:''}).includes('Live'),'status live');
+ok(app.gesprekStatusTekst({bezig:true,modus:'praat',status:''}).includes('Praat'),'status praat');
+for (const t of ['gesprekBak','gesprekBadge','gesprekStatus','gesprekSluit',
+  'gesprekBubbels','gesprekStop','Stop gesprek','aria-label="Gesprek sluiten"'])
+  ok(html.includes(t),'html gesprek '+t);
+for (const c of ['sluitGesprek','renderGesprek','gesprekZichtbaar',
+  'zonderNaam','offline','Geen internet. Muisje heeft '])
+  ok(js.includes(c),'js gesprek '+c);
+ok(html.includes('#gesprekBak.roze'),'roze rand web');
+ok(html.includes('border:3px solid #a855f7'),'paarse rand web');
+ok(html.includes('background:#b91c1c'),'rood kruis web');
 console.log('hoofdscherm web tests OK:',n);

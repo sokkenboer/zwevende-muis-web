@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>Zwevende Muis v2.2 web</title>
+<title>Zwevende Muis v2.3 web</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 body{background:#0f172a;color:#e8eaed;font-family:system-ui,-apple-system,sans-serif;
@@ -65,16 +65,41 @@ input.veld::placeholder{color:#9aa0a6}
  border-radius:999px;padding:12px;font-size:16px;font-weight:700;min-height:50px}
 .apparaat.aan{background:linear-gradient(90deg,#5b8cff,#2563eb)}
 footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
+#gesprekBak{display:none;border:3px solid #a855f7;border-radius:18px;
+ padding:10px 12px;margin-top:12px;background:#111827}
+#gesprekBak.roze{border-color:#ec4899}
+#gesprekKop{display:flex;align-items:center;gap:8px}
+#gesprekBadge{font-size:20px;display:none}
+#gesprekStatus{flex:1;color:#bdc1c6;font-size:15px;overflow-wrap:break-word}
+#gesprekSluit{background:#b91c1c;color:#fff;border-radius:999px;
+ width:44px;height:44px;font-size:20px;font-weight:700;flex:none}
+#gesprekBubbels{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.bubbel{max-width:85%;padding:10px 14px;border-radius:18px;font-size:17px;
+ line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.bubbel.robert{align-self:flex-end;background:#14532d;color:#e8eaed;
+ border-top-right-radius:4px}
+.bubbel.muis{align-self:flex-start;background:#1e293b;color:#e8eaed;
+ border-top-left-radius:4px}
+#gesprekStop{display:none;background:#b91c1c}
 #apkVersie{text-align:center;color:#64748b;font-size:12px;padding-top:4px}
 </style>
 </head>
 <body>
-<h1>Zwevende Muis v2.2 web</h1>
+<h1>Zwevende Muis v2.3 web</h1>
 <div class="rij">
  <button class="pil" id="liveKnop">🎤 Live</button>
  <button class="pil" id="claudeKnop">💬 Muse</button>
 </div>
 <button class="breed praat" id="praatKnop">🎙️ Praat met Muse</button>
+<div id="gesprekBak">
+ <div id="gesprekKop">
+  <span id="gesprekBadge">🌸</span>
+  <div id="gesprekStatus" role="status"></div>
+  <button id="gesprekSluit" aria-label="Gesprek sluiten">✕</button>
+ </div>
+ <div id="gesprekBubbels"></div>
+ <button class="breed" id="gesprekStop">⏹ Stop gesprek</button>
+</div>
 <div id="status" role="status"></div>
 <button id="stapKnop"></button>
 <div id="stapDetail"></div>
@@ -159,7 +184,7 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
  <button class="apparaat" id="tabletKnop">Tablet</button>
 </div>
 <footer>Ontworpen door Robert Reestman</footer>
-<div id="apkVersie">APK v7.2</div>
-<script src="app.js?v=2.2"></script>
+<div id="apkVersie">APK v7.4</div>
+<script src="app.js?v=2.3"></script>
 </body>
 </html>

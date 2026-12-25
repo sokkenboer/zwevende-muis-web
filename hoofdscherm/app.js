@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v2.2 (fase 2).
+/* Zwevende Muis hoofdscherm web v2.3 (fase 3).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '2.2';
+var WEB_VERSIE = '2.3';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -71,6 +71,45 @@ function veldZichtbaar(aanwezig, wijzigen) {
 function wijzigLabel(wat, vinkje) {
   return wat + ' wijzigen' + (vinkje ? '  ✓' : '');
 }
+
+/* Fase 3 gesprek-omhulsel: bubbels/status/stand
+   uit Android via brug. Stem/herkenning/TTS
+   blijven Android; web toont alleen en stuurt
+   Live/Praat/sluit-commando's. Geen persoonsnaam
+   ooit in beeld: maskeren tot bloemetje. */
+function zonderNaam(tekst) {
+  return String(tekst || '').replace(
+    /\bFleur\b/gi, '\uD83C\uDF38');
+}
+function standKleur(stand) {
+  return stand === 'roze' ? 'roze' : 'paars';
+}
+function standBadge(stand) {
+  return standKleur(stand) === 'roze'
+    ? '\uD83C\uDF38' : '';
+}
+function gesprekZichtbaar(gesprek) {
+  if (!gesprek) return false;
+  return !!gesprek.bezig ||
+    (Array.isArray(gesprek.bubbels) &&
+      gesprek.bubbels.length > 0) ||
+    !!String(gesprek.status || '').trim();
+}
+function bubbelKlasse(vanRobert) {
+  return 'bubbel ' + (vanRobert ? 'robert' : 'muis');
+}
+function gesprekStatusTekst(gesprek) {
+  if (!gesprek) return '';
+  var status = zonderNaam(gesprek.status).trim();
+  if (status) return status;
+  if (gesprek.bezig && gesprek.modus === 'live') {
+    return 'Live bezig\u2026';
+  }
+  if (gesprek.bezig && gesprek.modus === 'praat') {
+    return 'Praat bezig\u2026';
+  }
+  return gesprek.bezig ? 'Bezig\u2026' : '';
+}
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {WEB_VERSIE: WEB_VERSIE, SECTIES: SECTIES,
     ANALYSE_NAMEN: ANALYSE_NAMEN,
@@ -81,7 +120,12 @@ if (typeof module !== 'undefined' && module.exports) {
     eersteStap: eersteStap, stapLabel: stapLabel,
     zweefLabel: zweefLabel, sleutelLabel: sleutelLabel,
     sectieLabel: sectieLabel, apparaatAan: apparaatAan,
-    veldZichtbaar: veldZichtbaar, wijzigLabel: wijzigLabel};
+    veldZichtbaar: veldZichtbaar, wijzigLabel: wijzigLabel,
+    zonderNaam: zonderNaam, standKleur: standKleur,
+    standBadge: standBadge,
+    gesprekZichtbaar: gesprekZichtbaar,
+    bubbelKlasse: bubbelKlasse,
+    gesprekStatusTekst: gesprekStatusTekst};
 }
 if (typeof document !== 'undefined') {
   var staat = {stappen: [], totaal: 0, stapNr: 1,
@@ -93,7 +137,9 @@ if (typeof document !== 'undefined') {
     micTestBezig: false, micTestTekst: '', micNiveau: 0,
     webschermAan: true, wakkerAan: true,
     updateBeschikbaar: false, updateTekst: '',
-    melding: '', meldingFout: false};
+    melding: '', meldingFout: false,
+    gesprek: {bubbels: [], status: '',
+      stand: 'paars', bezig: false, modus: ''}};
   var detailOpen = false, statusTimer = null;
   var openSectieNaam = '';
   var sleutelWijzigen = false, deelcodeWijzigen = false;
@@ -201,7 +247,34 @@ if (typeof document !== 'undefined') {
           });
       });
   }
+  function renderGesprek() {
+    var g = staat.gesprek || {};
+    var bak = el('gesprekBak');
+    bak.style.display = gesprekZichtbaar(g)
+      ? 'block' : 'none';
+    bak.className = standKleur(g.stand);
+    var badge = el('gesprekBadge');
+    badge.textContent = standBadge(g.stand);
+    badge.style.display = badge.textContent
+      ? 'block' : 'none';
+    el('gesprekStatus').textContent =
+      gesprekStatusTekst(g);
+    el('gesprekStop').style.display = g.bezig
+      ? 'block' : 'none';
+    var bakBubbels = el('gesprekBubbels');
+    bakBubbels.textContent = '';
+    (g.bubbels || []).forEach(function (bubbel) {
+      if (!bubbel || !String(bubbel.tekst || '')
+          .trim()) return;
+      var div = document.createElement('div');
+      div.className = bubbelKlasse(
+        !!bubbel.vanRobert);
+      div.textContent = zonderNaam(bubbel.tekst);
+      bakBubbels.appendChild(div);
+    });
+  }
   function render() {
+    renderGesprek();
     var stap = eersteStap(staat.stappen);
     var knop = el('stapKnop'), klaar = el('klaarKnop');
     if (stap) {
@@ -480,6 +553,34 @@ if (typeof document !== 'undefined') {
   });
   el('tabletKnop').addEventListener('click', function () {
     apparaatTik('tablet');
+  });
+  /* Rood kruis/stop: Android stopt het gesprek,
+     bubbels weg, stand terug paars standaard.
+     Oudere APK zonder sluitGesprek: eerlijke
+     melding, niets stiekem stoppen. */
+  function sluitGesprek() {
+    var b = brug();
+    if (!b || typeof b.sluitGesprek !== 'function') {
+      toonStatus('Update de app om het gesprek ' +
+        'vanuit dit scherm te sluiten.', true, true);
+      return;
+    }
+    commando('sluitGesprek');
+    staat.gesprek = {bubbels: [], status: '',
+      stand: 'paars', bezig: false, modus: ''};
+    render();
+  }
+  el('gesprekSluit').addEventListener('click',
+    sluitGesprek);
+  el('gesprekStop').addEventListener('click',
+    sluitGesprek);
+  /* Geen internet: eerlijk melden, geen stilte. */
+  window.addEventListener('offline', function () {
+    toonStatus('Geen internet. Muisje heeft ' +
+      'verbinding nodig.', true, true);
+  });
+  window.addEventListener('online', function () {
+    toonStatus('Verbinding terug \u2713');
   });
   /* Velden leeg als het scherm weggaat. */
   document.addEventListener('visibilitychange', function () {
