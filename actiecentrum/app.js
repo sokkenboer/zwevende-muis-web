@@ -1,9 +1,9 @@
 'use strict';
-/* Actiecentrum web v1.0 — acties per apparaat uit meldingen.json,
+/* Actiecentrum web v1.1 — acties per apparaat uit meldingen.json,
    Live = Gemini Live met Roberts eigen sleutel alleen op dit toestel.
    Geen overbodige rusttekst: tekst alleen tijdens een actie, klaar = weg;
    echte fout blijft staan tot tik of oplossing. */
-var VERSIE = 'v1.0 web';
+var VERSIE = 'v1.1 web';
 var MELDINGEN_URL = 'https://raw.githubusercontent.com/sokkenboer/zwevende-muse/main/meldingen.json';
 var LS_APPARAAT = 'actiecentrum_apparaat';
 var LS_AFGEVINKT = 'actiecentrum_afgevinkt';
@@ -34,13 +34,15 @@ function meldingNaarActies(m, apparaat, nu) {
     return punten.map(function (p, i) {
       return { id: m.id + '#' + (i + 1),
         tekst: p.replace(/^\d+\)\s*/, '').trim(),
-        url: (m.urls && m.urls[i]) || '' };
+        url: (m.urls && m.urls[i]) || '',
+        detail: (m.details && m.details[i]) || m.detail || '' };
     }).filter(function (a) { return a.tekst; });
   }
   var tekst = String(m.tekst || m.titel || '').trim();
   if (!tekst) return [];
-  return [{ id: m.id, tekst: tekst, url: m.url || '' }];
+  return [{ id: m.id, tekst: tekst, url: m.url || '', detail: m.detail || uitleg || '' }];
 }
+function klapOm(openId, id) { return openId === id ? '' : id; }
 function openActies(meldingen, apparaat, afgevinkt, nu) {
   var uit = [];
   (meldingen || []).forEach(function (m) {
@@ -85,7 +87,7 @@ function setupJson(model, niveau) {
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { meldingNaarActies: meldingNaarActies, openActies: openActies,
-    isStopCommando: isStopCommando, setupJson: setupJson, micGain: micGain };
+    isStopCommando: isStopCommando, klapOm: klapOm, setupJson: setupJson, micGain: micGain };
 }
 
 /* ---------- browser ---------- */
@@ -96,6 +98,7 @@ if (typeof document !== 'undefined') {
   var afgevinkt = {};
   try { afgevinkt = JSON.parse(localStorage.getItem(LS_AFGEVINKT) || '{}') || {}; } catch (e) {}
   var meldingen = [];
+  var openId = '';
   var actieTimer = null;
 
   function toonFout(tekst) {
@@ -136,8 +139,17 @@ if (typeof document !== 'undefined') {
         render();
       });
       rij.appendChild(tekst); rij.appendChild(vink);
+      if (!a.url) {
+        var detail = document.createElement('span'); detail.className = 'detail';
+        detail.textContent = a.detail || a.tekst;
+        detail.style.display = openId === a.id ? 'block' : 'none';
+        rij.appendChild(detail);
+        rij.setAttribute('aria-expanded', openId === a.id ? 'true' : 'false');
+      }
       rij.addEventListener('click', function () {
-        if (a.url) window.open(a.url, '_blank');
+        if (a.url) { window.open(a.url, '_blank'); return; }
+        openId = klapOm(openId, a.id);
+        render();
       });
       bak.appendChild(rij);
     });
@@ -338,7 +350,7 @@ if (typeof document !== 'undefined') {
 
   /* Service worker: actief updaten, nieuwe versie vanzelf binnen */
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js?v=1.0', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('sw.js?v=1.1', { updateViaCache: 'none' })
       .then(function (reg) {
         reg.update().catch(function () {});
         setInterval(function () { reg.update().catch(function () {}); }, 60000);
