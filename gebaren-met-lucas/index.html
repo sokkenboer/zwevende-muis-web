@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gebaren Lucas">
+<title>Gebaren met Lucas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#0b1220; --panel:#131c30; --panel2:#1a2742; --text:#f2f6ff; --muted:#a9b8d4;
+  --blue:#2f6fed; --blue2:#1d4fb8; --orange:#f59e42; --radius:20px;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{min-height:100dvh}
+#app{max-width:760px;margin:0 auto;padding:calc(14px + var(--sat)) 16px calc(18px + var(--sab));
+  min-height:100dvh;display:flex;flex-direction:column}
+.screen{display:none;flex-direction:column;flex:1;animation:fade .18s ease}
+.screen.active{display:flex}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+h1{font-size:clamp(28px,7vw,40px);margin:10px 44px 4px;text-align:center}
+h2{font-size:clamp(22px,6vw,30px);margin:6px 0 12px;text-align:center}
+.sub{text-align:center;color:var(--muted);margin:0 0 18px;font-size:17px}
+.credit{text-align:center;color:var(--muted);font-size:13px;margin-top:auto;padding-top:16px}
+.topbar{display:flex;align-items:center;gap:10px;min-height:52px}
+.topbar .spacer{flex:1}
+.pill{border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:17px;font-weight:700;
+  padding:12px 20px;cursor:pointer;min-height:52px}
+.pill:active{background:var(--blue2)}
+.pill.grey{background:var(--panel2);color:var(--text)}
+.pill.small{font-size:15px;padding:9px 16px;min-height:44px}
+.pill[aria-pressed="true"]{background:var(--blue);color:#fff;outline:3px solid #9dbfff}
+.pill[aria-pressed="false"]{background:var(--panel2);color:var(--muted)}
+#adultBtn{position:fixed;top:calc(8px + var(--sat));right:10px;z-index:40;width:40px;height:40px;
+  border-radius:50%;border:0;background:rgba(26,39,66,.6);color:var(--muted);font-size:18px;cursor:pointer;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.pinDots{display:flex;gap:16px;justify-content:center;margin:18px 0 8px}
+.pinDots span{width:22px;height:22px;border-radius:50%;border:3px solid var(--muted)}
+.pinDots span.full{background:var(--blue);border-color:var(--blue)}
+.keypad{display:grid;grid-template-columns:repeat(3,88px);gap:14px;justify-content:center;margin-top:16px}
+.key{height:72px;border:0;border-radius:20px;background:var(--panel);color:var(--text);
+  font-size:30px;font-weight:800;cursor:pointer}
+.key:active{background:var(--blue)}
+.choices{display:flex;flex-direction:column;gap:16px;margin-top:8px}
+.choice{display:flex;align-items:center;gap:18px;text-align:left;border:0;cursor:pointer;color:var(--text);
+  background:var(--panel);border-radius:26px;padding:22px;min-height:118px;width:100%}
+.choice:active{background:var(--panel2)}
+.choice .big{font-size:64px;line-height:1}
+.choice .t{font-size:27px;font-weight:800}
+.choice .d{color:var(--muted);font-size:16px;margin-top:3px}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:var(--panel);border-radius:26px;padding:18px;margin:8px 0}
+#catBtn{background:none;border:0;cursor:pointer;padding:6px;touch-action:manipulation}
+#catBtn svg{width:min(62vw,300px);height:auto;display:block}
+#catBtn.wiggle svg{animation:wiggle .55s ease}
+@keyframes wiggle{0%{transform:rotate(0)}25%{transform:rotate(-4deg) scale(1.04)}
+  55%{transform:rotate(4deg) scale(1.06)}100%{transform:rotate(0)}}
+.hint{color:var(--muted);font-size:18px;text-align:center;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px}
+.pic{border:0;cursor:pointer;background:var(--panel);color:var(--text);border-radius:22px;
+  padding:16px 6px 12px;min-height:118px}
+.pic:active{background:var(--panel2)}
+.pic .e{font-size:56px;line-height:1.15;display:block}
+.pic .w{font-size:19px;font-weight:700;display:block;margin-top:4px}
+#picBig{font-size:clamp(90px,30vw,170px);line-height:1.1}
+#picWord{font-size:clamp(34px,10vw,52px);font-weight:800;letter-spacing:.02em}
+.puppet{width:min(44vw,190px);height:auto}
+.puppet.celebrate{animation:bounce .7s ease}
+@keyframes bounce{0%{transform:translateY(0)}35%{transform:translateY(-16px)}70%{transform:translateY(4px)}100%{transform:translateY(0)}}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+textarea{width:100%;font-size:20px;border-radius:16px;border:2px solid var(--panel2);
+  background:var(--panel);color:var(--text);padding:14px;resize:vertical;min-height:64px;font-family:inherit}
+.balloons{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+.balloon{border:3px solid var(--panel2);background:var(--panel);color:var(--text);cursor:pointer;
+  border-radius:999px;padding:14px 22px;font-size:23px;font-weight:700;min-height:60px}
+.balloon.sel{background:var(--blue);border-color:#9dbfff;color:#fff}
+.note{color:var(--muted);font-size:15px;line-height:1.5}
+.notebox{background:var(--panel);border-radius:18px;padding:14px 16px;margin:12px 0}
+.notebox .note{margin:0}
+.adult h3{margin:22px 0 8px;font-size:19px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+table.counts{width:100%;border-collapse:collapse;font-size:16px}
+table.counts td{padding:7px 4px;border-bottom:1px solid var(--panel2)}
+table.counts td:last-child{text-align:right;font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(26px + var(--sab));transform:translateX(-50%) translateY(20px);
+  background:var(--blue);color:#fff;font-size:18px;font-weight:700;border-radius:999px;padding:14px 26px;
+  opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#sparkCanvas{position:fixed;inset:0;pointer-events:none;z-index:50}
+.hidden{display:none!important}
+.micLive{background:#c62f3b!important}
+</style>
+</head>
+<body>
+<canvas id="sparkCanvas"></canvas>
+<button id="adultBtn" aria-label="Instellingen voor volwassenen">⚙</button>
+
+<div id="app">
+
+  <!-- START -->
+  <section class="screen" id="screen-home">
+    <h1>Gebaren met Lucas</h1>
+    <p class="sub">Waar heb je zin in?</p>
+    <div class="choices">
+      <button class="choice" data-go="cat"><span class="big">🐱</span>
+        <span><span class="t">Kat &amp; Sparkles</span><div class="d">Tik op de kat</div></span></button>
+      <button class="choice" data-go="pictures"><span class="big">🖼️</span>
+        <span><span class="t">Plaatjes</span><div class="d">Kies een plaatje</div></span></button>
+      <button class="choice" data-go="together"><span class="big">🤲</span>
+        <span><span class="t">Samen</span><div class="d">Zin met woordballonnen</div></span></button>
+    </div>
+    <p class="credit">Ontworpen door Robert Reestman</p>
+  </section>
+
+  <!-- A: KAT & SPARKLES -->
+  <section class="screen" id="screen-cat">
+    <div class="topbar"><button class="pill grey backBtn">← Terug</button><div class="spacer"></div></div>
+    <div class="stage">
+      <button id="catBtn" aria-label="Kat aantikken"></button>
+      <p class="hint" id="catHint">Tik op de kat!</p>
+      <button class="pill" id="sparkBtn" style="font-size:21px;padding:15px 30px">✨ Sparkles</button>
+    </div>
+  </section>
+
+  <!-- B: PLAATJES -->
+  <section class="screen" id="screen-pictures">
+    <div class="topbar"><button class="pill grey backBtn">← Terug</button><div class="spacer"></div></div>
+    <h2>Kies een plaatje</h2>
+    <div class="grid" id="picGrid"></div>
+  </section>
+
+  <section class="screen" id="screen-picture">
+    <div class="topbar"><button class="pill grey" id="picBack">← Plaatjes</button><div class="spacer"></div></div>
+    <div class="stage">
+      <div id="picBig">🥛</div>
+      <div id="picWord">melk</div>
+      <div id="picPuppet"></div>
+      <div class="row">
+        <button class="pill" id="picAgain" style="font-size:20px">Nog een keer</button>
+        <button class="pill grey" id="picHome">Klaar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- C: SAMEN -->
+  <section class="screen" id="screen-together">
+    <div class="topbar"><button class="pill grey backBtn">← Terug</button><div class="spacer"></div></div>
+    <h2>Samen</h2>
+    <div class="seg" style="justify-content:center" role="group" aria-label="NGT of NmG">
+      <button class="pill small modeBtn" data-mode="NmG" aria-pressed="true">NmG</button>
+      <button class="pill small modeBtn" data-mode="NGT" aria-pressed="false">NGT</button>
+    </div>
+    <p class="note" id="modeNote" style="text-align:center"></p>
+    <textarea id="sentence" rows="2" placeholder="Typ een zin, bijvoorbeeld: Lucas wil melk drinken"></textarea>
+    <div class="row">
+      <button class="pill" id="micBtn">🎤 Spreek in</button>
+      <button class="pill" id="makeBalloons">Maak ballonnen</button>
+      <button class="pill grey" id="playSentence">Hele zin</button>
+    </div>
+    <p class="note" id="micNote" style="text-align:center"></p>
+    <div class="balloons" id="balloons"></div>
+    <div class="stage" style="flex:0;padding:12px">
+      <div id="togetherPuppet"></div>
+      <div id="togetherWord" style="font-size:30px;font-weight:800"></div>
+      <p class="note" id="signNote" style="text-align:center;margin:0"></p>
+    </div>
+  </section>
+
+
+  <!-- PINCODE -->
+  <section class="screen" id="screen-pin">
+    <div class="topbar"><button class="pill grey" id="pinCancel">← Terug</button><div class="spacer"></div></div>
+    <h2 id="pinTitle">Code invoeren</h2>
+    <p class="sub" id="pinSub">Alleen voor volwassenen</p>
+    <div class="pinDots" id="pinDots"><span></span><span></span><span></span><span></span></div>
+    <p class="note" id="pinMsg" style="text-align:center;min-height:22px"></p>
+    <div class="keypad" id="keypad"></div>
+  </section>
+
+  <!-- VOLWASSENEN -->
+  <section class="screen adult" id="screen-adult">
+    <div class="topbar"><button class="pill grey backBtn">← Terug</button><div class="spacer"></div></div>
+    <h2>Voor volwassenen</h2>
+
+    <h3>Startvariant</h3>
+    <div class="seg" id="defaultSeg">
+      <button class="pill small" data-def="home">Keuzescherm</button>
+      <button class="pill small" data-def="cat">Kat &amp; Sparkles</button>
+      <button class="pill small" data-def="pictures">Plaatjes</button>
+      <button class="pill small" data-def="together">Samen</button>
+    </div>
+    <div class="row" style="justify-content:flex-start">
+      <button class="pill small" id="lockBtn" aria-pressed="false">Startvariant vergrendelen</button>
+    </div>
+    <p class="note">Vergrendeld opent de app meteen in die variant, zonder terugknop. Het tandwieltje met pincode blijft altijd werken.</p>
+
+    <h3>Katgeluid</h3>
+    <div class="seg" id="catSoundSeg">
+      <button class="pill small" data-cs="aan">Aan</button>
+      <button class="pill small" data-cs="zacht">Zacht</button>
+      <button class="pill small" data-cs="uit">Uit</button>
+    </div>
+
+    <h3>Sparkles</h3>
+    <div class="seg" id="sparkSeg">
+      <button class="pill small" data-sp="groot">Groot</button>
+      <button class="pill small" data-sp="normaal">Normaal</button>
+    </div>
+
+    <h3>Stem (woorden uitspreken)</h3>
+    <div class="seg" id="voiceSeg">
+      <button class="pill small" data-v="aan">Aan</button>
+      <button class="pill small" data-v="uit">Uit</button>
+    </div>
+
+    <h3>Scherm aan houden</h3>
+    <div class="seg" id="wakeSeg">
+      <button class="pill small" data-w="aan">Aan</button>
+      <button class="pill small" data-w="uit">Uit</button>
+    </div>
+    <p class="note" id="wakeNote">Alleen als de browser het toestaat.</p>
+
+    <h3>Wat Lucas kiest (alleen op dit toestel)</h3>
+    <table class="counts" id="countsTable"></table>
+    <div class="row" style="justify-content:flex-start">
+      <button class="pill small grey" id="resetCounts">Tellingen wissen</button>
+    </div>
+
+    <h3>Gebaren: stand van zaken</h3>
+    <div class="notebox"><p class="note">
+      In deze versie zijn nog <strong>geen echte gebaren ingebouwd</strong>. Het poppetje zwaait, viert en wijst alleen;
+      het doet niet alsof het gebaren correct maakt. Echte gebaren komen er pas in als er een gecontroleerde,
+      gelicentieerde gebarenbron is én duidelijk is welke vorm voor Lucas geldt: NGT, NmG of allebei.
+      Daarom zit er een NGT/NmG-schakelaar in het Samen-scherm. In NmG spreekt de app het aangetikte woord uit;
+      in NGT zijn de ballonnen alleen Nederlandse ondertitel en spreekt de app niet woord-voor-woord.
+    </p></div>
+    <div class="notebox"><p class="note">
+      <strong>Open vraag voor Kentalis De Cirkelboog:</strong> welke vorm gebruiken of adviseren jullie voor Lucas —
+      NGT, NmG of allebei — en welke eerste plaatjes en woorden gebruiken jullie met hem?
+      Dan sluiten we de app daarop aan.
+    </p></div>
+
+    <h3>Pincode</h3>
+    <div class="row" style="justify-content:flex-start">
+      <button class="pill small grey" id="changePin">Code wijzigen</button>
+    </div>
+    <p class="note">De code staat alleen als hash op dit toestel, nergens anders. Code vergeten?
+      Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
+      naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
+
+    <p class="credit">Gebaren met Lucas v0.1<br>Ontworpen door Robert Reestman</p>
+  </section>
+
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+const VERSION = "0.1";
+const $ = id => document.getElementById(id);
+
+/* ---------- instellingen + tellingen (alleen lokaal) ---------- */
+const SET_KEY = "gml-settings-v1", COUNT_KEY = "gml-counts-v1";
+const defaults = {defaultVariant:"home", lock:false, catSound:"aan", sparkles:"groot",
+                  voice:true, mode:"NmG", wake:false};
+let settings = {...defaults};
+try { settings = {...defaults, ...(JSON.parse(localStorage.getItem(SET_KEY)) || {})}; } catch(e){}
+let counts = {variants:{cat:0,pictures:0,together:0}, catTaps:0, sparkleTaps:0, balloons:0, pictures:{}};
+try { const c = JSON.parse(localStorage.getItem(COUNT_KEY)); if (c) counts = {...counts, ...c}; } catch(e){}
+
+function saveSettings(msg){
+  try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch(e){}
+  const back = JSON.parse(localStorage.getItem(SET_KEY) || "{}");
+  if (msg) toast(back.catSound === settings.catSound ? msg : "Opslaan lukte niet op dit toestel");
+}
+function saveCounts(){ try { localStorage.setItem(COUNT_KEY, JSON.stringify(counts)); } catch(e){} }
+
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+/* ---------- plaatjes ---------- */
+const PICTURES = [
+  ["melk","🥛"],["auto","🚗"],["bal","⚽"],["boek","📖"],["ballon","🎈"],
+  ["kat","🐱"],["eten","🍎"],["drinken","🧃"],["slapen","😴"],["spelen","🧸"]
+];
+
+/* ---------- tekeningen: generieke kat + poppetje (zwaait/viert, geen gebaren) ---------- */
+const CAT_SVG = `<svg viewBox="0 0 240 220" role="img" aria-label="Oranje kat">
+  <path d="M45 78 L34 22 L88 48 Z" fill="#e07f2e"/><path d="M195 78 L206 22 L152 48 Z" fill="#e07f2e"/>
+  <path d="M52 66 L46 36 L76 50 Z" fill="#f6c48f"/><path d="M188 66 L194 36 L164 50 Z" fill="#f6c48f"/>
+  <ellipse cx="120" cy="128" rx="88" ry="80" fill="#f59e42"/>
+  <path d="M84 58 q6 16 0 30 M120 52 q0 18 0 32 M156 58 q-6 16 0 30" stroke="#d97a26" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <circle cx="86" cy="118" r="10" fill="#26324a"/><circle cx="154" cy="118" r="10" fill="#26324a"/>
+  <circle cx="89" cy="114" r="3.5" fill="#fff"/><circle cx="157" cy="114" r="3.5" fill="#fff"/>
+  <path d="M112 142 q8 -7 16 0 q-2 10 -8 10 q-6 0 -8 -10" fill="#e56b8c"/>
+  <path d="M120 152 q0 12 -16 12 M120 152 q0 12 16 12" stroke="#26324a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M22 132 L66 140 M26 158 L68 152 M218 132 L174 140 M214 158 L172 152" stroke="#f6c48f" stroke-width="5" stroke-linecap="round"/>
+</svg>`;
+const PUPPET_SVG = `<svg class="puppet" viewBox="0 0 160 160" role="img" aria-label="Poppetje viert mee">
+  <circle cx="80" cy="42" r="27" fill="#f2c49b"/>
+  <path d="M53 38a27 27 0 0 1 54 0l-8-18H61z" fill="#6b4423"/>
+  <circle cx="70" cy="42" r="3.5" fill="#222"/><circle cx="90" cy="42" r="3.5" fill="#222"/>
+  <path d="M67 54q13 11 26 0" stroke="#222" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <circle cx="59" cy="52" r="6" fill="#f2a0a0" opacity=".7"/><circle cx="101" cy="52" r="6" fill="#f2a0a0" opacity=".7"/>
+  <path d="M48 148V94q0-22 32-22t32 22v54z" fill="#2f6fed"/>
+  <path d="M52 98L22 66M108 98l30-32" stroke="#2f6fed" stroke-width="15" stroke-linecap="round"/>
+  <circle cx="19" cy="62" r="11" fill="#f2c49b"/><circle cx="141" cy="62" r="11" fill="#f2c49b"/>
+</svg>`;
+$("catBtn").innerHTML = CAT_SVG;
+$("picPuppet").innerHTML = PUPPET_SVG;
+$("togetherPuppet").innerHTML = PUPPET_SVG;
+function celebrate(el){
+  const p = el.querySelector(".puppet"); if(!p) return;
+  p.classList.remove("celebrate"); void p.getBoundingClientRect(); p.classList.add("celebrate");
+}
+
+/* ---------- navigatie ---------- */
+let current = "home";
+function show(name, push=true){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $("screen-"+name).classList.add("active");
+  current = name;
+  if (push) { try{ history.pushState({screen:name}, "", "#"+name); }catch(e){} }
+  window.scrollTo(0,0);
+  if (["cat","pictures","together"].includes(name)) { counts.variants[name]++; saveCounts(); }
+  applyLock();
+}
+function applyLock(){
+  const locked = settings.lock && settings.defaultVariant !== "home";
+  document.querySelectorAll(".backBtn").forEach(b=>{
+    b.classList.toggle("hidden", locked && current === settings.defaultVariant);
+  });
+}
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));
+document.querySelectorAll(".backBtn").forEach(b=>b.addEventListener("click",()=>show("home")));
+window.addEventListener("popstate", e=>{
+  const name = (e.state && e.state.screen) || "home";
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $("screen-"+name).classList.add("active"); current = name; applyLock();
+});
+
+/* ---------- sparkles ---------- */
+const canvas = $("sparkCanvas"), ctx = canvas.getContext("2d");
+let particles = [], rafId = null;
+function sizeCanvas(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+addEventListener("resize", sizeCanvas); sizeCanvas();
+function sparkles(x, y){
+  const n = settings.sparkles === "groot" ? 90 : 40;
+  const colors = ["#ffd94d","#7db4ff","#ff9ecf","#9dffb0","#ffffff"];
+  for (let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, v = 1.5+Math.random()*5;
+    particles.push({x:x??innerWidth/2, y:y??innerHeight/2,
+      vx:Math.cos(a)*v, vy:Math.sin(a)*v-2.2, life:1,
+      size:4+Math.random()*9, color:colors[i%colors.length], rot:Math.random()*Math.PI});
+  }
+  if (!rafId) tickSparkles();
+}
+function tickSparkles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles = particles.filter(p=>p.life>0);
+  for (const p of particles){
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.09; p.life-=0.012; p.rot+=0.08;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    ctx.globalAlpha = Math.max(p.life,0); ctx.fillStyle = p.color;
+    const s=p.size; ctx.beginPath();
+    ctx.moveTo(0,-s); ctx.quadraticCurveTo(0,0,s,0); ctx.quadraticCurveTo(0,0,0,s);
+    ctx.quadraticCurveTo(0,0,-s,0); ctx.quadraticCurveTo(0,0,0,-s); ctx.fill(); ctx.restore();
+  }
+  rafId = particles.length ? requestAnimationFrame(tickSparkles) : (ctx.clearRect(0,0,canvas.width,canvas.height), null);
+}
+
+/* ---------- katgeluid (alleen na tik, volume begrensd) ---------- */
+let audioCtx = null;
+function meow(){
+  if (settings.catSound === "uit") return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    const base = 620 + Math.random()*180;
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(base, t);
+    osc.frequency.exponentialRampToValueAtTime(base*1.7, t+0.14);
+    osc.frequency.exponentialRampToValueAtTime(base*0.85, t+0.42);
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass"; filter.frequency.value = 1100; filter.Q.value = 1.6;
+    const vol = settings.catSound === "zacht" ? 0.045 : 0.13;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t+0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t+0.48);
+    osc.connect(filter).connect(gain).connect(audioCtx.destination);
+    osc.start(t); osc.stop(t+0.5);
+  }catch(e){}
+}
+$("catBtn").addEventListener("click", e=>{
+  counts.catTaps++; saveCounts();
+  meow(); sparkles(e.clientX, e.clientY);
+  const b = $("catBtn"); b.classList.remove("wiggle"); void b.offsetWidth; b.classList.add("wiggle");
+  $("catHint").textContent = ["Miauw!","Nog een keer!","Sparkles!","Wat leuk!"][counts.catTaps % 4];
+});
+$("sparkBtn").addEventListener("click", e=>{
+  counts.sparkleTaps++; saveCounts(); sparkles(e.clientX, e.clientY);
+});
+
+/* ---------- stem ---------- */
+function speak(text){
+  if (!settings.voice || !("speechSynthesis" in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "nl-NL"; u.rate = 0.85; u.pitch = 1.05;
+    const v = speechSynthesis.getVoices().find(v=>v.lang && v.lang.toLowerCase().startsWith("nl"));
+    if (v) u.voice = v;
+    window._utt = u;
+    setTimeout(()=>speechSynthesis.speak(u), 60);
+  }catch(e){}
+}
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+
+/* ---------- plaatjes ---------- */
+const grid = $("picGrid");
+PICTURES.forEach(([word, emoji])=>{
+  const b = document.createElement("button");
+  b.className = "pic"; b.innerHTML = `<span class="e">${emoji}</span><span class="w">${word}</span>`;
+  b.addEventListener("click", e=>openPicture(word, emoji, e));
+  grid.appendChild(b);
+});
+let curPic = null;
+function openPicture(word, emoji, e){
+  curPic = {word, emoji};
+  counts.pictures[word] = (counts.pictures[word]||0)+1; saveCounts();
+  $("picBig").textContent = emoji;
+  $("picWord").textContent = word;
+  show("picture");
+  sparkles(e?.clientX, e?.clientY);
+  celebrate($("picPuppet"));
+  speak(word);
+}
+$("picAgain").addEventListener("click", e=>{
+  if (!curPic) return;
+  sparkles(e.clientX, e.clientY); celebrate($("picPuppet")); speak(curPic.word);
+});
+$("picBack").addEventListener("click", ()=>show("pictures"));
+$("picHome").addEventListener("click", ()=>show(settings.lock && settings.defaultVariant!=="home" ? settings.defaultVariant : "home"));
+
+/* ---------- samen: ballonnen ---------- */
+function modeUI(){
+  document.querySelectorAll(".modeBtn").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset.mode === settings.mode)));
+  $("modeNote").textContent = settings.mode === "NmG"
+    ? "NmG: Nederlands praten, tik een ballon en het woord wordt uitgesproken."
+    : "NGT: ballonnen zijn Nederlandse ondertitel; de app spreekt niet woord-voor-woord uit.";
+  $("signNote").textContent = "Gebaar nog niet ingebouwd — eerst een gecontroleerde gebarenbron en advies over NGT/NmG nodig.";
+}
+document.querySelectorAll(".modeBtn").forEach(b=>b.addEventListener("click", ()=>{
+  settings.mode = b.dataset.mode; saveSettings("Stand: " + settings.mode + " ✓"); modeUI();
+}));
+function makeBalloons(){
+  const words = $("sentence").value.trim().split(/\s+/).filter(Boolean)
+    .map(w=>w.replace(/[.!?,;:]+$/,"")).filter(Boolean);
+  const box = $("balloons"); box.innerHTML = "";
+  $("togetherWord").textContent = "";
+  if (!words.length){ toast("Typ eerst een zin"); return; }
+  words.forEach(w=>{
+    const b = document.createElement("button");
+    b.className = "balloon"; b.textContent = w;
+    b.addEventListener("click", e=>{
+      box.querySelectorAll(".balloon").forEach(x=>x.classList.remove("sel"));
+      b.classList.add("sel");
+      counts.balloons++; saveCounts();
+      $("togetherWord").textContent = w;
+      sparkles(e.clientX, e.clientY);
+      celebrate($("togetherPuppet"));
+      if (settings.mode === "NmG") speak(w);
+    });
+    box.appendChild(b);
+  });
+}
+$("makeBalloons").addEventListener("click", makeBalloons);
+$("playSentence").addEventListener("click", ()=>{
+  const s = $("sentence").value.trim();
+  if (!s){ toast("Typ eerst een zin"); return; }
+  if (settings.mode === "NGT"){ toast("NGT-zin gebaren kan nog niet — gebaren nog niet ingebouwd"); return; }
+  if (!settings.voice){ toast("Stem staat uit (volwassenenscherm)"); return; }
+  speak(s); celebrate($("togetherPuppet"));
+});
+
+/* microfoon alleen na tik */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) $("micNote").textContent = "Inspreken kan niet in deze browser — typen kan altijd. Op het toetsenbord zit vaak ook een microfoonknop.";
+let recog = null;
+$("micBtn").addEventListener("click", ()=>{
+  if (!SR){ toast("Inspreken kan niet in deze browser, typ de zin"); $("sentence").focus(); return; }
+  if (recog){ recog.stop(); return; }
+  recog = new SR();
+  recog.lang = "nl-NL"; recog.interimResults = true; recog.maxAlternatives = 1;
+  const btn = $("micBtn");
+  recog.onstart = ()=>{ btn.classList.add("micLive"); btn.textContent = "🔴 Luisteren… tik om te stoppen"; };
+  recog.onresult = ev=>{
+    let txt = "";
+    for (const r of ev.results) txt += r[0].transcript;
+    $("sentence").value = txt;
+    if (ev.results[ev.results.length-1].isFinal) makeBalloons();
+  };
+  recog.onerror = ev=>{
+    $("micNote").textContent = ev.error === "not-allowed"
+      ? "Microfoon is niet toegestaan — typ de zin, dat kan altijd."
+      : "Inspreken lukte niet — typ de zin, dat kan altijd.";
+  };
+  recog.onend = ()=>{ btn.classList.remove("micLive"); btn.textContent = "🎤 Spreek in"; recog = null; };
+  try{ recog.start(); }catch(e){ recog = null; }
+});
+
+/* ---------- volwassenenscherm: tandwieltje + pincode ---------- */
+const PIN_KEY = "gml-pin-v1";
+async function hashPin(pin, salt){
+  const text = salt + ":" + pin;
+  if (crypto?.subtle){
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  let x = 0x811c9dc5;
+  for (const ch of text){ x ^= ch.codePointAt(0); x = Math.imul(x, 0x01000193); }
+  return "fnv" + (x>>>0).toString(16);
+}
+function storedPin(){ try{ return JSON.parse(localStorage.getItem(PIN_KEY)); }catch(e){ return null; } }
+let pinFlow = null, pinEntry = "";
+function pinUI(){
+  const titles = {
+    set1:["Kies een code","4 cijfers, alleen voor volwassenen"],
+    set2:["Nog een keer","Voer dezelfde code nog een keer in"],
+    enter:["Code invoeren","Alleen voor volwassenen"],
+    change1:["Nieuwe code","Kies 4 nieuwe cijfers"],
+    change2:["Nog een keer","Voer de nieuwe code nog een keer in"]
+  };
+  const [t,s] = titles[pinFlow] || titles.enter;
+  $("pinTitle").textContent = t; $("pinSub").textContent = s;
+  [...$("pinDots").children].forEach((d,i)=>d.classList.toggle("full", i < pinEntry.length));
+}
+function openPin(purpose){
+  pinFlow = purpose; pinEntry = ""; $("pinMsg").textContent = "";
+  show("pin"); pinUI();
+}
+$("adultBtn").addEventListener("click", ()=> openPin(storedPin() ? "enter" : "set1"));
+$("pinCancel").addEventListener("click", ()=>{ pinFlow=null; pinEntry=""; show("home"); });
+$("changePin").addEventListener("click", ()=> openPin("change1"));
+const keypad = $("keypad");
+["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach(k=>{
+  const b = document.createElement("button");
+  b.className = "key"; b.textContent = k;
+  if (!k){ b.style.visibility = "hidden"; }
+  b.addEventListener("click", ()=>pinKey(k));
+  keypad.appendChild(b);
+});
+async function pinKey(k){
+  if (!pinFlow || !k) return;
+  if (k === "⌫"){ pinEntry = pinEntry.slice(0,-1); pinUI(); return; }
+  if (pinEntry.length >= 4) return;
+  pinEntry += k; pinUI();
+  if (pinEntry.length < 4) return;
+  const entered = pinEntry; pinEntry = "";
+  await waitPin();
+  if (pinFlow === "set1" || pinFlow === "change1"){
+    pinFlow = pinFlow === "set1" ? "set2" : "change2";
+    pinFlowFirst = entered; $("pinMsg").textContent = ""; pinUI(); return;
+  }
+  if (pinFlow === "set2" || pinFlow === "change2"){
+    if (entered !== pinFlowFirst){
+      pinFlow = pinFlow === "set2" ? "set1" : "change1"; pinFlowFirst = "";
+      $("pinMsg").textContent = "Dat was niet dezelfde code. Kies opnieuw."; pinUI(); return;
+    }
+    const salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const hash = await hashPin(entered, salt);
+    try{ localStorage.setItem(PIN_KEY, JSON.stringify({salt, hash})); }catch(e){}
+    const wasChange = pinFlow === "change2";
+    pinFlow = null; pinFlowFirst = "";
+    renderCounts(); show("adult");
+    toast(wasChange ? "Nieuwe code opgeslagen ✓" : "Code opgeslagen ✓");
+    return;
+  }
+  if (pinFlow === "enter"){
+    const rec = storedPin();
+    if (rec && await hashPin(entered, rec.salt) === rec.hash){
+      pinFlow = null; renderCounts(); show("adult");
+    } else {
+      $("pinMsg").textContent = "Dat klopt niet. Probeer het rustig opnieuw.";
+      pinUI();
+    }
+  }
+}
+let pinFlowFirst = "";
+function waitPin(){ return new Promise(r=>setTimeout(r,180)); }
+
+/* ---------- volwassenen-instellingen ---------- */
+function segUI(id, attr, value){
+  document.querySelectorAll("#"+id+" button").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset[attr] === value)));
+}
+function adultUI(){
+  segUI("defaultSeg","def",settings.defaultVariant);
+  segUI("catSoundSeg","cs",settings.catSound);
+  segUI("sparkSeg","sp",settings.sparkles);
+  segUI("voiceSeg","v",settings.voice ? "aan" : "uit");
+  segUI("wakeSeg","w",settings.wake ? "aan" : "uit");
+  $("lockBtn").setAttribute("aria-pressed", String(settings.lock));
+  $("lockBtn").textContent = settings.lock ? "Startvariant vergrendeld ✓" : "Startvariant vergrendelen";
+}
+document.querySelectorAll("#defaultSeg button").forEach(b=>b.addEventListener("click", ()=>{
+  settings.defaultVariant = b.dataset.def; saveSettings("Opgeslagen ✓"); adultUI(); applyLock();
+}));
+$("lockBtn").addEventListener("click", ()=>{
+  settings.lock = !settings.lock;
+  saveSettings(settings.lock ? "Vergrendeld ✓" : "Ontgrendeld ✓"); adultUI(); applyLock();
+});
+document.querySelectorAll("#catSoundSeg button").forEach(b=>b.addEventListener("click", ()=>{
+  settings.catSound = b.dataset.cs; saveSettings("Opgeslagen ✓"); adultUI(); meow();
+}));
+document.querySelectorAll("#sparkSeg button").forEach(b=>b.addEventListener("click", ()=>{
+  settings.sparkles = b.dataset.sp; saveSettings("Opgeslagen ✓"); adultUI(); sparkles();
+}));
+document.querySelectorAll("#voiceSeg button").forEach(b=>b.addEventListener("click", ()=>{
+  settings.voice = b.dataset.v === "aan"; saveSettings("Opgeslagen ✓"); adultUI();
+  if (settings.voice) speak("Stem aan");
+}));
+document.querySelectorAll("#wakeSeg button").forEach(b=>b.addEventListener("click", async ()=>{
+  settings.wake = b.dataset.w === "aan"; saveSettings("Opgeslagen ✓"); adultUI(); applyWake();
+}));
+
+/* scherm aan houden, alleen als volwassene het aanzet */
+let wakeLock = null;
+async function applyWake(){
+  try{
+    if (settings.wake && "wakeLock" in navigator){
+      wakeLock = await navigator.wakeLock.request("screen");
+      $("wakeNote").textContent = "Scherm blijft aan zolang de app open is.";
+    } else {
+      if (wakeLock){ await wakeLock.release(); wakeLock = null; }
+      $("wakeNote").textContent = settings.wake
+        ? "Deze browser staat scherm-aan niet toe."
+        : "Alleen als de browser het toestaat.";
+    }
+  }catch(e){ $("wakeNote").textContent = "Deze browser staat scherm-aan niet toe."; }
+}
+document.addEventListener("visibilitychange", ()=>{
+  if (document.visibilityState === "visible" && settings.wake) applyWake();
+});
+
+/* tellingen */
+function renderCounts(){
+  const rows = [
+    ["Kat & Sparkles geopend", counts.variants.cat],
+    ["Plaatjes geopend", counts.variants.pictures],
+    ["Samen geopend", counts.variants.together],
+    ["Kat aangetikt", counts.catTaps],
+    ["Sparkles-knop", counts.sparkleTaps],
+    ["Woordballonnen aangetikt", counts.balloons],
+    ...PICTURES.map(([w,e])=>[e+" "+w, counts.pictures[w]||0])
+  ];
+  $("countsTable").innerHTML = rows.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+}
+let resetArm = false;
+$("resetCounts").addEventListener("click", ()=>{
+  if (!resetArm){
+    resetArm = true;
+    $("resetCounts").textContent = "Zeker weten? Tik nog een keer";
+    setTimeout(()=>{ resetArm=false; $("resetCounts").textContent="Tellingen wissen"; }, 4000);
+    return;
+  }
+  counts = {variants:{cat:0,pictures:0,together:0}, catTaps:0, sparkleTaps:0, balloons:0, pictures:{}};
+  saveCounts(); renderCounts(); resetArm = false;
+  $("resetCounts").textContent = "Tellingen wissen";
+  toast("Tellingen gewist ✓");
+});
+
+/* ---------- start ---------- */
+modeUI(); adultUI(); renderCounts();
+const param = new URLSearchParams(location.search).get("screen");
+const startScreen = ["home","cat","pictures","together"].includes(param) ? param
+  : (settings.defaultVariant || "home");
+show(startScreen, false);
+try{ history.replaceState({screen:startScreen}, "", "#"+startScreen); }catch(e){}
+if (settings.wake) applyWake();
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").then(reg=>reg.update()).catch(()=>{});
+}
+</script>
+</body>
+</html>
