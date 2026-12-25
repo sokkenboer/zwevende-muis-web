@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v2.5 (fase 3 + kleur blauw/roze/paars).
+/* Zwevende Muis hoofdscherm web v2.6 (typen in gesprek-omhulsel).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '2.5';
+var WEB_VERSIE = '2.6';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -99,12 +99,21 @@ function standBadge(stand) {
   return standKleur(stand) === 'roze'
     ? '\uD83C\uDF38' : '';
 }
+/* v2.6 Robert: bij Muse geen typen mogelijk.
+   Omhulsel altijd zichtbaar met typeveld, ook
+   zonder lopend gesprek; typen start dan Muse. */
 function gesprekZichtbaar(gesprek) {
-  if (!gesprek) return false;
-  return !!gesprek.bezig ||
-    (Array.isArray(gesprek.bubbels) &&
-      gesprek.bubbels.length > 0) ||
-    !!String(gesprek.status || '').trim();
+  return true;
+}
+function typTekstSchoon(tekst) {
+  var t = String(tekst || '').trim();
+  return t.length > 2000 ? t.slice(0, 2000) : t;
+}
+function typPlaceholder(gesprek) {
+  var stand = standKleur(gesprek && gesprek.stand);
+  if (stand === 'paars') return 'Typ aan Muse\u2026';
+  if (stand === 'roze') return 'Typ\u2026 \uD83C\uDF38';
+  return 'Typ aan muisje\u2026';
 }
 function bubbelKlasse(vanRobert) {
   return 'bubbel ' + (vanRobert ? 'robert' : 'muis');
@@ -137,7 +146,9 @@ if (typeof module !== 'undefined' && module.exports) {
     standBadge: standBadge,
     gesprekZichtbaar: gesprekZichtbaar,
     bubbelKlasse: bubbelKlasse,
-    gesprekStatusTekst: gesprekStatusTekst};
+    gesprekStatusTekst: gesprekStatusTekst,
+    typTekstSchoon: typTekstSchoon,
+    typPlaceholder: typPlaceholder};
 }
 if (typeof document !== 'undefined') {
   var staat = {stappen: [], totaal: 0, stapNr: 1,
@@ -273,6 +284,8 @@ if (typeof document !== 'undefined') {
       gesprekStatusTekst(g);
     el('gesprekStop').style.display = g.bezig
       ? 'block' : 'none';
+    el('gesprekTypVeld').placeholder =
+      typPlaceholder(g);
     var bakBubbels = el('gesprekBubbels');
     bakBubbels.textContent = '';
     (g.bubbels || []).forEach(function (bubbel) {
@@ -575,6 +588,52 @@ if (typeof document !== 'undefined') {
   el('tabletKnop').addEventListener('click', function () {
     apparaatTik('tablet');
   });
+  /* v2.6 typen: veld + Enter/verzendknop via brug
+     typTekst naar Android bestaande route (Muse-
+     opdracht paars, Live getypte tekst anders).
+     Bubbel meteen zichtbaar; Android-staat vervangt
+     hem daarna door dezelfde bubbel. Geen codes:
+     tekst gaat alleen naar Android, web bewaart/
+     logt/verstuurt niets zelf. Oudere APK zonder
+     typTekst: eerlijke update-melding, tekst blijft
+     in het veld staan. */
+  function verstuurTypTekst() {
+    var veld = el('gesprekTypVeld');
+    var tekst = typTekstSchoon(veld.value);
+    if (!tekst) {
+      toonStatus('Typ eerst iets.', true, true);
+      veld.focus();
+      return;
+    }
+    var b = brug();
+    if (!b || typeof b.typTekst !== 'function') {
+      toonStatus('Update de app om vanuit dit ' +
+        'scherm te typen.', true, true);
+      return;
+    }
+    if (!commando('typTekst', tekst)) return;
+    veld.value = '';
+    if (!staat.gesprek) {
+      staat.gesprek = {bubbels: [], status: '',
+        stand: 'blauw', bezig: false, modus: ''};
+    }
+    if (!Array.isArray(staat.gesprek.bubbels)) {
+      staat.gesprek.bubbels = [];
+    }
+    staat.gesprek.bubbels.push(
+      {vanRobert: true, tekst: tekst});
+    render();
+    veld.focus();
+  }
+  el('gesprekVerzend').addEventListener('click',
+    verstuurTypTekst);
+  el('gesprekTypVeld').addEventListener('keydown',
+    function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        verstuurTypTekst();
+      }
+    });
   /* Rood kruis/stop: Android stopt het gesprek,
      bubbels weg, stand terug blauw standaard.
      Oudere APK zonder sluitGesprek: eerlijke

@@ -1,14 +1,14 @@
-# Zwevende Muis hoofdscherm web v2.5 (fase 3 + kleur blauw/roze/paars)
+# Zwevende Muis hoofdscherm web v2.6 (typen in gesprek-omhulsel)
 Alleen voor Robert Reestman, niet publiceren/promoten.
-Webscherm in de APK (v7.4): secties Ochtend/Toestemmingen/
+Webscherm in de APK (v7.7): secties Ochtend/Toestemmingen/
 Analyse/Sleutel/Update/Microfoon openen en sluiten IN web,
 plus gesprek-omhulsel: bubbels (groen rechts/donker links),
-status en stand (paars standaard, roze persoonlijk met
+status en stand (blauw standaard, roze persoonlijk met
 bloemetje, geen persoonsnaam ooit in beeld) komen via de
 brug uit Android. Live/Praat-knoppen en rood kruis/Stop in
 web sturen brugcommando's; stem, herkenning en TTS blijven
 Android. Sluiten/stop wist bubbels en zet de stand terug
-op paars; opnieuw openen begint standaard. Oudere APK
+op blauw; opnieuw openen begint standaard. Oudere APK
 zonder sluitGesprek krijgt een eerlijke update-melding.
 Inhoud komt via de brug als status (ja/nee/waarden, nooit
 codes); knoppen in de secties sturen brugcommando's naar de
@@ -28,3 +28,18 @@ Sleutel halen linkt extern naar Google AI Studio.
 Geen internet: eerlijke melding in web en Android-terugval.
 Schakelaar webscherm uit = Android-hoofdscherm terugval.
 Ontworpen door Robert Reestman.
+
+v2.6 typen (Robert: bij Muse geen typen mogelijk):
+omhulsel altijd zichtbaar met typeveld + Verzenden
+(Enter werkt ook), placeholder per stand (paars
+Typ aan Muse, roze bloemetje zonder naam, blauw
+Typ aan muisje). Verzenden stuurt brugcommando
+typTekst naar Android bestaande route: Muse-modus
+naar Muse-opdracht, lopend Live naar getypte
+Live-tekst, zonder gesprek Muse-typen starten
+(paars, geen overlay/microfoon nodig). Bubbel
+meteen zichtbaar in web, Android-staat vervangt
+hem door dezelfde bubbel. Tekst alleen naar
+Android; web bewaart/logt/verstuurt niets zelf,
+geen codes. Oudere APK zonder typTekst: eerlijke
+update-melding, tekst blijft in het veld.

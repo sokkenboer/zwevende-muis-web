@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>Zwevende Muis v2.5 web</title>
+<title>Zwevende Muis v2.6 web</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 body{background:#0f172a;color:#e8eaed;font-family:system-ui,-apple-system,sans-serif;
@@ -83,11 +83,19 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 .bubbel.muis{align-self:flex-start;background:#1e293b;color:#e8eaed;
  border-top-left-radius:4px}
 #gesprekStop{display:none;background:#b91c1c}
+#gesprekTypRij{display:flex;gap:8px;margin-top:10px}
+#gesprekTypVeld{flex:1;background:#1e1f26;color:#e8eaed;
+ border:1px solid #3c4043;border-radius:999px;padding:14px 20px;
+ font-size:17px;font-family:inherit;min-height:54px;min-width:0}
+#gesprekTypVeld::placeholder{color:#9aa0a6}
+#gesprekVerzend{background:linear-gradient(90deg,#5b8cff,#2563eb);
+ color:#fff;border-radius:999px;padding:14px 20px;font-size:17px;
+ font-weight:700;min-height:54px;flex:none}
 #apkVersie{text-align:center;color:#64748b;font-size:12px;padding-top:4px}
 </style>
 </head>
 <body>
-<h1>Zwevende Muis v2.5 web</h1>
+<h1>Zwevende Muis v2.6 web</h1>
 <div class="rij">
  <button class="pil" id="liveKnop">🎤 Live</button>
  <button class="pil" id="claudeKnop">💬 Muse</button>
@@ -100,6 +108,13 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
   <button id="gesprekSluit" aria-label="Gesprek sluiten">✕</button>
  </div>
  <div id="gesprekBubbels"></div>
+ <div id="gesprekTypRij">
+  <input id="gesprekTypVeld" type="text"
+   placeholder="Typ aan muisje…"
+   autocomplete="off" autocapitalize="sentences"
+   enterkeyhint="send" aria-label="Typen">
+  <button id="gesprekVerzend">➤ Verzenden</button>
+ </div>
  <button class="breed" id="gesprekStop">⏹ Stop gesprek</button>
 </div>
 <div id="status" role="status"></div>
@@ -186,7 +201,7 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
  <button class="apparaat" id="tabletKnop">Tablet</button>
 </div>
 <footer>Ontworpen door Robert Reestman</footer>
-<div id="apkVersie">APK v7.6</div>
-<script src="app.js?v=2.4"></script>
+<div id="apkVersie">APK v7.7</div>
+<script src="app.js?v=2.6"></script>
 </body>
 </html>

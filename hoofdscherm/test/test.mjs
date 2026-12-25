@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='2.5','versie');
+ok(app.WEB_VERSIE==='2.6','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -39,10 +39,10 @@ ok(app.wijzigLabel('Deelcode',true)==='Deelcode wijzigen  ✓','deelcode wijzige
 ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje');
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-for (const t of ['Zwevende Muis','v2.5 web','🎤 Live','💬 Muse','Praat met Muse',
+for (const t of ['Zwevende Muis','v2.6 web','🎤 Live','💬 Muse','Praat met Muse',
   '✓ Klaar, volgende stap','Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
-  'Ontworpen door Robert Reestman','APK v7.6',
+  'Ontworpen door Robert Reestman','APK v7.7',
   'paneel-ochtend','paneel-toestemmingen','paneel-analyse','paneel-sleutel',
   'paneel-update','paneel-microfoon',
   'Voer hier de deelcode van de Shopping List in',
@@ -85,7 +85,7 @@ ok(js.includes('aria-expanded'),'aria-expanded secties');
 new Function(js.replace(/'use strict';/,''));
 ok(true,'app.js parseert');
 /* v7.2 exact Robert screenshot 13:39, v2.3 titel */
-ok(html.includes('<h1>Zwevende Muis v2.5 web</h1>'),'titel volledig v2.3');
+ok(html.includes('<h1>Zwevende Muis v2.6 web</h1>'),'titel volledig v2.3');
 ok(html.includes('clamp(21px,6.5vw,30px)'),'titel past op scherm');
 ok(!html.includes('&nbsp;&nbsp;&nbsp;'),'geen nbsp-titel afkapping');
 ok(js.includes('BEZIG_MS = 4000'),'Bezig timeout');
@@ -103,8 +103,8 @@ ok(!app.zonderNaam('Hallo Fleur').includes('Fleur'),'naam gemaskeerd');
 ok(app.zonderNaam('Hallo Fleur').includes('\u{1F338}'),'naam wordt bloemetje');
 ok(app.gesprekZichtbaar({bezig:true,bubbels:[]}),'zichtbaar bezig');
 ok(app.gesprekZichtbaar({bezig:false,bubbels:[{tekst:'hoi'}]}),'zichtbaar bubbel');
-ok(!app.gesprekZichtbaar({bezig:false,bubbels:[],status:''}),'leeg onzichtbaar');
-ok(!app.gesprekZichtbaar(null),'null onzichtbaar');
+ok(app.gesprekZichtbaar({bezig:false,bubbels:[],status:''}),'v2.6 omhulsel altijd zichtbaar typen');
+ok(app.gesprekZichtbaar(null),'v2.6 omhulsel zichtbaar zonder gesprek');
 ok(app.bubbelKlasse(true)==='bubbel robert','bubbel rechts groen');
 ok(app.bubbelKlasse(false)==='bubbel muis','bubbel links donker');
 ok(app.gesprekStatusTekst({status:'Fleur luistert'})==='\u{1F338} luistert','status zonder naam');
@@ -129,4 +129,19 @@ ok(app.stapUrl({url:'http://x'})==='','stap url alleen https');
 ok(app.stapOpenStatus({url:'https://drive.google.com/x'})==='Drive opent\u2026','drive status');
 ok(js.includes("el('stapDetail').addEventListener('click', stapTik)"),'detail aanklikbaar');
 ok(js.includes('Tik om te openen'),'detail hint');
+/* v2.6 typen Robert: bij Muse geen typen mogelijk */
+ok(app.typTekstSchoon('  hoi Robbie  ')==='hoi Robbie','typtekst schoon');
+ok(app.typTekstSchoon('   ')==='','typtekst leeg');
+ok(app.typTekstSchoon(null)==='','typtekst null');
+ok(app.typTekstSchoon('x'.repeat(3000)).length===2000,'typtekst max 2000');
+ok(app.typPlaceholder({stand:'paars'}).includes('Muse'),'placeholder paars Muse');
+ok(app.typPlaceholder({stand:'roze'}).includes('\u{1F338}'),'placeholder roze bloemetje');
+ok(!app.typPlaceholder({stand:'roze'}).includes('Fleur'),'placeholder geen naam');
+ok(app.typPlaceholder({stand:'blauw'}).includes('muisje'),'placeholder blauw muisje');
+for (const t of ['gesprekTypVeld','gesprekVerzend','Verzenden','enterkeyhint="send"'])
+  ok(html.includes(t),'html typen '+t);
+for (const c of ['typTekst','verstuurTypTekst','gesprekTypVeld','gesprekVerzend',
+  "e.key === 'Enter'",'Update de app om vanuit dit'])
+  ok(js.includes(c),'js typen '+c);
+ok(js.includes('vanRobert: true, tekst: tekst'),'typbubbel meteen zichtbaar');
 console.log('hoofdscherm web tests OK:',n);
