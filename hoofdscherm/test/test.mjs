@@ -160,14 +160,19 @@ for (const s of ['max-height:75dvh','overflow-y:auto',
   '#gesprekKop{display:flex'])
   ok(html.includes(s),'html v3.3 '+s);
 ok(js.includes("? 'flex' : 'none'"),'gesprekbak flex scroll');
-const kruisBlok = js.slice(js.indexOf("el('gesprekSluit')"));
+const kruisBlok = js.slice(js.lastIndexOf("el('gesprekSluit')"));
 ok(kruisBlok.indexOf("commando('openClaude')") < kruisBlok.indexOf('render();'),'kruisje commando voor render direct chat');
 ok(app.tekstvakKaal()===true,'v3.3 tekstvak kaal');
 ok(JSON.stringify(app.tekstvakIconen())==='["potlood","microfoon"]','v3.3 alleen potlood+microfoon');
 ok(!html.includes('Verzenden') && !html.includes('Typ aan Muse'),'v3.3 geen tekst in tekstvak');
 ok(js.includes("commando('micTekstvak')"),'v3.3 microfoon dicteren brug');
-ok(app.kruisjeRechtsbovenInTekstvak()===true,'v3.3 X rechtsboven in tekstvak');
+ok(app.kruisjeRechtsbovenInTekstvak(true)===true,'v3.3 X rechtsboven in tekstvak');
+ok(app.kruisjeRechtsbovenInTekstvak(false)===false,'openen geen X');
+ok(app.openenAlleenPotloodMicrofoon(true,false)===true,'openen alleen potlood+microfoon');
+ok(app.swipeTerugNaarMuis(100,false)===true,'swipe terug Muis');
+ok(js.includes('typVeldOpen'),'potlood opent veld');
 ok(html.includes('justify-content:flex-end'),'v3.3 X rechts in kop');
 ok(html.includes('#gesprekSluit{margin-left:auto'),'v3.3 X helemaal rechts zichtbaar');
 ok(html.indexOf('id="gesprekBak"') < html.indexOf('id="gesprekSluit"') && html.indexOf('id="gesprekSluit"') < html.indexOf('id="gesprekBubbels"'),'v3.3 X in tekstvak boven bubbels');
+ok(app.zonderNaam('Muse: Hallo Robbie')==='Hallo Robbie','v3.3 geen Muse: ervoor alleen antwoord');
 console.log('hoofdscherm web tests OK:',n);

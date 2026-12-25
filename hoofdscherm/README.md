@@ -63,3 +63,5 @@ Tekstvak kaal: alleen potlood + microfoon, geen status/tekst/verzenden, kruisje 
 
 ## v3.3 (2026-12-25)
 Robert foto v8.5 kaal vak werkt: X rechtsboven IN het tekstvak, helemaal zichtbaar, direct naar Muse-chat. Alleen potlood + microfoon, geen tekst.
+
+v3.3 vervolg: openen alleen potlood+microfoon, potlood opent veld+X, swipe omlaag terug Muis.

@@ -88,8 +88,11 @@ function wijzigLabel(wat, vinkje) {
    Live/Praat/sluit-commando's. Geen persoonsnaam
    ooit in beeld: maskeren tot bloemetje. */
 function zonderNaam(tekst) {
+  /* v3.3 Robert: geen "Muse:" ervoor,
+     alleen antwoord zelf in bubbel. */
   return String(tekst || '').replace(
-    /\bFleur\b/gi, '\uD83C\uDF38');
+    /\bFleur\b/gi, '\uD83C\uDF38').replace(
+    /^\s*(Muse|\uD83C\uDF38)\s*:\s*/, '');
 }
 function standKleur(stand) {
   return (stand === 'roze' || stand === 'paars')
@@ -133,8 +136,14 @@ function praatKnopBovenZichtbaar() { return true; }
 /* v3.3 Robert foto v8.5: X rechtsboven IN
    het kale tekstvak, helemaal zichtbaar,
    direct chat. Alleen potlood+microfoon. */
-function kruisjeRechtsbovenInTekstvak() {
-  return true;
+function kruisjeRechtsbovenInTekstvak(typVeldOpen) {
+  return !!typVeldOpen;
+}
+function openenAlleenPotloodMicrofoon(open, typVeldOpen) {
+  return !!open && !typVeldOpen;
+}
+function swipeTerugNaarMuis(dy, typVeldOpen) {
+  return !typVeldOpen && dy > 70;
 }
 function gesprekZichtbaar(gesprek) {
   if (!gesprek) return false;
@@ -187,6 +196,8 @@ if (typeof module !== 'undefined' && module.exports) {
       praatKnopBovenZichtbaar,
     kruisjeRechtsbovenInTekstvak:
       kruisjeRechtsbovenInTekstvak,
+    openenAlleenPotloodMicrofoon: openenAlleenPotloodMicrofoon,
+    swipeTerugNaarMuis: swipeTerugNaarMuis,
     bubbelKlasse: bubbelKlasse,
     gesprekStatusTekst: gesprekStatusTekst};
 }
@@ -205,6 +216,7 @@ if (typeof document !== 'undefined') {
       stand: 'blauw', bezig: false, modus: ''}};
   var detailOpen = false, statusTimer = null;
   var tekstvakOpen = tekstvakOpenBijOpenen();
+  var typVeldOpen = false;
   var openSectieNaam = '';
   var sleutelWijzigen = false, deelcodeWijzigen = false;
   var laatsteMelding = null;
@@ -320,6 +332,8 @@ if (typeof document !== 'undefined') {
       : standKleur(g.stand);
     el('gesprekTypRij').style.display = tekstvakZichtbaar(tekstvakOpen)
       ? 'flex' : 'none';
+    el('gesprekTypVeld').style.display = typVeldOpen ? '' : 'none';
+    el('gesprekSluit').style.display = typVeldOpen ? '' : 'none';
     el('praatKnop').setAttribute('aria-expanded',
       tekstvakOpen ? 'true' : 'false');
     /* v3.3 kaal: geen badge/status/tekst. */
@@ -469,7 +483,7 @@ if (typeof document !== 'undefined') {
     /* v3.0 geen gesprek bezig = tekstvak dicht,
        nooit standaard open bij openen. */
     if (!staat.gesprek || !staat.gesprek.bezig) {
-      tekstvakOpen = false;
+      tekstvakOpen = false; typVeldOpen = false;
     }
     } catch (e) { /* oude staat blijft staan */ }
     render();
@@ -484,7 +498,7 @@ if (typeof document !== 'undefined') {
     }
   };
   window.muisTekstvakDicht = function () {
-    tekstvakOpen = false;
+    tekstvakOpen = false; typVeldOpen = false;
     render();
   };
   el('liveKnop').addEventListener('click', function () {
@@ -496,10 +510,11 @@ if (typeof document !== 'undefined') {
   el('praatKnop').addEventListener('click', function () {
     tekstvakOpen = praatTekstvakToggle(tekstvakOpen);
     if (tekstvakOpen) {
+      typVeldOpen = false;
       commando('openPraatMetMuse');
       render();
-      el('gesprekTypVeld').focus();
     } else {
+      typVeldOpen = false;
       /* Klik dicht: gesprek/muisje sluiten,
          nooit opnieuw (paars) openen. */
       commando('sluitGesprek');
@@ -520,7 +535,23 @@ if (typeof document !== 'undefined') {
   el('gesprekMic').addEventListener('click',
     function () { commando('micTekstvak'); });
   el('gesprekPotlood').addEventListener('click',
-    function () { el('gesprekTypVeld').focus(); });
+    function () {
+      typVeldOpen = !typVeldOpen; render();
+      if (typVeldOpen) el('gesprekTypVeld').focus();
+    });
+  var swipeStartY = null;
+  el('gesprekBak').addEventListener('touchstart', function (e) {
+    swipeStartY = e.touches[0].clientY;
+  }, {passive: true});
+  el('gesprekBak').addEventListener('touchend', function (e) {
+    if (swipeStartY === null) return;
+    var dy = e.changedTouches[0].clientY - swipeStartY;
+    swipeStartY = null;
+    if (swipeTerugNaarMuis(dy, typVeldOpen)) {
+      tekstvakOpen = false; typVeldOpen = false;
+      commando('sluitGesprek'); render();
+    }
+  }, {passive: true});
   el('gesprekTypVeld').addEventListener('keydown',
     function (e) { if (e.key === 'Enter') verstuurTypTekst(); });
   el('zweefKnop').addEventListener('click', function () {
@@ -687,7 +718,7 @@ if (typeof document !== 'undefined') {
       if (tekstvakOpen) {
         /* v3.1 kruisje direct chat, geen
            vertraging: commando eerst. */
-        tekstvakOpen = false;
+        tekstvakOpen = false; typVeldOpen = false;
         commando('openClaude');
         render();
         return;
