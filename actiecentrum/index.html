@@ -54,12 +54,16 @@ a.klein{text-decoration:none;display:inline-block}
 .keuze button{flex:1;background:#1e293b;color:#fff;border:2px solid transparent;
  border-radius:12px;padding:15px;font-size:16px;cursor:pointer}
 .keuze button.aan{border-color:#38bdf8}
-#sleutelVeld{width:100%;background:#1e293b;color:#fff;border:0;border-radius:12px;
+#sleutelVeld,#deelcodeVeld{width:100%;background:#1e293b;color:#fff;border:0;border-radius:12px;
  padding:14px;font-size:16px;margin-bottom:10px}
+#bubbels{display:flex;flex-direction:column;gap:8px;padding:10px 0;overflow-y:auto}
+.bubbel{max-width:82%;border-radius:14px;padding:12px;font-size:16px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.bubbel.eigen{background:#14532d;align-self:flex-end}
+.bubbel.gemini{background:#1e293b;align-self:flex-start}
 </style>
 </head>
 <body>
-<header><h1 id="titel">Actiecentrum&nbsp;&nbsp;<span class="versie">v1.4 web</span></h1><div id="teller" class="leeg">0</div></header>
+<header><h1 id="titel">Actiecentrum&nbsp;&nbsp;<span class="versie">v1.5 web</span></h1><div id="teller" class="leeg">0</div></header>
 <div id="fout" role="alert"></div>
 <div id="actietekst"></div>
 <main>
@@ -72,6 +76,7 @@ a.klein{text-decoration:none;display:inline-block}
  </section>
  <section id="liveScherm">
   <div id="praat">Praat maar!</div>
+  <div id="bubbels"></div>
   <div id="geminiLabel">Gemini</div>
   <div class="knoprij"><button class="klein stop" id="stopKnop">✕ Stop</button></div>
  </section>
@@ -84,14 +89,18 @@ a.klein{text-decoration:none;display:inline-block}
    <input id="sleutelVeld" type="password" placeholder="🔑 Gemini-sleutel" autocomplete="off">
    <div class="knoprij"><a class="klein" id="ophalenKnop" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔗 Sleutel ophalen</a></div>
   </div>
+  <div id="deelcodeBlok">
+   <input id="deelcodeVeld" type="password" placeholder="🛒 Shopping List-deelcode" autocomplete="off">
+  </div>
   <div class="knoprij">
    <button class="klein" id="bewaarKnop">Bewaar</button>
    <button class="klein" id="wijzigKnop" style="display:none">Sleutel wijzigen</button>
+   <button class="klein" id="wijzigDeelcodeKnop" style="display:none">Deelcode wijzigen</button>
    <button class="klein" id="terugKnop">Terug</button>
   </div>
  </section>
 </main>
-<footer>Ontworpen door Robert Reestman · v1.4 web</footer>
+<footer>Ontworpen door Robert Reestman · v1.5 web</footer>
 <script src="app.js?v=1.4"></script>
 </body>
 </html>
