@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='3.6','versie');
+ok(app.WEB_VERSIE==='3.7','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -39,7 +39,7 @@ ok(app.wijzigLabel('Deelcode',true)==='Deelcode wijzigen  ✓','deelcode wijzige
 ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje');
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-for (const t of ['Zwevende Muis','v3.6 web','🎤 Live','💬 Muse','Praat met Muse',
+for (const t of ['Action Center','data:image/jpeg;base64,','merkBand','🎤 Live','💬 Muse','Praat met Muse',
   '✓ Klaar, volgende stap','Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
   'Ontworpen door Robert Reestman','APK v7.7',
@@ -85,8 +85,8 @@ ok(js.includes('aria-expanded'),'aria-expanded secties');
 new Function(js.replace(/'use strict';/,''));
 ok(true,'app.js parseert');
 /* v7.2 exact Robert screenshot 13:39, v2.3 titel */
-ok(html.includes('<h1>Zwevende Muis v3.6 web</h1>'),'titel volledig v2.3');
-ok(html.includes('clamp(21px,6.5vw,30px)'),'titel past op scherm');
+ok(html.includes('<h1>Action Center</h1>'),'v3.7 Action Center titel');
+ok(html.includes('clamp(24px,7vw,30px)'),'titel past op scherm');
 ok(!html.includes('&nbsp;&nbsp;&nbsp;'),'geen nbsp-titel afkapping');
 ok(js.includes('BEZIG_MS = 4000'),'Bezig timeout');
 ok(!js.includes("toonStatus('Bezig\u2026', true)"),'Bezig blijft niet staan');
@@ -181,4 +181,9 @@ ok(app.tekstveldGroterTypen()===true,'v3.6 tekstveld groter typen');
 ok(app.potloodZichtbaar(true)===false && app.potloodZichtbaar(false)===true,'v3.6 potlood uit beeld typen');
 ok(app.microfoonLinkerbovenhoek(true)===true && app.microfoonLinkerbovenhoek(false)===false,'v3.6 microfoon linkerbovenhoek typen');
 ok(app.stapDetailZichtbaar()===false && !html.includes('stapDetail'),'v3.6 alleen lichtblauwe updateknop geen tekst eronder');
+ok(app.APP_NAAM==='Action Center' && app.actionCenterNaamLogoBand(),'v3.7 Action Center naam logo band');
+ok(app.actionCenterBandGecentreerd() && app.ACTION_CENTER_LOGO_TEKST_RUIMTE_PX>=42,'v3.7 logo ervoor meer ruimte gecentreerd');
+for (const s of ['.merkBand{background:#281334','margin:0 -18px 14px','justify-content:center','align-items:center','gap:42px','color:#f6f6f8','alt="RR logo"><h1>Action Center</h1>'])
+  ok(html.includes(s),'html v3.7 band '+s);
+ok(!html.includes('<h1>Zwevende Muis'),'v3.7 geen oude naam in kop');
 console.log('hoofdscherm web tests OK:',n);

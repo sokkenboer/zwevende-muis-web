@@ -65,3 +65,6 @@ Tekstvak kaal: alleen potlood + microfoon, geen status/tekst/verzenden, kruisje 
 Robert foto v8.5 kaal vak werkt: X rechtsboven IN het tekstvak, helemaal zichtbaar, direct naar Muse-chat. Alleen potlood + microfoon, geen tekst.
 
 v3.3 vervolg: openen alleen potlood+microfoon, potlood opent veld+X, swipe omlaag terug Muis.
+
+## v3.7 (2026-12-25)
+Action Center i.p.v. Zwevende Muis: origineel RR-logo ervoor, meer ruimte tussen logo en tekst, samen gecentreerd in doorgetrokken paarse band, Action Center in kleur van de logo-letters. Scherm verder zoals nu.

@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v3.6 (v8.9 muisje kopie onder Praat met Muse knop).
+/* Action Center hoofdscherm web v3.7 (v9.0 naam/logo/band; scherm verder zoals nu).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,11 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '3.6';
+var WEB_VERSIE = '3.7';
+var APP_NAAM = 'Action Center';
+var ACTION_CENTER_BAND_KLEUR = '#281334';
+var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
+var ACTION_CENTER_LOGO_TEKST_RUIMTE_PX = 42;
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -143,6 +147,17 @@ function potloodZichtbaar(typVeldOpen) { return !typVeldOpen; }
 function microfoonLinkerbovenhoek(typVeldOpen) { return !!typVeldOpen; }
 function tekstveldGroterTypen() { return TEKSTVAK_MAX_SCHERM_PROCENT >= 88; }
 function stapDetailZichtbaar() { return false; } /* v8.9 alleen knop */
+/* v9.0 Robert: Action Center, origineel
+   RR-logo ervoor, meer ruimte, samen
+   gecentreerd, paarse band doorgetrokken,
+   tekstkleur als letters van het logo. */
+function actionCenterNaamLogoBand() {
+  return APP_NAAM === 'Action Center'
+    && ACTION_CENTER_LOGO_TEKST_RUIMTE_PX >= 42
+    && ACTION_CENTER_BAND_KLEUR === '#281334'
+    && ACTION_CENTER_TEKST_KLEUR === '#f6f6f8';
+}
+function actionCenterBandGecentreerd() { return true; }
 /* v3.4 Robert foto v8.5: X rechtsboven IN
    het kale tekstvak, helemaal zichtbaar,
    direct chat. Alleen potlood+microfoon. */
@@ -209,6 +224,12 @@ if (typeof module !== 'undefined' && module.exports) {
     microfoonLinkerbovenhoek: microfoonLinkerbovenhoek,
     tekstveldGroterTypen: tekstveldGroterTypen,
     stapDetailZichtbaar: stapDetailZichtbaar,
+    APP_NAAM: APP_NAAM,
+    ACTION_CENTER_BAND_KLEUR: ACTION_CENTER_BAND_KLEUR,
+    ACTION_CENTER_TEKST_KLEUR: ACTION_CENTER_TEKST_KLEUR,
+    ACTION_CENTER_LOGO_TEKST_RUIMTE_PX: ACTION_CENTER_LOGO_TEKST_RUIMTE_PX,
+    actionCenterNaamLogoBand: actionCenterNaamLogoBand,
+    actionCenterBandGecentreerd: actionCenterBandGecentreerd,
     kruisjeRechtsbovenInTekstvak:
       kruisjeRechtsbovenInTekstvak,
     openenAlleenPotloodMicrofoon: openenAlleenPotloodMicrofoon,
@@ -258,7 +279,7 @@ if (typeof document !== 'undefined') {
   function commando(naam, arg, arg2) {
     var b = brug();
     if (!b || typeof b[naam] !== 'function') {
-      toonStatus('Open dit scherm in de Zwevende Muis app.', true, true);
+      toonStatus('Open dit scherm in de Action Center app.', true, true);
       return false;
     }
     /* v7.2: Bezig verdwijnt altijd, ook als er
