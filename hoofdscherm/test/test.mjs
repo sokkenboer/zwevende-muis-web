@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='3.4','versie');
+ok(app.WEB_VERSIE==='3.5','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -39,7 +39,7 @@ ok(app.wijzigLabel('Deelcode',true)==='Deelcode wijzigen  ✓','deelcode wijzige
 ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje');
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-for (const t of ['Zwevende Muis','v3.4 web','🎤 Live','💬 Muse','Praat met Muse',
+for (const t of ['Zwevende Muis','v3.5 web','🎤 Live','💬 Muse','Praat met Muse',
   '✓ Klaar, volgende stap','Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
   'Ontworpen door Robert Reestman','APK v7.7',
@@ -85,7 +85,7 @@ ok(js.includes('aria-expanded'),'aria-expanded secties');
 new Function(js.replace(/'use strict';/,''));
 ok(true,'app.js parseert');
 /* v7.2 exact Robert screenshot 13:39, v2.3 titel */
-ok(html.includes('<h1>Zwevende Muis v3.4 web</h1>'),'titel volledig v2.3');
+ok(html.includes('<h1>Zwevende Muis v3.5 web</h1>'),'titel volledig v2.3');
 ok(html.includes('clamp(21px,6.5vw,30px)'),'titel past op scherm');
 ok(!html.includes('&nbsp;&nbsp;&nbsp;'),'geen nbsp-titel afkapping');
 ok(js.includes('BEZIG_MS = 4000'),'Bezig timeout');
@@ -175,4 +175,6 @@ ok(html.includes('justify-content:flex-end'),'v3.4 X rechts in kop');
 ok(html.includes('#gesprekSluit{margin-left:auto'),'v3.4 X helemaal rechts zichtbaar');
 ok(html.indexOf('id="gesprekBak"') < html.indexOf('id="gesprekSluit"') && html.indexOf('id="gesprekSluit"') < html.indexOf('id="gesprekBubbels"'),'v3.4 X in tekstvak boven bubbels');
 ok(app.zonderNaam('Muse: Hallo Robbie')==='Hallo Robbie','v3.4 geen Muse: ervoor alleen antwoord');
+ok(app.praatKnopIsMuisje()===true,'v3.5 knop is muisje kopie geen apart gedrag');
+ok(js.includes("commando('openPraatMetMuse')"),'v3.5 knop opent muisje');
 console.log('hoofdscherm web tests OK:',n);

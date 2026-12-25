@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v3.4 (tekstvak dicht bij openen, pas knop opent).
+/* Zwevende Muis hoofdscherm web v3.5 (v8.8 muisje kopie onder Praat met Muse knop).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '3.4';
+var WEB_VERSIE = '3.5';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -109,6 +109,10 @@ function standBadge(stand) {
    open/dicht tekstvak, muisje blauw zonder
    animatie; tweede klik dicht, geen paars. */
 function praatTekstvakToggle(open) { return !open; }
+/* v3.5/v8.8 Robert ja: muisje kopieren onder
+   Praat met Muse knop. Knop opent muisje zelf
+   (overlay), geen apart web-tekstvak/gedrag. */
+function praatKnopIsMuisje() { return true; }
 /* v3.0 Robert foto1: bij openen Zwevende
    tekstvak dicht, pas openen als knop Praat
    met Muse wordt gedrukt. */
@@ -183,6 +187,7 @@ if (typeof module !== 'undefined' && module.exports) {
     standBadge: standBadge,
     gesprekZichtbaar: gesprekZichtbaar,
     praatTekstvakToggle: praatTekstvakToggle,
+    praatKnopIsMuisje: praatKnopIsMuisje,
     tekstvakOpenBijOpenen: tekstvakOpenBijOpenen,
     tekstvakZichtbaar: tekstvakZichtbaar,
     TEKSTVAK_MAX_SCHERM_PROCENT:
@@ -508,20 +513,14 @@ if (typeof document !== 'undefined') {
     commando('openClaude');
   });
   el('praatKnop').addEventListener('click', function () {
-    tekstvakOpen = praatTekstvakToggle(tekstvakOpen);
-    if (tekstvakOpen) {
-      typVeldOpen = false;
-      commando('openPraatMetMuse');
-      render();
-    } else {
-      typVeldOpen = false;
-      /* Klik dicht: gesprek/muisje sluiten,
-         nooit opnieuw (paars) openen. */
-      commando('sluitGesprek');
-      staat.gesprek = {bubbels: [], status: '',
-        stand: 'blauw', bezig: false, modus: ''};
-      render();
-    }
+    /* v3.5 knop = muisje kopie: Android opent
+       muisje zelf (kaal vak/potlood/microfoon/
+       X/swipe/direct antwoord), klik opnieuw
+       dicht via Android-toggle. Geen apart
+       web-tekstvak openen hier. */
+    tekstvakOpen = false; typVeldOpen = false;
+    commando('openPraatMetMuse');
+    render();
   });
   function verstuurTypTekst() {
     var veld = el('gesprekTypVeld');
