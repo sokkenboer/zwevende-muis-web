@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v4.2 (v9.5 geen GitHub-balk).
+/* Action Center hoofdscherm web v4.3 (v9.6 chat in RR tekstvak).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '4.2';
+var WEB_VERSIE = '4.3';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -777,8 +777,9 @@ if (typeof document !== 'undefined') {
   el('gesprekSluit').addEventListener('click',
     function () {
       if (tekstvakOpen) {
-        /* v3.1 kruisje direct chat, geen
-           vertraging: commando eerst. */
+        /* v4.3 Robert correctie: alleen X
+           snel naar deze chat, verder chat
+           in RR vak. */
         tekstvakOpen = false; typVeldOpen = false;
         commando('openClaude');
         render();
