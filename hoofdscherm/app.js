@@ -1,12 +1,34 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v2.0 (fase 1).
-   Alleen commando's naar Android via MuisBrug;
-   geen sleutel/deelcode invoer of opslag in web. */
-var WEB_VERSIE = '2.0';
+/* Zwevende Muis hoofdscherm web v2.1 (fase 2).
+   Secties openen/dicht IN web; inhoud komt via de
+   brug als status (ja/nee/waarden, nooit codes).
+   Sleutel/deelcode: webveld geeft de waarde alleen
+   door aan Android (bewaarSleutel/bewaarDeelcode,
+   bestaande Keystore-opslag), veld meteen leeg.
+   Web bewaart/logt/verstuurt codes nergens anders:
+   geen opslag, geen console, geen netwerk. */
+var WEB_VERSIE = '2.1';
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
+var ANALYSE_NAMEN = ['chat','beeld','audio','foutlog',
+  'toestel','netwerk','micniveau'];
+var TOESTEMMINGEN = [
+  ['contacten','Contacten'],['bellen','Bellen'],
+  ['agenda','Agenda'],['fotos',"Foto's"],
+  ['microfoon','Microfoon'],['zweven','Over apps'],
+  ['batterij','Batterij'],['meldingen','Meldingen'],
+  ['installeren','Updates']];
 function sectieGeldig(naam) {
   return SECTIES.indexOf(String(naam || '')) >= 0;
+}
+function analyseGeldig(naam) {
+  return ANALYSE_NAMEN.indexOf(String(naam || '')) >= 0;
+}
+function toestemmingGeldig(sleutel) {
+  for (var i = 0; i < TOESTEMMINGEN.length; i++) {
+    if (TOESTEMMINGEN[i][0] === sleutel) return true;
+  }
+  return false;
 }
 function eersteStap(stappen) {
   if (!Array.isArray(stappen)) return null;
@@ -25,28 +47,61 @@ function stapLabel(stap, stapNr, totaal) {
 function zweefLabel(zweeft) {
   return zweeft ? '📍 Stop zweven' : '📍 Start zweven';
 }
-function sleutelLabel(aanwezig, akkoord) {
-  return (aanwezig && akkoord)
-    ? '🔑 Sleutel ✓ ▸' : '🔑 Sleutel ▸';
+function sleutelLabel(aanwezig, akkoord, open) {
+  var basis = (aanwezig && akkoord)
+    ? '🔑 Sleutel ✓' : '🔑 Sleutel';
+  return basis + (open ? ' ▾' : ' ▸');
+}
+function sectieLabel(naam, open) {
+  var labels = {ochtend:'🌅 Ochtend',
+    toestemmingen:'🔐 Toestemmingen',
+    analyse:'🔎 Analyse', sleutel:'🔑 Sleutel',
+    update:'⬇️ Update', microfoon:'🎤 Microfoon'};
+  return (labels[naam] || naam) + (open ? ' ▾' : ' ▸');
 }
 function apparaatAan(apparaat, naam) {
   return String(apparaat || '').toLowerCase() === naam;
 }
+/* Weg-na-bewaren: veld alleen als er nog niets
+   bewaard is of Robert bewust op Wijzigen tikt. */
+function veldZichtbaar(aanwezig, wijzigen) {
+  return !aanwezig || !!wijzigen;
+}
+function wijzigLabel(wat, vinkje) {
+  return wat + ' wijzigen' + (vinkje ? '  ✓' : '');
+}
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {WEB_VERSIE: WEB_VERSIE, SECTIES: SECTIES,
-    sectieGeldig: sectieGeldig, eersteStap: eersteStap,
-    stapLabel: stapLabel, zweefLabel: zweefLabel,
-    sleutelLabel: sleutelLabel, apparaatAan: apparaatAan};
+    ANALYSE_NAMEN: ANALYSE_NAMEN,
+    TOESTEMMINGEN: TOESTEMMINGEN,
+    sectieGeldig: sectieGeldig,
+    analyseGeldig: analyseGeldig,
+    toestemmingGeldig: toestemmingGeldig,
+    eersteStap: eersteStap, stapLabel: stapLabel,
+    zweefLabel: zweefLabel, sleutelLabel: sleutelLabel,
+    sectieLabel: sectieLabel, apparaatAan: apparaatAan,
+    veldZichtbaar: veldZichtbaar, wijzigLabel: wijzigLabel};
 }
 if (typeof document !== 'undefined') {
   var staat = {stappen: [], totaal: 0, stapNr: 1,
     versie: '', apparaat: '', zweeft: false,
-    sleutelAanwezig: false, deelcodeAkkoord: false};
+    sleutelAanwezig: false, deelcodeAanwezig: false,
+    deelcodeAkkoord: false, ochtendTekst: '',
+    toestemmingen: [], analyse: {},
+    micAan: true, micToegestaan: false,
+    micTestBezig: false, micTestTekst: '', micNiveau: 0,
+    webschermAan: true, wakkerAan: true,
+    updateBeschikbaar: false, updateTekst: '',
+    melding: '', meldingFout: false};
   var detailOpen = false, statusTimer = null;
+  var openSectieNaam = '';
+  var sleutelWijzigen = false, deelcodeWijzigen = false;
+  var laatsteMelding = null;
   function el(id) { return document.getElementById(id); }
-  function toonStatus(tekst, blijft) {
+  function toonStatus(tekst, blijft, fout) {
     var s = el('status');
     s.textContent = tekst; s.style.display = 'block';
+    s.className = fout ? 'fout' : '';
     if (statusTimer) clearTimeout(statusTimer);
     if (!blijft) statusTimer = setTimeout(function () {
       s.style.display = 'none'; s.textContent = '';
@@ -55,20 +110,93 @@ if (typeof document !== 'undefined') {
   function brug() {
     return (typeof MuisBrug !== 'undefined') ? MuisBrug : null;
   }
-  function commando(naam, arg) {
+  /* Fase 2 herkennen aan bewaarSleutel; oudere APK
+     (v7.0) valt terug op fase 1: sectie in Android
+     openen, zodat het webscherm blijft werken. */
+  function fase2() {
+    var b = brug();
+    return !!(b && typeof b.bewaarSleutel === 'function');
+  }
+  function commando(naam, arg, arg2) {
     var b = brug();
     if (!b || typeof b[naam] !== 'function') {
-      toonStatus('Open dit scherm in de Zwevende Muis app.', true);
+      toonStatus('Open dit scherm in de Zwevende Muis app.', true, true);
       return false;
     }
     toonStatus('Bezig…', true);
     try {
-      if (arg === undefined) b[naam](); else b[naam](arg);
+      if (arg2 !== undefined) b[naam](arg, arg2);
+      else if (arg !== undefined) b[naam](arg);
+      else b[naam]();
     } catch (e) {
-      toonStatus('Dat lukte niet. Tik nog een keer.', true);
+      toonStatus('Dat lukte niet. Tik nog een keer.', true, true);
       return false;
     }
     return true;
+  }
+  function toon(elmt, zichtbaar) {
+    if (elmt) elmt.style.display = zichtbaar ? '' : 'none';
+  }
+  function renderToestemmingen() {
+    var lijst = el('toestemmingLijst');
+    var aan = {};
+    (staat.toestemmingen || []).forEach(function (t) {
+      if (t && t.sleutel) aan[t.sleutel] = !!t.aan;
+    });
+    /* Rijen eenmalig bouwen, daarna alleen bijwerken. */
+    if (!lijst.firstChild) {
+      TOESTEMMINGEN.forEach(function (paar) {
+        var rij = document.createElement('div');
+        rij.className = 'toestRij';
+        rij.setAttribute('data-toest', paar[0]);
+        var naam = document.createElement('div');
+        naam.className = 'naam';
+        rij.appendChild(naam);
+        ['Toestaan','Weigeren','Intrekken'].forEach(
+          function (label) {
+            var knop = document.createElement('button');
+            knop.textContent = label;
+            knop.className = label === 'Toestaan'
+              ? 'toestaan' : 'grijs';
+            knop.setAttribute('data-actie', label);
+            knop.addEventListener('click', function () {
+              var sleutel = paar[0];
+              if (!toestemmingGeldig(sleutel)) return;
+              if (label === 'Toestaan') {
+                commando('toestemmingToestaan', sleutel);
+              } else if (label === 'Weigeren') {
+                commando('toestemmingWeigeren', sleutel);
+              } else {
+                commando('toestemmingIntrekken', sleutel);
+              }
+            });
+            rij.appendChild(knop);
+          });
+        lijst.appendChild(rij);
+      });
+    }
+    Array.prototype.forEach.call(lijst.children,
+      function (rij) {
+        var sleutel = rij.getAttribute('data-toest');
+        var label = '';
+        TOESTEMMINGEN.forEach(function (paar) {
+          if (paar[0] === sleutel) label = paar[1];
+        });
+        var ok = !!aan[sleutel];
+        var naam = rij.querySelector('.naam');
+        naam.textContent = '';
+        var teken = document.createElement('span');
+        teken.className = ok ? 'vink' : 'kruis';
+        teken.textContent = ok ? '✓ ' : '✗ ';
+        naam.appendChild(teken);
+        naam.appendChild(document.createTextNode(label));
+        Array.prototype.forEach.call(
+          rij.querySelectorAll('button'), function (knop) {
+            var actie = knop.getAttribute('data-actie');
+            toon(knop, ok ? actie === 'Intrekken'
+              : actie !== 'Intrekken');
+          });
+      });
   }
   function render() {
     var stap = eersteStap(staat.stappen);
@@ -88,8 +216,95 @@ if (typeof document !== 'undefined') {
       detail.style.display = 'block';
     } else detail.style.display = 'none';
     el('zweefKnop').textContent = zweefLabel(staat.zweeft);
-    el('sleutelKnop').textContent =
-      sleutelLabel(staat.sleutelAanwezig, staat.deelcodeAkkoord);
+    /* Sectieknoppen + panelen (open/dicht in web). */
+    var secties = document.querySelectorAll('[data-sectie]');
+    for (var i = 0; i < secties.length; i++) {
+      var naam = secties[i].getAttribute('data-sectie');
+      var open = naam === openSectieNaam;
+      secties[i].setAttribute('aria-expanded',
+        open ? 'true' : 'false');
+      secties[i].textContent = naam === 'sleutel'
+        ? sleutelLabel(staat.sleutelAanwezig,
+            staat.deelcodeAkkoord, open)
+        : sectieLabel(naam, open);
+      var paneel = el('paneel-' + naam);
+      if (paneel) {
+        paneel.className = 'paneel' + (open ? ' open' : '');
+      }
+    }
+    /* Ochtend */
+    el('ochtendTekst').textContent =
+      staat.ochtendTekst || '';
+    /* Toestemmingen */
+    renderToestemmingen();
+    /* Analyse */
+    var analyse = staat.analyse || {};
+    var vakjes = document.querySelectorAll('[data-analyse]');
+    for (var j = 0; j < vakjes.length; j++) {
+      var an = vakjes[j].getAttribute('data-analyse');
+      vakjes[j].checked = !!analyse[an];
+      var span = vakjes[j].parentNode.querySelector('span');
+      if (span) {
+        var basis = span.textContent.replace(/: (AAN|UIT)$/, '');
+        span.textContent = basis +
+          (analyse[an] ? ': AAN' : ': UIT');
+      }
+    }
+    /* Sleutel/deelcode: alleen ja/nee uit Android. */
+    toon(el('sleutelOntbreekt'), !staat.sleutelAanwezig);
+    var sleutelVeldAan = veldZichtbaar(
+      staat.sleutelAanwezig, sleutelWijzigen);
+    toon(el('sleutelVeld'), sleutelVeldAan);
+    toon(el('sleutelBewaarKnop'), sleutelVeldAan);
+    toon(el('sleutelHalenLink'), sleutelVeldAan);
+    toon(el('sleutelWijzigKnop'), !sleutelVeldAan);
+    el('sleutelWijzigKnop').textContent =
+      wijzigLabel('Sleutel', staat.sleutelAanwezig);
+    el('sleutelWijzigKnop').className = 'klein' +
+      (staat.sleutelAanwezig ? ' groenTekst' : '');
+    var deelVeldAan = veldZichtbaar(
+      staat.deelcodeAanwezig, deelcodeWijzigen);
+    toon(el('deelcodeVeld'), deelVeldAan);
+    toon(el('deelcodeBewaarKnop'), deelVeldAan);
+    toon(el('deelcodeWijzigKnop'), !deelVeldAan);
+    toon(el('deelcodeWisKnop'),
+      staat.deelcodeAanwezig && deelcodeWijzigen);
+    el('deelcodeWijzigKnop').textContent =
+      wijzigLabel('Deelcode', staat.deelcodeAkkoord);
+    el('deelcodeWijzigKnop').className = 'klein' +
+      (staat.deelcodeAkkoord ? ' groenTekst' : '');
+    /* Update */
+    el('updateTekst').textContent = staat.updateTekst ||
+      (staat.versie ? 'Versie v' + staat.versie : '');
+    el('webschermSchakelaar').checked =
+      !!staat.webschermAan;
+    el('webschermLabel').textContent =
+      'Webscherm aan/uit: ' +
+      (staat.webschermAan ? 'AAN' : 'UIT');
+    toon(el('updateInstalleerKnop'),
+      !!staat.updateBeschikbaar);
+    el('wakkerTekst').textContent = staat.wakkerAan ? ''
+      : '📲 Wakker maken bij update: nog niet toegestaan.';
+    toon(el('wakkerKnop'), !staat.wakkerAan);
+    /* Microfoon */
+    el('micTekst').textContent = !staat.micToegestaan
+      ? 'Microfoon geblokkeerd — tik voor toestemming.'
+      : (!staat.micAan ? 'Microfoon staat UIT.' : '');
+    el('micTekst').className = 'tekst' +
+      (staat.micToegestaan && staat.micAan ? '' : ' fout');
+    el('micSchakelaar').checked = !!staat.micAan;
+    el('micLabel').textContent = '🎤 Microfoon: ' +
+      (staat.micAan ? 'AAN' : 'UIT');
+    el('micToestaanKnop').textContent = staat.micToegestaan
+      ? 'Microfoon opnieuw aanzetten 🎤'
+      : 'Microfoon toestaan 🎤';
+    el('micTestKnop').textContent = staat.micTestBezig
+      ? 'Microfoontest stoppen' : 'Microfoon testen 🎤';
+    el('micMeter').style.width =
+      Math.max(0, Math.min(100, staat.micNiveau || 0)) + '%';
+    el('micTestTekst').textContent =
+      staat.micTestTekst || '';
+    /* Apparaat */
     var tel = apparaatAan(staat.apparaat, 'telefoon');
     var tab = apparaatAan(staat.apparaat, 'tablet');
     el('telefoonKnop').textContent = tel ? '✓ Telefoon' : 'Telefoon';
@@ -99,8 +314,9 @@ if (typeof document !== 'undefined') {
     if (staat.versie) el('apkVersie').textContent =
       'APK v' + staat.versie;
   }
-  /* Android -> web: alleen stappen/versie/apparaat/
-     zweeft en ja/nee voor sleutel/deelcode. */
+  /* Android -> web: stappen/versie/apparaat/zweeft,
+     sectiestatus en ja/nee voor sleutel/deelcode.
+     Nooit de codes zelf. */
   window.muisWebState = function (json) {
     try {
       var nieuw = (typeof json === 'string')
@@ -108,7 +324,15 @@ if (typeof document !== 'undefined') {
       if (nieuw && typeof nieuw === 'object') staat = nieuw;
     } catch (e) { /* oude staat blijft staan */ }
     render();
-    el('status').style.display = 'none';
+    var melding = staat.melding || '';
+    if (melding && melding !== laatsteMelding) {
+      laatsteMelding = melding;
+      toonStatus(melding, !!staat.meldingFout,
+        !!staat.meldingFout);
+    } else if (!melding) {
+      laatsteMelding = null;
+      el('status').style.display = 'none';
+    }
   };
   el('liveKnop').addEventListener('click', function () {
     commando('openLive');
@@ -139,24 +363,127 @@ if (typeof document !== 'undefined') {
       detailOpen = false;
     }
   });
-  var secties = document.querySelectorAll('[data-sectie]');
-  for (var i = 0; i < secties.length; i++) {
-    secties[i].addEventListener('click', function () {
+  var sectieKnoppen =
+    document.querySelectorAll('[data-sectie]');
+  for (var i = 0; i < sectieKnoppen.length; i++) {
+    sectieKnoppen[i].addEventListener('click', function () {
       var naam = this.getAttribute('data-sectie');
-      if (sectieGeldig(naam)) commando('openSectie', naam);
+      if (!sectieGeldig(naam)) return;
+      if (!fase2()) {
+        /* APK v7.0: fase 1, Android-sectie openen. */
+        commando('openSectie', naam);
+        return;
+      }
+      openSectieNaam = openSectieNaam === naam ? '' : naam;
+      render();
+      if (openSectieNaam) commando('sectieGeopend', naam);
     });
   }
+  el('ochtendVernieuwKnop').addEventListener('click',
+    function () { commando('ochtendVernieuwen'); });
+  var analyseVakjes =
+    document.querySelectorAll('[data-analyse]');
+  for (var j = 0; j < analyseVakjes.length; j++) {
+    analyseVakjes[j].addEventListener('change', function () {
+      var naam = this.getAttribute('data-analyse');
+      if (analyseGeldig(naam)) {
+        commando('zetAnalyse', naam, !!this.checked);
+      }
+    });
+  }
+  /* Sleutel: waarde alleen doorgeven aan Android,
+     veld meteen leeg, niets bewaren of loggen. */
+  el('sleutelBewaarKnop').addEventListener('click',
+    function () {
+      var veld = el('sleutelVeld');
+      var waarde = veld.value.trim();
+      veld.value = '';
+      if (!waarde) {
+        toonStatus('Voer eerst je sleutel in.', true, true);
+        return;
+      }
+      sleutelWijzigen = false;
+      commando('bewaarSleutel', waarde);
+      waarde = '';
+      render();
+    });
+  el('sleutelWijzigKnop').addEventListener('click',
+    function () { sleutelWijzigen = true; render(); });
+  el('sleutelHalenLink').addEventListener('click',
+    function (e) {
+      var b = brug();
+      if (b && typeof b.sleutelHalen === 'function') {
+        e.preventDefault();
+        commando('sleutelHalen');
+      }
+      /* Zonder brug: gewone externe link. */
+    });
+  el('deelcodeBewaarKnop').addEventListener('click',
+    function () {
+      var veld = el('deelcodeVeld');
+      var waarde = veld.value.trim();
+      veld.value = '';
+      if (!waarde) {
+        toonStatus('Voer eerst de deelcode in.', true, true);
+        return;
+      }
+      deelcodeWijzigen = false;
+      commando('bewaarDeelcode', waarde);
+      waarde = '';
+      render();
+    });
+  el('deelcodeWijzigKnop').addEventListener('click',
+    function () { deelcodeWijzigen = true; render(); });
+  el('deelcodeWisKnop').addEventListener('click',
+    function () {
+      deelcodeWijzigen = false;
+      commando('deelcodeWissen');
+    });
+  el('verbindingTestKnop').addEventListener('click',
+    function () { commando('verbindingTesten'); });
+  el('webschermSchakelaar').addEventListener('change',
+    function () {
+      commando('zetWebscherm', !!this.checked);
+    });
+  el('updateControleerKnop').addEventListener('click',
+    function () { commando('updateControleren'); });
+  el('updateInstalleerKnop').addEventListener('click',
+    function () { commando('updateInstalleren'); });
+  el('wakkerKnop').addEventListener('click',
+    function () { commando('wakkerToestaan'); });
+  el('testWakkerKnop').addEventListener('click',
+    function () { commando('testWakkerMaken'); });
+  el('zelftestKnop').addEventListener('click',
+    function () { commando('zelftest'); });
+  el('vorigeVersieKnop').addEventListener('click',
+    function () { commando('vorigeVersie'); });
+  el('micSchakelaar').addEventListener('change',
+    function () {
+      commando('zetMicrofoon', !!this.checked);
+    });
+  el('micToestaanKnop').addEventListener('click',
+    function () { commando('microfoonToestaan'); });
+  el('micTestKnop').addEventListener('click',
+    function () { commando('microfoonTesten'); });
   function apparaatTik(naam) {
     if (apparaatAan(staat.apparaat, naam)) {
       toonStatus('Gedaan ✓'); return;
     }
-    commando('openSectie', 'apparaat');
+    if (fase2()) commando('zetApparaat', naam);
+    else commando('openSectie', 'apparaat');
   }
   el('telefoonKnop').addEventListener('click', function () {
     apparaatTik('telefoon');
   });
   el('tabletKnop').addEventListener('click', function () {
     apparaatTik('tablet');
+  });
+  /* Velden leeg als het scherm weggaat. */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      el('sleutelVeld').value = '';
+      el('deelcodeVeld').value = '';
+    }
   });
   render();
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>Zwevende Muis v2.0 web</title>
+<title>Zwevende Muis v2.1 web</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 body{background:#0f172a;color:#e8eaed;font-family:system-ui,-apple-system,sans-serif;
@@ -22,6 +22,7 @@ button:active{filter:brightness(1.2)}
 .klaar{background:linear-gradient(90deg,#4ade80,#16a34a);display:none}
 .zweef{background:linear-gradient(90deg,#6b7c94,#475569)}
 #status{display:none;text-align:center;color:#bdc1c6;font-size:15px;padding:10px 0 0}
+#status.fout{color:#ff8a80}
 #stapKnop{display:none;background:#7dd3fc;color:#0f172a;border-radius:999px;
  width:100%;padding:16px 18px;font-size:17px;font-weight:700;min-height:56px;margin-top:12px}
 #stapDetail{display:none;background:#1e293b;border-radius:14px;
@@ -29,6 +30,36 @@ button:active{filter:brightness(1.2)}
 .sectie{display:block;width:100%;background:#94a3b8;color:#0f172a;border-radius:14px;
  padding:14px;font-size:17px;font-weight:700;min-height:54px;margin-top:10px;text-align:center}
 .sectie.ochtend{background:#7dd3fc}
+.paneel{display:none;background:#16213a;border-radius:14px;
+ padding:6px 14px 14px;margin-top:6px}
+.paneel.open{display:block}
+.paneel .tekst{font-size:16px;padding:10px 2px 2px;white-space:pre-wrap;word-break:break-word}
+.paneel .tekst.fout{color:#ff8a80}
+.klein{display:block;width:100%;border-radius:999px;padding:12px;
+ font-size:16px;font-weight:700;min-height:50px;margin-top:10px;color:#fff;
+ background:linear-gradient(90deg,#6b7c94,#475569)}
+.klein.blauw{background:linear-gradient(90deg,#5b8cff,#2563eb)}
+.klein.groenTekst{color:#81c995}
+a.klein{text-align:center;text-decoration:none}
+label.schakelaar{display:flex;align-items:center;gap:10px;font-size:16px;
+ padding:10px 2px 2px;min-height:48px}
+label.schakelaar input{width:24px;height:24px;accent-color:#5b8cff;flex:none}
+.analyseRij{display:flex;gap:10px}
+.analyseRij label.schakelaar{flex:1;font-size:15px}
+.toestRij{display:flex;align-items:center;gap:8px;margin-top:8px}
+.toestRij .naam{flex:1;font-size:16px}
+.toestRij .naam .vink{color:#81c995;font-weight:700}
+.toestRij .naam .kruis{color:#ff8a80;font-weight:700}
+.toestRij button{border-radius:999px;padding:10px 14px;font-size:15px;
+ font-weight:700;min-height:46px;color:#fff;min-width:104px}
+.toestRij .toestaan{background:#2563eb}
+.toestRij .grijs{background:#475569}
+input.veld{display:block;width:100%;background:#1e1f26;color:#e8eaed;
+ border:1px solid #3c4043;border-radius:999px;padding:16px 22px;
+ font-size:16px;margin-top:10px;font-family:inherit}
+input.veld::placeholder{color:#9aa0a6}
+.meterBak{background:#3c4043;border-radius:999px;height:18px;margin-top:12px;overflow:hidden}
+#micMeter{background:#8ab4f8;height:100%;width:0%}
 #apparaatLabel{font-size:16px;padding-top:14px}
 .apparaat{flex:1;background:linear-gradient(90deg,#6b7c94,#475569);color:#fff;
  border-radius:999px;padding:12px;font-size:16px;font-weight:700;min-height:50px}
@@ -38,7 +69,7 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 </style>
 </head>
 <body>
-<h1>Zwevende Muis&nbsp;&nbsp;&nbsp;v2.0 web</h1>
+<h1>Zwevende Muis&nbsp;&nbsp;&nbsp;v2.1 web</h1>
 <div class="rij">
  <button class="pil" id="liveKnop">🎤 Live</button>
  <button class="pil" id="claudeKnop">💬 Muse</button>
@@ -49,19 +80,86 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 <div id="stapDetail"></div>
 <button class="breed klaar" id="klaarKnop">✓ Klaar, volgende stap</button>
 <button class="breed zweef" id="zweefKnop">📍 Start zweven</button>
-<button class="sectie ochtend" data-sectie="ochtend">🌅 Ochtend ▸</button>
-<button class="sectie" data-sectie="toestemmingen">🔐 Toestemmingen ▸</button>
-<button class="sectie" data-sectie="analyse">🔎 Analyse ▸</button>
-<button class="sectie" data-sectie="sleutel" id="sleutelKnop">🔑 Sleutel ▸</button>
-<button class="sectie" data-sectie="update">⬇️ Update ▸</button>
-<button class="sectie" data-sectie="microfoon">🎤 Microfoon ▸</button>
+
+<button class="sectie ochtend" data-sectie="ochtend" aria-expanded="false">🌅 Ochtend ▸</button>
+<div class="paneel" id="paneel-ochtend">
+ <div class="tekst" id="ochtendTekst"></div>
+ <button class="klein" id="ochtendVernieuwKnop">Ochtend vernieuwen</button>
+</div>
+
+<button class="sectie" data-sectie="toestemmingen" aria-expanded="false">🔐 Toestemmingen ▸</button>
+<div class="paneel" id="paneel-toestemmingen">
+ <div id="toestemmingLijst"></div>
+</div>
+
+<button class="sectie" data-sectie="analyse" aria-expanded="false">🔎 Analyse ▸</button>
+<div class="paneel" id="paneel-analyse">
+ <div class="analyseRij">
+  <label class="schakelaar"><input type="checkbox" data-analyse="chat"><span>💬 Chat</span></label>
+  <label class="schakelaar"><input type="checkbox" data-analyse="beeld"><span>🖼️ Beeld</span></label>
+ </div>
+ <div class="analyseRij">
+  <label class="schakelaar"><input type="checkbox" data-analyse="audio"><span>🎙️ Audio</span></label>
+  <label class="schakelaar"><input type="checkbox" data-analyse="foutlog"><span>🧾 Foutlog</span></label>
+ </div>
+ <div class="analyseRij">
+  <label class="schakelaar"><input type="checkbox" data-analyse="toestel"><span>📱 Toestel</span></label>
+  <label class="schakelaar"><input type="checkbox" data-analyse="netwerk"><span>🌐 Netwerk</span></label>
+ </div>
+ <div class="analyseRij">
+  <label class="schakelaar"><input type="checkbox" data-analyse="micniveau"><span>🎤 Mic-niveau</span></label>
+ </div>
+</div>
+
+<button class="sectie" data-sectie="sleutel" id="sleutelKnop" aria-expanded="false">🔑 Sleutel ▸</button>
+<div class="paneel" id="paneel-sleutel">
+ <div class="tekst fout" id="sleutelOntbreekt">Sleutel ontbreekt.</div>
+ <input class="veld" id="sleutelVeld" type="password"
+  placeholder="Voer hier je Gemini-sleutel in"
+  autocomplete="off" autocapitalize="none" spellcheck="false">
+ <button class="klein blauw" id="sleutelBewaarKnop">Sleutel bewaren</button>
+ <button class="klein" id="sleutelWijzigKnop">Sleutel wijzigen</button>
+ <a class="klein" id="sleutelHalenLink"
+  href="https://aistudio.google.com/api-keys">Sleutel halen bij Google AI Studio</a>
+ <input class="veld" id="deelcodeVeld" type="password"
+  placeholder="Voer hier de deelcode van de Shopping List in"
+  autocomplete="off" autocapitalize="characters" spellcheck="false">
+ <button class="klein blauw" id="deelcodeBewaarKnop">Deelcode bewaren</button>
+ <button class="klein" id="deelcodeWijzigKnop">Deelcode wijzigen</button>
+ <button class="klein" id="deelcodeWisKnop">Deelcode wissen</button>
+ <button class="klein" id="verbindingTestKnop">Verbinding testen</button>
+</div>
+
+<button class="sectie" data-sectie="update" aria-expanded="false">⬇️ Update ▸</button>
+<div class="paneel" id="paneel-update">
+ <div class="tekst" id="updateTekst"></div>
+ <label class="schakelaar"><input type="checkbox" id="webschermSchakelaar"><span id="webschermLabel">Webscherm aan/uit</span></label>
+ <button class="klein blauw" id="updateControleerKnop">Update controleren</button>
+ <button class="klein blauw" id="updateInstalleerKnop">Update installeren</button>
+ <div class="tekst" id="wakkerTekst"></div>
+ <button class="klein" id="wakkerKnop">Wakker maken toestaan</button>
+ <button class="klein" id="testWakkerKnop">📲 Test wakker maken (10 seconden)</button>
+ <button class="klein" id="zelftestKnop">🧪 Zelftest</button>
+ <button class="klein" id="vorigeVersieKnop">↩️ Vorige versie terugzetten</button>
+</div>
+
+<button class="sectie" data-sectie="microfoon" aria-expanded="false">🎤 Microfoon ▸</button>
+<div class="paneel" id="paneel-microfoon">
+ <div class="tekst" id="micTekst"></div>
+ <label class="schakelaar"><input type="checkbox" id="micSchakelaar"><span id="micLabel">🎤 Microfoon</span></label>
+ <button class="klein" id="micToestaanKnop">Microfoon toestaan 🎤</button>
+ <button class="klein blauw" id="micTestKnop">Microfoon testen 🎤</button>
+ <div class="meterBak"><div id="micMeter"></div></div>
+ <div class="tekst" id="micTestTekst"></div>
+</div>
+
 <div id="apparaatLabel">Apparaat:</div>
 <div class="rij">
  <button class="apparaat" id="telefoonKnop">Telefoon</button>
  <button class="apparaat" id="tabletKnop">Tablet</button>
 </div>
 <footer>Ontworpen door Robert Reestman</footer>
-<div id="apkVersie">APK v7.0</div>
-<script src="app.js?v=2.0"></script>
+<div id="apkVersie">APK v7.1</div>
+<script src="app.js?v=2.1"></script>
 </body>
 </html>
