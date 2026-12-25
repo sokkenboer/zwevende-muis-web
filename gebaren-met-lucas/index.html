@@ -194,10 +194,17 @@ table.counts td:last-child{text-align:right;font-weight:700}
 
     <button class="pill" id="allesOk" style="font-size:22px;padding:18px 24px;width:100%">✓ Alles oké — toestemmingen regelen</button>
     <div id="permStatus" style="margin-top:12px"></div>
-    <p class="note">Eén tik regelt achter elkaar alleen wat deze app nodig heeft: geluid, stem,
-      microfoon voor Samen-inspreken en scherm-aan als dat aanstaat. Geen meldingen, locatie of camera.
+    <p class="note">Eén tik regelt achter elkaar alleen wat deze app nodig heeft.
       De browser kan per toestemming nog een eigen systeemvenster tonen; dat kan de app niet wegtoveren.
       Installeren op het beginscherm blijft een aparte stap in de browser.</p>
+    <div class="notebox"><p class="note">
+      <strong>Waarvoor is wat?</strong><br>
+      🔊 <strong>Geluid</strong> — voor de kat en de uitgesproken woorden.<br>
+      🎤 <strong>Microfoon</strong> — alleen om bij Samen een zin in te spreken, alleen na een tik op Spreek in.<br>
+      💡 <strong>Scherm aan</strong> — scherm blijft aan tijdens het spelen, alleen als een volwassene dat aanzet.<br>
+      💾 <strong>Opslag op toestel</strong> — bewaart instellingen, de pincode-hash en de lokale keuzetellingen op dit toestel.<br>
+      🚫 <strong>Geen meldingen, geen locatie, geen camera en geen contacten.</strong> Die vraagt deze app niet.
+    </p></div>
 
     <h3>Startvariant</h3>
     <div class="seg" id="defaultSeg">
@@ -628,13 +635,13 @@ $("allesOk").addEventListener("click", async ()=>{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     await audioCtx.resume();
     if (settings.catSound !== "uit") meow();
-    rows.push(permRow("Geluid", "ok", settings.catSound === "uit" ? "katgeluid staat uit" : "katgeluid getest"));
+    rows.push(permRow("Geluid", "ok", "voor de kat en uitgesproken woorden" + (settings.catSound === "uit" ? " (katgeluid staat uit)" : ", getest")));
   }catch(e){ missing++; rows.push(permRow("Geluid", "warn", "browser blokkeert geluid nog")); }
   // 2. Stem
-  if (!settings.voice) rows.push(permRow("Stem", "off", "staat uit in instellingen"));
+  if (!settings.voice) rows.push(permRow("Stem", "off", "woorden uitspreken staat uit in instellingen"));
   else if ("speechSynthesis" in window){
     const nl = speechSynthesis.getVoices().some(v=>v.lang && v.lang.toLowerCase().startsWith("nl"));
-    rows.push(permRow("Stem", "ok", nl ? "Nederlandse stem gevonden" : "stem van dit toestel"));
+    rows.push(permRow("Stem", "ok", "woorden uitspreken, " + (nl ? "Nederlandse stem gevonden" : "stem van dit toestel")));
     speak("Alles oké");
   } else { missing++; rows.push(permRow("Stem", "warn", "niet in deze browser")); }
   // 3. Microfoon alleen voor Samen-inspreken
@@ -643,10 +650,10 @@ $("allesOk").addEventListener("click", async ()=>{
     try{
       const stream = await navigator.mediaDevices.getUserMedia({audio:true});
       stream.getTracks().forEach(t=>t.stop());
-      rows.push(permRow("Microfoon", "ok", "toegestaan voor Samen-inspreken"));
+      rows.push(permRow("Microfoon", "ok", "alleen zin inspreken bij Samen, toegestaan"));
     }catch(e){
       missing++;
-      rows.push(permRow("Microfoon", "warn", "niet toegestaan — typen blijft werken, we vragen niet opnieuw bij openen"));
+      rows.push(permRow("Microfoon", "warn", "alleen zin inspreken bij Samen; niet toegestaan — typen blijft werken, we vragen niet opnieuw bij openen"));
     }
   } else rows.push(permRow("Microfoon", "off", "niet beschikbaar, typen kan altijd"));
   // 4. Scherm aan, alleen als volwassene het aanzette
@@ -654,15 +661,16 @@ $("allesOk").addEventListener("click", async ()=>{
   else if ("wakeLock" in navigator){
     await applyWake();
     rows.push(permRow("Scherm aan", wakeLock ? "ok" : "warn",
-      wakeLock ? "actief zolang de app open is" : "browser staat het nu niet toe"));
+      wakeLock ? "scherm blijft aan tijdens spelen" : "scherm aan tijdens spelen, browser staat het nu niet toe"));
     if (!wakeLock) missing++;
   } else { missing++; rows.push(permRow("Scherm aan", "warn", "niet in deze browser")); }
   // 5. Opslag op toestel
   try{
     localStorage.setItem("gml-test", "1"); localStorage.removeItem("gml-test");
-    rows.push(permRow("Opslag op toestel", "ok", "instellingen en tellingen blijven bewaard"));
+    rows.push(permRow("Opslag op toestel", "ok", "instellingen, pincode-hash en lokale keuzetellingen bewaren"));
   }catch(e){ missing++; rows.push(permRow("Opslag op toestel", "warn", "browser bewaart niets")); }
   rows.push(permRow("Installeren op beginscherm", "off", "aparte stap in het browsermenu"));
+  rows.push(permRow("Meldingen, locatie, camera, contacten", "off", "vraagt deze app niet"));
   box.innerHTML = rows.join("") +
     (missing === 0
       ? `<div style="font-size:30px;font-weight:800;text-align:center;margin:14px 0">✅ Alles oké</div>`
