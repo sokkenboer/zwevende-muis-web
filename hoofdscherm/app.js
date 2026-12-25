@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v3.3 (tekstvak dicht bij openen, pas knop opent).
+/* Zwevende Muis hoofdscherm web v3.4 (tekstvak dicht bij openen, pas knop opent).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '3.3';
+var WEB_VERSIE = '3.4';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -88,7 +88,7 @@ function wijzigLabel(wat, vinkje) {
    Live/Praat/sluit-commando's. Geen persoonsnaam
    ooit in beeld: maskeren tot bloemetje. */
 function zonderNaam(tekst) {
-  /* v3.3 Robert: geen "Muse:" ervoor,
+  /* v3.4 Robert: geen "Muse:" ervoor,
      alleen antwoord zelf in bubbel. */
   return String(tekst || '').replace(
     /\bFleur\b/gi, '\uD83C\uDF38').replace(
@@ -119,13 +119,13 @@ function tekstvakZichtbaar(open) { return !!open; }
    scrollbaar, kruisje blijft zichtbaar,
    Praat met Muse knop bovenkant zichtbaar
    (sticky bovenaan, scrollt nooit weg). */
-var TEKSTVAK_MAX_SCHERM_PROCENT = 75; /* v3.3 Robert foto tablet tekstvak vergroten */
+var TEKSTVAK_MAX_SCHERM_PROCENT = 75; /* v3.4 Robert foto tablet tekstvak vergroten */
 function tekstvakMaxHoogteVh() {
   return TEKSTVAK_MAX_SCHERM_PROCENT;
 }
 function tekstvakScrollbaar() { return true; }
 function kruisjeBlijftZichtbaar() { return true; }
-/* v3.3 Robert: muisje zonder animatie,
+/* v3.4 Robert: muisje zonder animatie,
    tekstvak kaal alleen potlood+microfoon,
    geen tekst/iconen verder, kruisje vrij. */
 function tekstvakKaal() { return true; }
@@ -133,7 +133,7 @@ function tekstvakIconen() {
   return ['potlood','microfoon'];
 }
 function praatKnopBovenZichtbaar() { return true; }
-/* v3.3 Robert foto v8.5: X rechtsboven IN
+/* v3.4 Robert foto v8.5: X rechtsboven IN
    het kale tekstvak, helemaal zichtbaar,
    direct chat. Alleen potlood+microfoon. */
 function kruisjeRechtsbovenInTekstvak(typVeldOpen) {
@@ -336,7 +336,7 @@ if (typeof document !== 'undefined') {
     el('gesprekSluit').style.display = typVeldOpen ? '' : 'none';
     el('praatKnop').setAttribute('aria-expanded',
       tekstvakOpen ? 'true' : 'false');
-    /* v3.3 kaal: geen badge/status/tekst. */
+    /* v3.4 kaal: geen badge/status/tekst. */
     el('gesprekBadge').style.display = 'none';
     el('gesprekStatus').textContent = '';
     el('gesprekStatus').style.display = 'none';
