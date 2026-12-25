@@ -1,5 +1,5 @@
 'use strict';
-/* Zwevende Muis hoofdscherm web v3.5 (v8.8 muisje kopie onder Praat met Muse knop).
+/* Zwevende Muis hoofdscherm web v3.6 (v8.9 muisje kopie onder Praat met Muse knop).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '3.5';
+var WEB_VERSIE = '3.6';
 var BEZIG_MS = 4000;
 var SECTIES = ['ochtend','toestemmingen','analyse',
   'sleutel','update','microfoon','apparaat'];
@@ -123,7 +123,7 @@ function tekstvakZichtbaar(open) { return !!open; }
    scrollbaar, kruisje blijft zichtbaar,
    Praat met Muse knop bovenkant zichtbaar
    (sticky bovenaan, scrollt nooit weg). */
-var TEKSTVAK_MAX_SCHERM_PROCENT = 75; /* v3.4 Robert foto tablet tekstvak vergroten */
+var TEKSTVAK_MAX_SCHERM_PROCENT = 88; /* v3.6/v8.9 Robert tekstveld groter typen */
 function tekstvakMaxHoogteVh() {
   return TEKSTVAK_MAX_SCHERM_PROCENT;
 }
@@ -137,6 +137,12 @@ function tekstvakIconen() {
   return ['potlood','microfoon'];
 }
 function praatKnopBovenZichtbaar() { return true; }
+/* v3.6/v8.9 Robert: potlood uit beeld tijdens
+   typen, microfoon linkerbovenhoek typen. */
+function potloodZichtbaar(typVeldOpen) { return !typVeldOpen; }
+function microfoonLinkerbovenhoek(typVeldOpen) { return !!typVeldOpen; }
+function tekstveldGroterTypen() { return TEKSTVAK_MAX_SCHERM_PROCENT >= 88; }
+function stapDetailZichtbaar() { return false; } /* v8.9 alleen knop */
 /* v3.4 Robert foto v8.5: X rechtsboven IN
    het kale tekstvak, helemaal zichtbaar,
    direct chat. Alleen potlood+microfoon. */
@@ -199,6 +205,10 @@ if (typeof module !== 'undefined' && module.exports) {
     tekstvakIconen: tekstvakIconen,
     praatKnopBovenZichtbaar:
       praatKnopBovenZichtbaar,
+    potloodZichtbaar: potloodZichtbaar,
+    microfoonLinkerbovenhoek: microfoonLinkerbovenhoek,
+    tekstveldGroterTypen: tekstveldGroterTypen,
+    stapDetailZichtbaar: stapDetailZichtbaar,
     kruisjeRechtsbovenInTekstvak:
       kruisjeRechtsbovenInTekstvak,
     openenAlleenPotloodMicrofoon: openenAlleenPotloodMicrofoon,
@@ -371,13 +381,7 @@ if (typeof document !== 'undefined') {
       knop.style.display = 'none'; klaar.style.display = 'none';
       detailOpen = false;
     }
-    var detail = el('stapDetail');
-    if (stap && detailOpen) {
-      detail.textContent = (stap.detail || stap.tekst ||
-        'Geen extra uitleg bij deze stap.') +
-        (stapUrl(stap) ? ' Tik om te openen.' : '');
-      detail.style.display = 'block';
-    } else detail.style.display = 'none';
+    /* v8.9 alleen lichtblauwe knop, geen tekst eronder. */
     el('zweefKnop').textContent = zweefLabel(staat.zweeft);
     /* Sectieknoppen + panelen (open/dicht in web). */
     var secties = document.querySelectorAll('[data-sectie]');
@@ -566,14 +570,13 @@ if (typeof document !== 'undefined') {
     if (u) {
       toonStatus(stapOpenStatus(stap), false, false,
         BEZIG_MS);
-      detailOpen = true; render();
+      render();
       window.location.href = u;
       return;
     }
-    detailOpen = !detailOpen; render();
+    render(); /* v8.9 geen detailtekst onder knop */
   }
   el('stapKnop').addEventListener('click', stapTik);
-  el('stapDetail').addEventListener('click', stapTik);
   el('klaarKnop').addEventListener('click', function () {
     var stap = eersteStap(staat.stappen);
     if (!stap) { render(); return; }

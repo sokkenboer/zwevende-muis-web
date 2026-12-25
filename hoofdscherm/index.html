@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<title>Zwevende Muis v3.5 web</title>
+<title>Zwevende Muis v3.6 web</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 body{background:#0f172a;color:#e8eaed;font-family:system-ui,-apple-system,sans-serif;
@@ -25,8 +25,6 @@ button:active{filter:brightness(1.2)}
 #status.fout{color:#ff8a80}
 #stapKnop{display:none;background:#7dd3fc;color:#0f172a;border-radius:999px;
  width:100%;padding:16px 18px;font-size:17px;font-weight:700;min-height:56px;margin-top:12px}
-#stapDetail{display:none;background:#1e293b;border-radius:14px;
- padding:12px 16px;margin-top:8px;font-size:16px;white-space:pre-wrap;word-break:break-word}
 .sectie{display:block;width:100%;background:#94a3b8;color:#0f172a;border-radius:14px;
  padding:14px;font-size:17px;font-weight:700;min-height:54px;margin-top:10px;text-align:center}
 .sectie.ochtend{background:#7dd3fc}
@@ -66,7 +64,7 @@ input.veld::placeholder{color:#9aa0a6}
 .apparaat.aan{background:linear-gradient(90deg,#5b8cff,#2563eb)}
 footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 #gesprekBak{display:none;flex-direction:column;position:relative;border:3px solid #1a73e8;border-radius:18px;
- padding:10px 12px;margin-top:12px;background:#111827;max-height:75dvh}
+ padding:10px 12px;margin-top:12px;background:#111827;max-height:88dvh}
 #gesprekBak.blauw{border-color:#1a73e8}
 #gesprekBak.roze{border-color:#ec4899}
 #gesprekBak.paars{border-color:#a855f7}
@@ -90,7 +88,7 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 </style>
 </head>
 <body>
-<h1>Zwevende Muis v3.5 web</h1>
+<h1>Zwevende Muis v3.6 web</h1>
 <div class="rij">
  <button class="pil" id="liveKnop">🎤 Live</button>
  <button class="pil" id="claudeKnop">💬 Muse</button>
@@ -113,7 +111,6 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 </div>
 <div id="status" role="status"></div>
 <button id="stapKnop"></button>
-<div id="stapDetail"></div>
 <button class="breed klaar" id="klaarKnop">✓ Klaar, volgende stap</button>
 <button class="breed zweef" id="zweefKnop">📍 Start zweven</button>
 
@@ -196,6 +193,6 @@ footer{text-align:center;color:#9aa0a6;font-size:14px;padding-top:18px}
 </div>
 <footer>Ontworpen door Robert Reestman</footer>
 <div id="apkVersie">APK v7.7</div>
-<script src="app.js?v=3.5"></script>
+<script src="app.js?v=3.6"></script>
 </body>
 </html>

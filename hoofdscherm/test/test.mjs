@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='3.5','versie');
+ok(app.WEB_VERSIE==='3.6','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -39,7 +39,7 @@ ok(app.wijzigLabel('Deelcode',true)==='Deelcode wijzigen  ✓','deelcode wijzige
 ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje');
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-for (const t of ['Zwevende Muis','v3.5 web','🎤 Live','💬 Muse','Praat met Muse',
+for (const t of ['Zwevende Muis','v3.6 web','🎤 Live','💬 Muse','Praat met Muse',
   '✓ Klaar, volgende stap','Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
   'Ontworpen door Robert Reestman','APK v7.7',
@@ -85,7 +85,7 @@ ok(js.includes('aria-expanded'),'aria-expanded secties');
 new Function(js.replace(/'use strict';/,''));
 ok(true,'app.js parseert');
 /* v7.2 exact Robert screenshot 13:39, v2.3 titel */
-ok(html.includes('<h1>Zwevende Muis v3.5 web</h1>'),'titel volledig v2.3');
+ok(html.includes('<h1>Zwevende Muis v3.6 web</h1>'),'titel volledig v2.3');
 ok(html.includes('clamp(21px,6.5vw,30px)'),'titel past op scherm');
 ok(!html.includes('&nbsp;&nbsp;&nbsp;'),'geen nbsp-titel afkapping');
 ok(js.includes('BEZIG_MS = 4000'),'Bezig timeout');
@@ -127,8 +127,8 @@ ok(app.stapUrl({url:'https://drive.google.com/file/d/X/view'})==='https://drive.
 ok(app.stapUrl({url:''})==='','stap url leeg');
 ok(app.stapUrl({url:'http://x'})==='','stap url alleen https');
 ok(app.stapOpenStatus({url:'https://drive.google.com/x'})==='Drive opent\u2026','drive status');
-ok(js.includes("el('stapDetail').addEventListener('click', stapTik)"),'detail aanklikbaar');
-ok(js.includes('Tik om te openen'),'detail hint');
+ok(!js.includes("el('stapDetail')"),'v3.6 geen detailtekst onder knop');
+ok(!js.includes('Tik om te openen'),'v3.6 geen detail hint');
 /* v2.9 Robert: praat klik open/dicht blauw
    tekstvak, tweede klik dicht geen paars,
    kruisje naar Muse-chat */
@@ -147,15 +147,15 @@ ok(app.tekstvakZichtbaar(false)===false,'standaard geen tekstvak');
 ok(app.tekstvakZichtbaar(true)===true,'knop opent tekstvak');
 ok(js.includes('muisTekstvakDicht'),'reset bij openen');
 ok(js.includes('tekstvakOpen = false'),'geen gesprek tekstvak dicht');
-/* v3.4 Robert foto: tekstvak max 75dvh,
+/* v3.4 Robert foto: tekstvak max 88dvh,
    scrollbaar, kruisje zichtbaar, Praat-knop
    sticky bovenkant zichtbaar */
-ok(app.TEKSTVAK_MAX_SCHERM_PROCENT===75,'tekstvak vergroot max 75 procent');
-ok(app.tekstvakMaxHoogteVh()===75,'tekstvak max 75dvh');
+ok(app.TEKSTVAK_MAX_SCHERM_PROCENT===88,'tekstvak groter max 88 procent');
+ok(app.tekstvakMaxHoogteVh()===88,'tekstvak max 88dvh');
 ok(app.tekstvakScrollbaar()===true,'tekstvak scrollbaar');
 ok(app.kruisjeBlijftZichtbaar()===true,'kruisje blijft zichtbaar');
 ok(app.praatKnopBovenZichtbaar()===true,'praat knop boven zichtbaar');
-for (const s of ['max-height:75dvh','overflow-y:auto',
+for (const s of ['max-height:88dvh','overflow-y:auto',
   'position:sticky;top:8px','flex-direction:column',
   '#gesprekKop{display:flex'])
   ok(html.includes(s),'html v3.4 '+s);
@@ -177,4 +177,8 @@ ok(html.indexOf('id="gesprekBak"') < html.indexOf('id="gesprekSluit"') && html.i
 ok(app.zonderNaam('Muse: Hallo Robbie')==='Hallo Robbie','v3.4 geen Muse: ervoor alleen antwoord');
 ok(app.praatKnopIsMuisje()===true,'v3.5 knop is muisje kopie geen apart gedrag');
 ok(js.includes("commando('openPraatMetMuse')"),'v3.5 knop opent muisje');
+ok(app.tekstveldGroterTypen()===true,'v3.6 tekstveld groter typen');
+ok(app.potloodZichtbaar(true)===false && app.potloodZichtbaar(false)===true,'v3.6 potlood uit beeld typen');
+ok(app.microfoonLinkerbovenhoek(true)===true && app.microfoonLinkerbovenhoek(false)===false,'v3.6 microfoon linkerbovenhoek typen');
+ok(app.stapDetailZichtbaar()===false && !html.includes('stapDetail'),'v3.6 alleen lichtblauwe updateknop geen tekst eronder');
 console.log('hoofdscherm web tests OK:',n);
