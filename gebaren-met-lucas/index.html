@@ -157,7 +157,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <body>
 <canvas id="sparkCanvas"></canvas>
 <button id="adultBtn" aria-label="Instellingen voor volwassenen">⚙</button>
-<div id="versieLabel" aria-hidden="true">v0.4.8</div>
+<div id="versieLabel" aria-hidden="true">v0.4.9</div>
 
 <div id="app">
 
@@ -382,7 +382,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4.8 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.9 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -410,7 +410,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4.8";
+const VERSION = "0.4.9";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -1284,7 +1284,7 @@ async function statusVolgen(id){
         const ok=await crypto.subtle.verify({name:"RSA-PSS",saltLength:32},pub,sig,payload);
         if(ok){
           if(st.status==="bezig") toast("Muse heeft het gezien — bezig…");
-          if(st.status==="klaar"){ toonUpdateSeintje("Nieuwe versie klaar — tik om te verversen"); return; }
+          if(st.status==="klaar"){ klaarSeintje(); return; }
           if(st.status==="wacht") toast("Muse heeft het gezien ✓");
         }
       }
@@ -1415,8 +1415,16 @@ $("clearChanges").addEventListener("click", ()=>{
 });
 
 
-/* snelle kleine wijzigingen: config apart, geen app-herbouw nodig */
-let configVersie = 8;
+/* snelle kleine wijzigingen: config apart, geen app-herbouw nodig.
+   v0.4.9 (Robert: knop nieuwe versie werkt niet): CONFIG_VERSIE is de
+   config.json-v die bij deze appversie hoort en moet daarmee gelijk
+   lopen; test.html faalt als ze verschillen. Eerder stond hier 8 terwijl
+   config al v9 was, dus verscheen de knop bij elke start opnieuw.
+   Een al geziene hogere config (bijv. alleen plaatjes) wordt lokaal
+   onthouden, zodat de knop na verversen niet eindeloos terugkomt. */
+const CONFIG_VERSIE = 10;
+let configVersie = CONFIG_VERSIE;
+try{ configVersie = Math.max(CONFIG_VERSIE, parseInt(localStorage.getItem("gml-config-versie")||"0",10)||0); }catch(e){}
 function pasPlaatjesToe(plaatjes){
   let veranderd=false;
   for(const [w,e] of Object.entries(plaatjes||{})){
@@ -1433,16 +1441,30 @@ function pasPlaatjesToe(plaatjes){
 async function configCheck(toonSeintje){
   try{
     const r = await fetch("config.json?t="+Date.now(), {cache:"no-store"});
-    if(!r.ok) return;
+    if(!r.ok) return false;
     const cfg = await r.json();
     if(cfg && cfg.plaatjes){
       if(!voorbeeldActief) pasPlaatjesToe(cfg.plaatjes);
       if(cfg.v > configVersie){
         configVersie = cfg.v;
+        try{ localStorage.setItem("gml-config-versie", String(cfg.v)); }catch(e){}
         if(toonSeintje) toonUpdateSeintje("Nieuwe versie klaar — tik om te verversen");
+        return true;
       }
+      /* gelijke of oudere config: draaiende versie is al de nieuwste,
+         knop mag niet (meer) staan, ook niet na verversen/terugkeer */
+      const b=$("updateSeintje"); if(b) b.classList.add("hidden");
     }
   }catch(e){}
+  return false;
+}
+/* status klaar uit de brievenbus: alleen knop als er echt een nieuwere
+   versie klaarstaat dan de draaiende; is hij al actief, dan alleen een
+   rustige bevestiging en geen knop die na verversen terugkomt */
+async function klaarSeintje(){
+  const nieuw = await configCheck(true);
+  if(!nieuw) toast("Klaar ✓ Je hebt al de nieuwste versie");
+  return nieuw;
 }
 
 /* ---------- voorbeeldmodus (v0.4.3) ----------

@@ -4,7 +4,7 @@ Speelse webversie (PWA) met drie varianten om te zien wat Lucas leuk vindt:
 Kat & Sparkles, Plaatjes en Samen (zin met woordballonnen, NGT/NmG-schakelaar
 alleen voor volwassenen). Geen druk, geen score, geen les.
 
-Testversie v0.4.8 bevat 14 echte gebaren van dove gebaarders op video:
+Testversie v0.4.9 bevat 14 echte gebaren van dove gebaarders op video:
 melk, auto, bal, boek, ballon, kat, eten, drinken, slapen, spelen,
 klaar, helpen, pijn en opnieuw. Meer en nee zitten niet als exact woord
 in SignBeach (alleen nog-meer en niet), dus die plaatjes staan er nog
@@ -73,4 +73,11 @@ v0.4.8: plus-menu (Screenshot maken/kiezen/Alleen tekst) verdwijnt na
 een klik buiten het menu, op elk scherm; een tik op kat, Sparkles of
 plaatje sluit het menu en doet gewoon zijn eigen actie, geen dode klik.
 
-Ontworpen door Robert Reestman. Versie v0.4.8 (testversie).
+v0.4.9: knop "Nieuwe versie klaar" gefixt (Robert: knop werkt niet).
+De ingebouwde config-startwaarde liep achter op config.json, dus de
+knop verscheen bij elke start opnieuw, ook na verversen. Nu zijn ze
+aan elkaar gekoppeld en bewaakt door een test; de knop verschijnt
+alleen als er echt een nieuwere versie klaarstaat dan de draaiende,
+ook via de status-klaar-route uit de brievenbus.
+
+Ontworpen door Robert Reestman. Versie v0.4.9 (testversie).
