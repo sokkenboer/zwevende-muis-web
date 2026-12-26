@@ -85,7 +85,7 @@ textarea{width:100%;font-size:20px;border-radius:16px;border:2px solid var(--pan
   background:var(--panel);color:var(--text);padding:14px;resize:vertical;min-height:64px;font-family:inherit}
 .sentenceRow{display:flex;gap:8px;align-items:stretch}
 .sentenceRow textarea{flex:1;min-width:0;width:auto}
-#enterBtn{flex:0 0 68px;border:0;border-radius:16px;background:#2e9e5b;color:#fff;cursor:pointer;
+#enterBtn{touch-action:manipulation;flex:0 0 68px;border:0;border-radius:16px;background:#2e9e5b;color:#fff;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit}
 #enterBtn:active{background:#24804a}
 #enterBtn .enterPijl{font-size:27px;line-height:1;font-weight:800}
@@ -94,6 +94,9 @@ textarea{width:100%;font-size:20px;border-radius:16px;border:2px solid var(--pan
 .balloon{border:3px solid var(--panel2);background:var(--panel);color:var(--text);cursor:pointer;
   border-radius:999px;padding:14px 22px;font-size:23px;font-weight:700;min-height:60px}
 .balloon.sel{background:var(--blue);border-color:#9dbfff;color:#fff}
+.balloon.klaar{outline:4px solid #2e9e5b;outline-offset:2px;animation:ballonKlaar 1s ease 2}
+@keyframes ballonKlaar{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+#makeBalloons{touch-action:manipulation}
 .note{color:var(--muted);font-size:15px;line-height:1.5}
 .notebox{background:var(--panel);border-radius:18px;padding:14px 16px;margin:12px 0}
 .notebox .note{margin:0}
@@ -166,7 +169,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <body>
 <canvas id="sparkCanvas"></canvas>
 <button id="adultBtn" aria-label="Instellingen voor volwassenen">⚙</button>
-<div id="versieLabel" aria-hidden="true">v0.4.11</div>
+<div id="versieLabel" aria-hidden="true">v0.4.12</div>
 
 <div id="app">
 
@@ -395,7 +398,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4.11 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.12 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -423,7 +426,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4.11";
+const VERSION = "0.4.12";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -450,9 +453,9 @@ function saveSettings(msg){
 function saveCounts(){ try { localStorage.setItem(COUNT_KEY, JSON.stringify(counts)); } catch(e){} }
 
 let toastTimer = null;
-function toast(msg){
+function toast(msg, duur){
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), duur || 2200);
 }
 
 /* ---------- plaatjes ---------- */
@@ -756,17 +759,59 @@ function makeBalloons(){
   const box = $("balloons"); box.innerHTML = "";
   $("togetherWord").textContent = "";
   $("togetherWord").classList.add("hidden");
-  if (!words.length){ toast("Typ eerst een zin"); return; }
+  if (!words.length){ toast("Typ eerst een zin", 3200); return; }
+  let eersteBekend = null;
   words.forEach(w=>{
     const b = document.createElement("button");
     b.className = "balloon"; b.textContent = w;
     b.addEventListener("click", e=>tapBalloon(w, b, e));
     box.appendChild(b);
+    if (!eersteBekend && SIGN_WORDS.has(normalizeWord(w))) eersteBekend = b;
+  });
+  /* v0.4.12 (Robert op toestel: Enter werkt niet, Ballon maken ook
+     niet): onmiskenbare reactie. Bevestiging boven de invoerbalk,
+     eerste bekende ballon licht op, en ballonnen worden in beeld
+     gescrold als ze onder de vouw of achter toetsenbord/invoerbalk
+     zouden vallen. Nogmaals controleren na het sluiten van het
+     toetsenbord, want dan verschuift de layout nog. */
+  if (eersteBekend) eersteBekend.classList.add("klaar");
+  toast("Ballonnen klaar \u2713 tik op een woord", 3200);
+  const inBeeld = ()=>{
+    const r = box.getBoundingClientRect();
+    const balkTop = $("invoerBalk").getBoundingClientRect().top;
+    if (r.top < 70 || r.bottom > balkTop - 8)
+      box.scrollIntoView({block:"center", behavior:"smooth"});
+  };
+  requestAnimationFrame(inBeeld);
+  setTimeout(inBeeld, 380);
+}
+function enterSentence(){ $("sentence").blur(); makeBalloons(); }
+/* v0.4.12: met het toetsenbord open verschuift de layout zodra het
+   zinveld focus verliest; een gewone click kan dan op het toestel
+   verloren gaan omdat de knop tussen tik-begin en tik-einde
+   verplaatst. Daarom actie al bij pointerdown (preventDefault houdt
+   focus en layout vast tot de actie loopt) en de click daarna
+   onderdrukken zodat het niet dubbel gebeurt. Click zonder
+   pointerdown (toetsenbordbediening) blijft gewoon werken. */
+function actieKnop(el, fn){
+  let laatste = 0, laatsteZin = null;
+  el.addEventListener("pointerdown", e=>{
+    e.preventDefault();
+    laatste = Date.now();
+    laatsteZin = $("sentence").value;
+    fn();
+  });
+  el.addEventListener("click", ()=>{
+    /* alleen de click van dezelfde tik onderdrukken: snel daarna
+       opnieuw tikken met een andere (of lege) zin werkt gewoon */
+    if (Date.now() - laatste < 1000 && $("sentence").value === laatsteZin) return;
+    laatste = Date.now();
+    laatsteZin = $("sentence").value;
+    fn();
   });
 }
-$("makeBalloons").addEventListener("click", makeBalloons);
-function enterSentence(){ $("sentence").blur(); makeBalloons(); }
-$("enterBtn").addEventListener("click", enterSentence);
+actieKnop($("makeBalloons"), enterSentence);
+actieKnop($("enterBtn"), enterSentence);
 $("sentence").addEventListener("keydown", e=>{
   if (e.key === "Enter"){ e.preventDefault(); enterSentence(); }
 });
@@ -1446,7 +1491,7 @@ $("clearChanges").addEventListener("click", ()=>{
    config al v9 was, dus verscheen de knop bij elke start opnieuw.
    Een al geziene hogere config (bijv. alleen plaatjes) wordt lokaal
    onthouden, zodat de knop na verversen niet eindeloos terugkomt. */
-const CONFIG_VERSIE = 12;
+const CONFIG_VERSIE = 13;
 let configVersie = CONFIG_VERSIE;
 try{ configVersie = Math.max(CONFIG_VERSIE, parseInt(localStorage.getItem("gml-config-versie")||"0",10)||0); }catch(e){}
 function pasPlaatjesToe(plaatjes){

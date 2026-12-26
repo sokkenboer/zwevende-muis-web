@@ -4,7 +4,7 @@ Speelse webversie (PWA) met drie varianten om te zien wat Lucas leuk vindt:
 Kat & Sparkles, Plaatjes en Samen (zin met woordballonnen, NGT/NmG-schakelaar
 alleen voor volwassenen). Geen druk, geen score, geen les.
 
-Testversie v0.4.11 bevat 14 echte gebaren van dove gebaarders op video:
+Testversie v0.4.12 bevat 14 echte gebaren van dove gebaarders op video:
 melk, auto, bal, boek, ballon, kat, eten, drinken, slapen, spelen,
 klaar, helpen, pijn en opnieuw. Meer en nee zitten niet als exact woord
 in SignBeach (alleen nog-meer en niet), dus die plaatjes staan er nog
@@ -93,4 +93,14 @@ dicht en de woordballonnen verschijnen gelijk, zoals Maak
 ballonnen. Enter op het toetsenbord doet hetzelfde in plaats van
 een nieuwe regel. Maak ballonnen, Spreek in en Hele zin blijven.
 
-Ontworpen door Robert Reestman. Versie v0.4.11 (testversie).
+v0.4.12: Enter en Maak ballonnen bij Samen werken onmiskenbaar op
+het toestel (Robert: Enter werkt niet, Ballon maken ook niet). Met
+het toetsenbord open kon de klik verloren gaan doordat de layout
+verschuift zodra het zinveld focus verliest; de actie loopt nu al
+bij het aanraken van de knop, zonder dubbel te gebeuren. Na Enter
+of Maak ballonnen gaat het toetsenbord dicht, verschijnt de
+bevestiging "Ballonnen klaar" boven de invoerbalk, licht de eerste
+bekende ballon op en worden de ballonnen in beeld gescrold als dat
+nodig is.
+
+Ontworpen door Robert Reestman. Versie v0.4.12 (testversie).
