@@ -115,10 +115,12 @@ table.counts td:last-child{text-align:right;font-weight:700}
 .videoBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px;width:100%}
 .wishList{font-size:16px;line-height:1.6}
 /* invoerbalk alle vensters, Muse-stijl */
-body.locked #app,body.locked #adultBtn,body.locked #invoerBalk{display:none!important}
 #slot{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
 #slot .lock{font-size:72px}
-#slot input{width:min(92vw,420px);font-size:24px;text-align:center;letter-spacing:3px;border-radius:999px;border:2px solid var(--panel2);background:var(--panel);color:var(--text);padding:16px}
+#slot input,#deelcodeInput{width:min(92vw,420px);font-size:24px;text-align:center;letter-spacing:3px;border-radius:999px;border:2px solid var(--panel2);background:var(--panel);color:var(--text);padding:16px}
+#deelcodeInput{width:100%;font-size:20px;padding:14px}
+#slot .slotTop{position:absolute;top:calc(10px + var(--sat));right:14px;display:flex;gap:10px}
+#slot .slotTop button{width:52px;height:52px;border-radius:50%;border:1px solid var(--panel2);background:var(--panel);color:var(--text);font-size:24px;cursor:pointer}
 #invoerBalk{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--sab));z-index:65;width:min(96vw,760px);display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--panel2);border-radius:999px;padding:7px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #plusBtn,#micSendBtn{flex:0 0 48px;width:48px;height:48px;border-radius:50%;border:0;background:var(--panel2);color:var(--text);font-size:26px;cursor:pointer}
 #micSendBtn.send{background:var(--blue);color:#fff}
@@ -131,11 +133,7 @@ body.locked #app,body.locked #adultBtn,body.locked #invoerBalk{display:none!impo
 .changeList{font-size:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
-<body class="locked">
-<div id="slot"><div class="lock">🔒</div><h1 style="margin:0">Gebaren</h1>
-<input id="slotCode" type="password" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Deelcode" aria-label="Deelcode">
-<button class="pill" id="slotOpen" style="font-size:20px;padding:15px 42px">Openen</button>
-<p class="note" id="slotMsg"></p></div>
+<body>
 <canvas id="sparkCanvas"></canvas>
 <button id="adultBtn" aria-label="Instellingen voor volwassenen">⚙</button>
 
@@ -340,6 +338,17 @@ body.locked #app,body.locked #adultBtn,body.locked #invoerBalk{display:none!impo
     </div>
     <p class="note">Via de invoerbalk onderin elk scherm gaat tekst of spraak rechtstreeks versleuteld naar Muse, met screenshot erbij. De lijst hier is alleen een kopie op dit toestel.</p>
 
+    <h3>Deelcode en slot</h3>
+    <p class="note">Het slot staat <strong>uit</strong> tot de deelcode gevonden is. De app opent direct en het
+      tandwieltje blijft altijd zichtbaar. Vul hier de deelcode één keer in op dit toestel (nooit in de chat);
+      daarna kun je het slot aanzetten en opent de app pas na de deelcode. Slot later weer aan als de deelcode gevonden is.</p>
+    <input id="deelcodeInput" type="password" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Deelcode" aria-label="Deelcode">
+    <div class="row" style="justify-content:flex-start">
+      <button class="pill small" id="deelcodeSave">Deelcode bewaren</button>
+      <button class="pill small grey" id="slotToggle" aria-pressed="false">Slot aanzetten</button>
+    </div>
+    <p class="note" id="deelcodeMsg"></p>
+
     <h3>Pincode</h3>
     <div class="row" style="justify-content:flex-start">
       <button class="pill small grey" id="changePin">Code wijzigen</button>
@@ -348,7 +357,7 @@ body.locked #app,body.locked #adultBtn,body.locked #invoerBalk{display:none!impo
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.1 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -369,13 +378,13 @@ body.locked #app,body.locked #adultBtn,body.locked #invoerBalk{display:none!impo
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4";
+const VERSION = "0.4.1";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
 const SET_KEY = "gml-settings-v1", COUNT_KEY = "gml-counts-v1";
 const defaults = {defaultVariant:"home", lock:false, catSound:"aan", sparkles:"groot",
-                  voice:true, mode:"NmG", wake:false};
+                  voice:true, mode:"NmG", wake:false, slotAan:false};
 let settings = {...defaults};
 try { settings = {...defaults, ...(JSON.parse(localStorage.getItem(SET_KEY)) || {})}; } catch(e){}
 let counts = {variants:{cat:0,pictures:0,together:0}, catTaps:0, sparkleTaps:0, balloons:0, pictures:{}};
@@ -922,6 +931,10 @@ function adultUI(){
   segUI("wakeSeg","w",settings.wake ? "aan" : "uit");
   $("lockBtn").setAttribute("aria-pressed", String(settings.lock));
   $("lockBtn").textContent = settings.lock ? "Startvariant vergrendeld ✓" : "Startvariant vergrendelen";
+  const st = $("slotToggle");
+  if (st){ st.setAttribute("aria-pressed", String(!!settings.slotAan));
+    st.textContent = settings.slotAan ? "Slot staat aan ✓ — uitzetten" : "Slot aanzetten"; }
+  deelcodeUI();
 }
 document.querySelectorAll("#defaultSeg button").forEach(b=>b.addEventListener("click", ()=>{
   settings.defaultVariant = b.dataset.def; saveSettings("Opgeslagen ✓"); adultUI(); applyLock();
@@ -1025,31 +1038,60 @@ function renderChanges(){
 }
 function saveChanges(){ try { localStorage.setItem(CHANGE_KEY, JSON.stringify(changes.slice(-50))); } catch(e){} }
 
-/* slot: deelcode eenmalig op toestel, inhoud pas na openen */
+/* deelcode in volwassenenscherm; slot standaard uit tot Robert hem aanzet */
 const CODE_KEY = "gml-deelcode-v1";
-function slotOpenApp(){
-  document.body.classList.remove("locked");
-  const slot = $("slot"); if (slot) slot.remove();
+function bewaardeCode(){ try { return localStorage.getItem(CODE_KEY) || ""; } catch(e){ return ""; } }
+function deelcodeUI(){
+  const msg = $("deelcodeMsg"); if (!msg) return;
+  msg.textContent = bewaardeCode()
+    ? "Deelcode is bewaard op dit toestel ✓" + (settings.slotAan ? " Slot staat aan." : " Slot staat uit.")
+    : "Nog geen deelcode op dit toestel. Slot staat uit, app opent direct.";
 }
+async function controleerEnBewaarCode(code, msgEl){
+  const schoon = String(code||"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+  if (schoon.length < 8){ msgEl.textContent = "Deelcode klopt niet."; return false; }
+  msgEl.textContent = "Even controleren…";
+  try {
+    if (window.MuisSleutelSync) {
+      const r = await window.MuisSleutelSync.sync(schoon, "", 0);
+      if (!r || r.actie === "geen") throw new Error("niet gevonden");
+    }
+    try { localStorage.setItem(CODE_KEY, schoon); } catch(e){}
+    return true;
+  } catch(e){ msgEl.textContent = "Deelcode klopt niet of geen internet."; return false; }
+}
+$("deelcodeSave").addEventListener("click", async ()=>{
+  const ok = await controleerEnBewaarCode($("deelcodeInput").value, $("deelcodeMsg"));
+  if (ok){ $("deelcodeInput").value = ""; deelcodeUI(); toast("Deelcode bewaard ✓"); }
+});
+$("slotToggle").addEventListener("click", ()=>{
+  if (!settings.slotAan && !bewaardeCode()){
+    $("deelcodeMsg").textContent = "Vul eerst de deelcode in en bewaar hem, dan kan het slot aan.";
+    $("deelcodeInput").focus(); return;
+  }
+  settings.slotAan = !settings.slotAan;
+  saveSettings(settings.slotAan ? "Slot aan ✓" : "Slot uit ✓"); adultUI();
+});
 function slotInit(){
-  let bewaard = "";
-  try { bewaard = localStorage.getItem(CODE_KEY) || ""; } catch(e){}
-  if (bewaard) { slotOpenApp(); return; }
+  if (!settings.slotAan) return; /* standaard uit: app opent direct, tandwiel zichtbaar */
+  const slot = document.createElement("div");
+  slot.id = "slot";
+  slot.innerHTML = '<div class="slotTop"><button id="slotGear" aria-label="Instellingen">⚙</button>' +
+    '<button id="slotClose" aria-label="Sluiten">✕</button></div>' +
+    '<div class="lock">🔒</div><h1 style="margin:0">Gebaren</h1>' +
+    '<input id="slotCode" type="password" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Deelcode" aria-label="Deelcode">' +
+    '<button class="pill" id="slotOpen" style="font-size:20px;padding:15px 42px">Openen</button>' +
+    '<p class="note" id="slotMsg"></p>';
+  document.body.appendChild(slot);
   const open = async ()=>{
-    const code = $("slotCode").value.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
-    if (code.length < 8) { $("slotMsg").textContent = "Deelcode klopt niet."; return; }
-    $("slotMsg").textContent = "Even controleren…";
-    try {
-      if (window.MuisSleutelSync) {
-        const r = await window.MuisSleutelSync.sync(code, "", 0);
-        if (!r || r.actie === "geen") throw new Error("niet gevonden");
-      }
-      try { localStorage.setItem(CODE_KEY, code); } catch(e){}
-      slotOpenApp();
-    } catch(e) { $("slotMsg").textContent = "Deelcode klopt niet of geen internet."; }
+    const ingevoerd = $("slotCode").value.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+    if (ingevoerd && ingevoerd === bewaardeCode()){ slot.remove(); return; }
+    if (await controleerEnBewaarCode(ingevoerd, $("slotMsg"))) slot.remove();
   };
   $("slotOpen").addEventListener("click", open);
   $("slotCode").addEventListener("keydown", e=>{ if (e.key === "Enter") open(); });
+  $("slotGear").addEventListener("click", ()=>{ slot.remove(); openPin(storedPin() ? "enter" : "set1"); });
+  $("slotClose").addEventListener("click", ()=>{ slot.remove(); });
 }
 
 /* versleutelde brug, zelfde protocol als muisje-wensen */
@@ -1232,7 +1274,7 @@ $("clearChanges").addEventListener("click", ()=>{
 
 
 /* snelle kleine wijzigingen: config apart, geen app-herbouw nodig */
-let configVersie = 1;
+let configVersie = 2;
 async function configCheck(toonSeintje){
   try{
     const r = await fetch("config.json?t="+Date.now(), {cache:"no-store"});
