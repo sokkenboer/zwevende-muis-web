@@ -238,7 +238,7 @@ table.counts td:last-child{text-align:right;font-weight:700}
       <strong>Waarvoor is wat?</strong><br>
       🔊 <strong>Geluid</strong> — voor de kat en de uitgesproken woorden.<br>
       🎤 <strong>Microfoon</strong> — alleen om bij Samen een zin in te spreken, alleen na een tik op Spreek in.<br>
-      💡 <strong>Scherm aan</strong> — scherm blijft aan tijdens het spelen, alleen als een volwassene dat aanzet.<br>
+      💡 <strong>Scherm aan</strong> — scherm blijft continu aan tijdens gebruik van de app; een volwassene kan het hieronder uitzetten.<br>
       💾 <strong>Opslag op toestel</strong> — bewaart instellingen, de pincode-hash en de lokale keuzetellingen op dit toestel.<br>
       🚫 <strong>Geen meldingen, geen locatie, geen camera en geen contacten.</strong> Die vraagt deze app niet.
     </p></div>
@@ -274,12 +274,12 @@ table.counts td:last-child{text-align:right;font-weight:700}
       <button class="pill small" data-v="uit">Uit</button>
     </div>
 
-    <h3>Scherm aan houden</h3>
+    <h3>Scherm continu aan tijdens gebruik</h3>
     <div class="seg" id="wakeSeg">
       <button class="pill small" data-w="aan">Aan</button>
       <button class="pill small" data-w="uit">Uit</button>
     </div>
-    <p class="note" id="wakeNote">Alleen als de browser het toestaat.</p>
+    <p class="note" id="wakeNote">Scherm aan: controleren…</p>
 
     <h3>Wat Lucas kiest (alleen op dit toestel)</h3>
     <table class="counts" id="countsTable"></table>
@@ -357,7 +357,7 @@ table.counts td:last-child{text-align:right;font-weight:700}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4.1 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.2 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -378,15 +378,22 @@ table.counts td:last-child{text-align:right;font-weight:700}
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4.1";
+const VERSION = "0.4.2";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
 const SET_KEY = "gml-settings-v1", COUNT_KEY = "gml-counts-v1";
 const defaults = {defaultVariant:"home", lock:false, catSound:"aan", sparkles:"groot",
-                  voice:true, mode:"NmG", wake:false, slotAan:false};
+                  voice:true, mode:"NmG", wake:true, wakeMigratie042:false, slotAan:false};
 let settings = {...defaults};
 try { settings = {...defaults, ...(JSON.parse(localStorage.getItem(SET_KEY)) || {})}; } catch(e){}
+/* v0.4.2 (Robert vanuit de app): scherm continu aan tijdens gebruik.
+   Eenmalig aanzetten voor bestaande installaties; daarna beslist de
+   schakelaar in het volwassenenscherm en blijft uit ook echt uit. */
+if (!settings.wakeMigratie042){
+  settings.wake = true; settings.wakeMigratie042 = true;
+  try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch(e){}
+}
 let counts = {variants:{cat:0,pictures:0,together:0}, catTaps:0, sparkleTaps:0, balloons:0, pictures:{}};
 try { const c = JSON.parse(localStorage.getItem(COUNT_KEY)); if (c) counts = {...counts, ...c}; } catch(e){}
 
@@ -895,11 +902,11 @@ $("allesOk").addEventListener("click", async ()=>{
     }
   } else rows.push(permRow("Microfoon", "off", "niet beschikbaar, typen kan altijd"));
   // 4. Scherm aan, alleen als volwassene het aanzette
-  if (!settings.wake) rows.push(permRow("Scherm aan", "off", "staat uit in instellingen"));
+  if (!settings.wake) rows.push(permRow("Scherm aan", "off", "uitgezet in instellingen"));
   else if ("wakeLock" in navigator){
     await applyWake();
     rows.push(permRow("Scherm aan", wakeLock ? "ok" : "warn",
-      wakeLock ? "scherm blijft aan tijdens spelen" : "scherm aan tijdens spelen, browser staat het nu niet toe"));
+      wakeLock ? "scherm blijft continu aan tijdens gebruik" : "niet beschikbaar in deze browser of nu geweigerd"));
     if (!wakeLock) missing++;
   } else { missing++; rows.push(permRow("Scherm aan", "warn", "niet in deze browser")); }
   // 5. Opslag op toestel
@@ -934,7 +941,7 @@ function adultUI(){
   const st = $("slotToggle");
   if (st){ st.setAttribute("aria-pressed", String(!!settings.slotAan));
     st.textContent = settings.slotAan ? "Slot staat aan ✓ — uitzetten" : "Slot aanzetten"; }
-  deelcodeUI();
+  deelcodeUI(); wakeStatus();
 }
 document.querySelectorAll("#defaultSeg button").forEach(b=>b.addEventListener("click", ()=>{
   settings.defaultVariant = b.dataset.def; saveSettings("Opgeslagen ✓"); adultUI(); applyLock();
@@ -957,24 +964,41 @@ document.querySelectorAll("#wakeSeg button").forEach(b=>b.addEventListener("clic
   settings.wake = b.dataset.w === "aan"; saveSettings("Opgeslagen ✓"); adultUI(); applyWake();
 }));
 
-/* scherm aan houden, alleen als volwassene het aanzet */
-let wakeLock = null;
+/* Scherm continu aan tijdens gebruik (Wake Lock, v0.4.2).
+   Standaard aan; volwassene kan uitzetten in dit scherm.
+   Opnieuw aanvragen bij terugkeren/zichtbaar worden, want de browser
+   laat de lock los zodra de app naar de achtergrond gaat. */
+let wakeLock = null, wakeBezig = false;
+function wakeStatus(){
+  const n = $("wakeNote"); if (!n) return;
+  if (!settings.wake) n.textContent = "Scherm aan: uit (uitgezet in instellingen).";
+  else if (!("wakeLock" in navigator)) n.textContent = "Scherm aan: niet beschikbaar in deze browser.";
+  else if (wakeLock) n.textContent = "Scherm aan: aan — scherm blijft continu aan tijdens gebruik van de app.";
+  else n.textContent = "Scherm aan: aangevraagd, browser geeft het nu niet vrij. Tik ergens in de app of open de app opnieuw.";
+}
 async function applyWake(){
+  if (!settings.wake){
+    if (wakeLock){ try{ await wakeLock.release(); }catch(e){} wakeLock = null; }
+    wakeStatus(); return;
+  }
+  if (!("wakeLock" in navigator) || wakeLock || wakeBezig){ wakeStatus(); return; }
+  if (document.visibilityState !== "visible"){ wakeStatus(); return; }
+  wakeBezig = true; wakeStatus();
   try{
-    if (settings.wake && "wakeLock" in navigator){
-      wakeLock = await navigator.wakeLock.request("screen");
-      $("wakeNote").textContent = "Scherm blijft aan zolang de app open is.";
-    } else {
-      if (wakeLock){ await wakeLock.release(); wakeLock = null; }
-      $("wakeNote").textContent = settings.wake
-        ? "Deze browser staat scherm-aan niet toe."
-        : "Alleen als de browser het toestaat.";
-    }
-  }catch(e){ $("wakeNote").textContent = "Deze browser staat scherm-aan niet toe."; }
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", ()=>{
+      wakeLock = null; wakeStatus();
+      if (settings.wake && document.visibilityState === "visible") applyWake();
+    });
+  }catch(e){ wakeLock = null; }
+  wakeBezig = false; wakeStatus();
 }
 document.addEventListener("visibilitychange", ()=>{
   if (document.visibilityState === "visible" && settings.wake) applyWake();
 });
+addEventListener("focus", ()=>{ if (settings.wake) applyWake(); });
+addEventListener("pageshow", ()=>{ if (settings.wake) applyWake(); });
+document.addEventListener("pointerdown", ()=>{ if (settings.wake && !wakeLock) applyWake(); }, {passive:true});
 
 /* tellingen */
 function renderCounts(){
