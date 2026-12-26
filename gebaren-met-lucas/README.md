@@ -4,7 +4,7 @@ Speelse webversie (PWA) met drie varianten om te zien wat Lucas leuk vindt:
 Kat & Sparkles, Plaatjes en Samen (zin met woordballonnen, NGT/NmG-schakelaar
 alleen voor volwassenen). Geen druk, geen score, geen les.
 
-Testversie v0.3 bevat 10 echte gebaren van dove gebaarders op video:
+Testversie v0.4 bevat 10 echte gebaren van dove gebaarders op video:
 melk, auto, bal, boek, ballon, kat, eten, drinken, slapen en spelen.
 Onbekende woorden zegt de app eerlijk ("hebben we nog niet") en zet ze op
 een wensenlijst voor volwassenen; er wordt nooit een gebaar verzonnen.
@@ -16,11 +16,11 @@ Amsterdam), CC BY-NC 4.0, https://doi.org/10.21942/uva.c.8233876
 Bewerkt: video's gecomprimeerd naar 720px breed; inhoud ongewijzigd.
 Alleen niet-commercieel familiegebruik.
 
-Nieuw in v0.3: vaste pil "Wijziging" onderin alle vensters met tekstvak en
-microfoon (alleen na tik) om gelijk wijzigingen door te geven. Wijzigingen
-worden alleen op het toestel bewaard; delen met Muse gebeurt handmatig
-via het volwassenenscherm. Er gaat niets vanzelf weg.
+Nieuw in v0.4: slot met deelcode (eenmalig op toestel) vóór alle inhoud,
+vaste invoerbalk onderin alle vensters (+ / Bericht aan Muse / microfoon),
+tekst of spraak rechtstreeks versleuteld naar Muse met screenshot erbij
+(automatisch, of kiezen via +), swipe omlaag om te verversen.
 
 Live: https://sokkenboer.github.io/zwevende-muis-web/gebaren-met-lucas/
 
-Ontworpen door Robert Reestman. Versie v0.3 (testversie).
+Ontworpen door Robert Reestman. Versie v0.4 (testversie).
