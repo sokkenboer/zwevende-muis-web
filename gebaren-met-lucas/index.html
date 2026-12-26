@@ -23,7 +23,7 @@
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 body{min-height:100dvh}
-#app{max-width:760px;margin:0 auto;padding:calc(14px + var(--sat)) 16px calc(18px + var(--sab));
+#app{max-width:760px;margin:0 auto;padding:calc(14px + var(--sat)) 16px calc(92px + var(--sab));
   min-height:100dvh;display:flex;flex-direction:column}
 .screen{display:none;flex-direction:column;flex:1;animation:fade .18s ease}
 .screen.active{display:flex}
@@ -113,6 +113,17 @@ table.counts td:last-child{text-align:right;font-weight:700}
 .signState .bigEmoji{font-size:72px;line-height:1}
 .videoBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px;width:100%}
 .wishList{font-size:16px;line-height:1.6}
+/* wijzigingen-pil: zichtbaar in alle vensters, onder de inhoud */
+#changePill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sab));z-index:45;
+  border:0;border-radius:999px;background:var(--panel2);color:var(--text);font-size:16px;font-weight:700;
+  padding:11px 22px;min-height:48px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45);white-space:nowrap}
+#changePill:active{background:var(--blue)}
+#changeSheet{position:fixed;inset:0;z-index:70;background:rgba(5,9,18,.72);
+  display:flex;align-items:flex-end;justify-content:center}
+#changeCard{background:var(--panel);width:100%;max-width:760px;border-radius:26px 26px 0 0;
+  padding:20px 18px calc(20px + var(--sab));max-height:92dvh;overflow:auto}
+#changeCard h2{margin-top:0}
+.changeList{font-size:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
 <body>
@@ -312,6 +323,16 @@ table.counts td:last-child{text-align:right;font-weight:700}
     <p class="note">Woorden die bij Samen worden aangetikt maar nog geen gebaar hebben, komen hier te staan.
       Alleen op dit toestel.</p>
 
+    <h3>Wijzigingen (alleen op dit toestel)</h3>
+    <div class="notebox"><p class="note changeList" id="changeList">Nog leeg.</p></div>
+    <div class="row" style="justify-content:flex-start">
+      <button class="pill small" id="shareChanges">Wijzigingen delen met Muse</button>
+      <button class="pill small grey" id="clearChanges">Wijzigingen wissen</button>
+    </div>
+    <p class="note">Via de pil “Wijziging” onderin elk scherm kan een volwassene typen of inspreken wat anders moet.
+      Dat wordt alleen op dit toestel bewaard; er gaat niets vanzelf weg. Deel de lijst hier zelf met Muse
+      als je wilt dat er iets mee gebeurt. Geen codes meesturen.</p>
+
     <h3>Pincode</h3>
     <div class="row" style="justify-content:flex-start">
       <button class="pill small grey" id="changePin">Code wijzigen</button>
@@ -320,15 +341,35 @@ table.counts td:last-child{text-align:right;font-weight:700}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.2 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.3 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
+</div>
+<button id="changePill" aria-label="Wijziging doorgeven">✎ Wijziging 🎤</button>
+<div id="changeSheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="changeTitle">
+  <div id="changeCard">
+    <h2 id="changeTitle">Wat moet anders?</h2>
+    <p class="note" id="changeContext" style="text-align:center"></p>
+    <textarea id="changeText" rows="4" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Typ hier wat anders moet, bijvoorbeeld: de kat groter"></textarea>
+    <div class="row">
+      <button class="pill" id="changeMic">🎤 Inspreken</button>
+      <button class="pill grey" id="changeAgain">Opnieuw</button>
+      <button class="pill grey" id="changeEdit">Aanpassen</button>
+    </div>
+    <p class="note" id="changeNote" style="text-align:center">Microfoon start alleen na een tik op Inspreken. Typen kan altijd.</p>
+    <div class="row">
+      <button class="pill" id="changeSend" style="font-size:19px">Wijziging doorgeven</button>
+      <button class="pill grey" id="changeClose">Sluiten</button>
+    </div>
+    <p class="note" style="text-align:center">Doorgeven bewaart de tekst alleen op dit toestel, bij volwassenen.
+      Er gaat niets vanzelf weg; deel de lijst daar zelf met Muse.</p>
+  </div>
 </div>
 <div id="toast" role="status"></div>
 
 <script>
 "use strict";
-const VERSION = "0.2";
+const VERSION = "0.3";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -964,8 +1005,117 @@ $("clearWish").addEventListener("click", ()=>{
   toast("Wensenlijst gewist ✓");
 });
 
+/* ---------- wijzigingen doorgeven (pil in alle vensters, alleen lokaal) ---------- */
+const CHANGE_KEY = "gml-changes-v1";
+let changes = [];
+try { changes = JSON.parse(localStorage.getItem(CHANGE_KEY)) || []; } catch(e){}
+const SCREEN_NAMES = {home:"Start", cat:"Kat & Sparkles", pictures:"Plaatjes",
+  picture:"Gebaar", together:"Samen", pin:"Code", adult:"Volwassenen"};
+function changeContext(){
+  let woord = "";
+  if (current === "picture" && curPic) woord = curPic.word;
+  if (current === "together" && curTogether) woord = curTogether;
+  return {scherm: SCREEN_NAMES[current] || current, woord};
+}
+function renderChanges(){
+  const el = $("changeList"); if (!el) return;
+  el.textContent = changes.length
+    ? changes.map(c => "• " + c.tekst + "  (" + c.scherm + (c.woord ? ": " + c.woord : "") + ", " + c.tijd + ")").join("\n")
+    : "Nog leeg.";
+}
+function saveChanges(){ try { localStorage.setItem(CHANGE_KEY, JSON.stringify(changes)); } catch(e){} }
+let changeRecog = null;
+function stopChangeMic(){
+  if (changeRecog){ try{ changeRecog.stop(); }catch(e){} }
+}
+$("changePill").addEventListener("click", ()=>{
+  const c = changeContext();
+  $("changeContext").textContent = "Scherm: " + c.scherm + (c.woord ? " — woord: " + c.woord : "");
+  $("changeNote").textContent = SR
+    ? "Microfoon start alleen na een tik op Inspreken. De browser kan om toestemming vragen. Typen kan altijd."
+    : "Inspreken kan niet in deze browser — typen kan altijd. Op het toetsenbord zit vaak ook een microfoonknop.";
+  $("changeSheet").classList.remove("hidden");
+});
+function closeChangeSheet(){
+  stopChangeMic();
+  $("changeSheet").classList.add("hidden");
+}
+$("changeClose").addEventListener("click", closeChangeSheet);
+$("changeSheet").addEventListener("click", e=>{ if (e.target === $("changeSheet")) closeChangeSheet(); });
+$("changeAgain").addEventListener("click", ()=>{
+  stopChangeMic(); $("changeText").value = ""; $("changeText").focus();
+  $("changeNote").textContent = "Leeg. Typ opnieuw of tik op Inspreken.";
+});
+$("changeEdit").addEventListener("click", ()=> $("changeText").focus());
+$("changeMic").addEventListener("click", ()=>{
+  if (!SR){
+    $("changeNote").textContent = "Inspreken kan niet in deze browser — typ de wijziging, dat kan altijd.";
+    $("changeText").focus(); return;
+  }
+  if (changeRecog){ changeRecog.stop(); return; }
+  changeRecog = new SR();
+  changeRecog.lang = "nl-NL"; changeRecog.interimResults = true; changeRecog.maxAlternatives = 1;
+  const btn = $("changeMic"), before = $("changeText").value.trim();
+  changeRecog.onstart = ()=>{
+    btn.classList.add("micLive"); btn.textContent = "🔴 Luisteren… tik om te stoppen";
+    $("changeNote").textContent = "Ik luister. Tik nog een keer op de knop om te stoppen.";
+  };
+  changeRecog.onresult = ev=>{
+    let txt = "";
+    for (const r of ev.results) txt += r[0].transcript;
+    $("changeText").value = (before ? before + " " : "") + txt;
+  };
+  changeRecog.onerror = ev=>{
+    $("changeNote").textContent = ev.error === "not-allowed"
+      ? "Microfoon is niet toegestaan — typ de wijziging, dat kan altijd."
+      : "Inspreken lukte niet — typ de wijziging, dat kan altijd.";
+  };
+  changeRecog.onend = ()=>{
+    btn.classList.remove("micLive"); btn.textContent = "🎤 Inspreken"; changeRecog = null;
+    if ($("changeText").value.trim())
+      $("changeNote").textContent = "Tekst klaar — controleer en pas aan als het nodig is, dan Wijziging doorgeven.";
+  };
+  try{ changeRecog.start(); }catch(e){ changeRecog = null; }
+});
+$("changeSend").addEventListener("click", ()=>{
+  const tekst = $("changeText").value.trim();
+  if (!tekst){ toast("Typ of spreek eerst wat anders moet"); $("changeText").focus(); return; }
+  const c = changeContext();
+  changes.push({tekst, scherm:c.scherm, woord:c.woord,
+    tijd:new Date().toLocaleString("nl-NL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})});
+  saveChanges(); renderChanges();
+  $("changeText").value = "";
+  closeChangeSheet();
+  toast("Bewaard op dit toestel ✓ Deel via volwassenen met Muse");
+});
+$("shareChanges").addEventListener("click", async ()=>{
+  if (!changes.length){ toast("Nog geen wijzigingen bewaard"); return; }
+  const text = "Wijzigingen Gebaren met Lucas v" + VERSION + ":\n" +
+    changes.map(c => "- " + c.tekst + " (" + c.scherm + (c.woord ? ": " + c.woord : "") + ", " + c.tijd + ")").join("\n");
+  try{
+    if (navigator.share){ await navigator.share({title:"Wijzigingen Gebaren met Lucas", text}); return; }
+    throw new Error("geen deelvenster");
+  }catch(e){
+    if (e && e.name === "AbortError") return;
+    try{ await navigator.clipboard.writeText(text); toast("Wijzigingen gekopieerd ✓ Plak ze in Muse"); }
+    catch(e2){ toast("Delen lukte niet — kopieer de lijst hierboven zelf"); }
+  }
+});
+let changeArm = false;
+$("clearChanges").addEventListener("click", ()=>{
+  if (!changeArm){
+    changeArm = true;
+    $("clearChanges").textContent = "Zeker weten? Tik nog een keer";
+    setTimeout(()=>{ changeArm=false; $("clearChanges").textContent="Wijzigingen wissen"; }, 4000);
+    return;
+  }
+  changes = []; saveChanges(); renderChanges(); changeArm = false;
+  $("clearChanges").textContent = "Wijzigingen wissen";
+  toast("Wijzigingen gewist ✓");
+});
+
 /* ---------- start ---------- */
-modeUI(); adultUI(); renderCounts(); renderWishes();
+modeUI(); adultUI(); renderCounts(); renderWishes(); renderChanges();
 const param = new URLSearchParams(location.search).get("screen");
 const startScreen = ["home","cat","pictures","together"].includes(param) ? param
   : (settings.defaultVariant || "home");
