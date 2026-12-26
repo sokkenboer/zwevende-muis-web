@@ -4,7 +4,7 @@ Speelse webversie (PWA) met drie varianten om te zien wat Lucas leuk vindt:
 Kat & Sparkles, Plaatjes en Samen (zin met woordballonnen, NGT/NmG-schakelaar
 alleen voor volwassenen). Geen druk, geen score, geen les.
 
-Testversie v0.4.7 bevat 14 echte gebaren van dove gebaarders op video:
+Testversie v0.4.8 bevat 14 echte gebaren van dove gebaarders op video:
 melk, auto, bal, boek, ballon, kat, eten, drinken, slapen, spelen,
 klaar, helpen, pijn en opnieuw. Meer en nee zitten niet als exact woord
 in SignBeach (alleen nog-meer en niet), dus die plaatjes staan er nog
@@ -59,7 +59,7 @@ tandwieltje, toetsenbord sluit na geslaagde verzending.
 
 Live: https://sokkenboer.github.io/zwevende-muis-web/gebaren-met-lucas/
 
-v0.4.7: vier nieuwe plaatjes klaar, helpen, pijn en opnieuw met echte
+v0.4.8: vier nieuwe plaatjes klaar, helpen, pijn en opnieuw met echte
 SignBeach front_M-video's (md5 gecontroleerd, gecomprimeerd naar
 720px); meer en nee ontbreken eerlijk omdat die exacte woorden niet
 in de bron zitten. Versienummer klein onder het tandwieltje. Open
@@ -69,4 +69,8 @@ exact deze chatpagina is niet te garanderen. Microfoon in de
 invoerbalk blijft aan tot versturen: herkenner herstart zichzelf,
 tekst vult live aan zonder dubbele stukken, versturen stopt hem.
 
-Ontworpen door Robert Reestman. Versie v0.4.7 (testversie).
+v0.4.8: plus-menu (Screenshot maken/kiezen/Alleen tekst) verdwijnt na
+een klik buiten het menu, op elk scherm; een tik op kat, Sparkles of
+plaatje sluit het menu en doet gewoon zijn eigen actie, geen dode klik.
+
+Ontworpen door Robert Reestman. Versie v0.4.8 (testversie).

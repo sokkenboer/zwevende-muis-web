@@ -157,7 +157,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <body>
 <canvas id="sparkCanvas"></canvas>
 <button id="adultBtn" aria-label="Instellingen voor volwassenen">⚙</button>
-<div id="versieLabel" aria-hidden="true">v0.4.7</div>
+<div id="versieLabel" aria-hidden="true">v0.4.8</div>
 
 <div id="app">
 
@@ -382,7 +382,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4.7 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.8 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -410,7 +410,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4.7";
+const VERSION = "0.4.8";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -1310,6 +1310,15 @@ function balkUI(){
 $("bericht").addEventListener("input", balkUI);
 $("bericht").addEventListener("keydown", e=>{ if (e.key==="Enter") verstuurBericht(); });
 $("plusBtn").addEventListener("click", ()=>$("plusMenu").classList.toggle("hidden"));
+/* v0.4.8 (Robert): plus-menu verdwijnt na een klik buiten het menu.
+   Alleen verbergen, geen preventDefault/stopPropagation: een tik op kat,
+   Sparkles of plaatje sluit het menu en doet gewoon zijn eigen actie. */
+document.addEventListener("click", e=>{
+  const menu=$("plusMenu");
+  if (menu.classList.contains("hidden")) return;
+  if (e.target.closest("#plusMenu") || e.target.closest("#plusBtn")) return;
+  menu.classList.add("hidden");
+});
 $("plusShot").addEventListener("click", ()=>{
   gekozenBeeld = maakScreenshot($("bericht").value.trim()); alleenTekst=false;
   $("plusMenu").classList.add("hidden"); toast("Screenshot klaar ✓ Typ of spreek en verstuur");
