@@ -129,6 +129,17 @@ table.counts td:last-child{text-align:right;font-weight:700}
 #plusMenu{position:fixed;left:max(12px,calc(50vw - 368px));bottom:calc(78px + var(--sab));z-index:66;background:var(--panel);border:1px solid var(--panel2);border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 28px rgba(0,0,0,.55)}
 #plusMenu button{border:0;background:transparent;color:var(--text);font-size:18px;font-weight:700;text-align:left;padding:14px 18px;border-radius:14px;cursor:pointer}
 #plusMenu button:active{background:var(--panel2)}
+#voorbeeldSeintje{position:fixed;top:calc(10px + var(--sat));left:50%;transform:translateX(-50%);z-index:68;border:0;border-radius:999px;background:#e07f2e;color:#fff;font-size:16px;font-weight:700;padding:12px 20px;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.5);white-space:nowrap}
+#voorbeeldBalk{position:fixed;top:calc(10px + var(--sat));left:50%;transform:translateX(-50%);z-index:68;display:flex;align-items:center;gap:8px;background:var(--panel);border:2px solid #e07f2e;border-radius:999px;padding:6px 6px 6px 18px;box-shadow:0 6px 22px rgba(0,0,0,.5);max-width:96vw}
+#voorbeeldBalk .vbTitel{font-size:17px;font-weight:800;white-space:nowrap}
+#voorbeeldBalk button{border:0;border-radius:999px;font-size:16px;font-weight:700;padding:11px 18px;cursor:pointer;white-space:nowrap}
+#vbGoed{background:#2e9e5b;color:#fff}
+#vbNiet{background:var(--panel2);color:var(--text)}
+body.vb-groot .pic{min-height:150px}
+body.vb-groot .pic .e{font-size:76px}
+body.vb-groot .pic .w{font-size:23px}
+body.vb-kolommen2 .grid{grid-template-columns:repeat(2,1fr)}
+body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 #updateSeintje{position:fixed;top:calc(10px + var(--sat));left:50%;transform:translateX(-50%);z-index:67;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;padding:12px 20px;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.5);white-space:nowrap}
 .changeList{font-size:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 </style>
@@ -141,7 +152,7 @@ table.counts td:last-child{text-align:right;font-weight:700}
 
   <!-- START -->
   <section class="screen" id="screen-home">
-    <h1>Gebaren met Lucas</h1>
+    <h1>Gebaren</h1>
     <p class="sub">Waar heb je zin in?</p>
     <div class="choices">
       <button class="choice" data-go="cat"><span class="big">🐱</span>
@@ -357,7 +368,7 @@ table.counts td:last-child{text-align:right;font-weight:700}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4.2 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.4 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -372,13 +383,15 @@ table.counts td:last-child{text-align:right;font-weight:700}
 <input id="bericht" type="text" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Bericht aan Muse" aria-label="Bericht aan Muse">
 <button id="micSendBtn" aria-label="Inspreken">🎤</button>
 </div>
+<button id="voorbeeldSeintje" class="hidden">Voorbeeld klaar — swipe omlaag</button>
+<div id="voorbeeldBalk" class="hidden"><span class="vbTitel">Voorbeeld</span><button id="vbGoed">Zo goed</button><button id="vbNiet">Niet zo</button></div>
 <button id="updateSeintje" class="hidden">Nieuwe versie — swipe omlaag of tik om te verversen</button>
 <div id="toast" role="status"></div>
 
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4.2";
+const VERSION = "0.4.4";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -387,7 +400,7 @@ const defaults = {defaultVariant:"home", lock:false, catSound:"aan", sparkles:"g
                   voice:true, mode:"NmG", wake:true, wakeMigratie042:false, slotAan:false};
 let settings = {...defaults};
 try { settings = {...defaults, ...(JSON.parse(localStorage.getItem(SET_KEY)) || {})}; } catch(e){}
-/* v0.4.2 (Robert vanuit de app): scherm continu aan tijdens gebruik.
+/* v0.4.3 (Robert vanuit de app): scherm continu aan tijdens gebruik.
    Eenmalig aanzetten voor bestaande installaties; daarna beslist de
    schakelaar in het volwassenenscherm en blijft uit ook echt uit. */
 if (!settings.wakeMigratie042){
@@ -964,7 +977,7 @@ document.querySelectorAll("#wakeSeg button").forEach(b=>b.addEventListener("clic
   settings.wake = b.dataset.w === "aan"; saveSettings("Opgeslagen ✓"); adultUI(); applyWake();
 }));
 
-/* Scherm continu aan tijdens gebruik (Wake Lock, v0.4.2).
+/* Scherm continu aan tijdens gebruik (Wake Lock, v0.4.3).
    Standaard aan; volwassene kan uitzetten in dit scherm.
    Opnieuw aanvragen bij terugkeren/zichtbaar worden, want de browser
    laat de lock los zodra de app naar de achtergrond gaat. */
@@ -1182,9 +1195,12 @@ async function verstuurBericht(){
   const toestel = /tablet|iPad/i.test(navigator.userAgent) ? "tablet" : "telefoon";
   const knop = $("micSendBtn"); knop.disabled = true;
   try{
-    const wensPlain = {v:1,id,at,bron:"gebaren-met-lucas",soort:"gebaren-wijziging",
-      wens:"Gebaren wijziging ("+c.scherm+(c.woord?": "+c.woord:"")+"): "+tekst,
-      tekst, scherm:c.scherm, woord:c.woord, versie:VERSION, toestel};
+    const vb = voorbeeldActief ? " (bij voorbeeld "+voorbeeldActief.id+")" : "";
+    const wensPlain = {v:1,id,at,bron:"gebaren-met-lucas",
+      soort: voorbeeldActief ? "gebaren-voorbeeld-anders" : "gebaren-wijziging",
+      wens:"Gebaren wijziging ("+c.scherm+(c.woord?": "+c.woord:"")+vb+"): "+tekst,
+      tekst, scherm:c.scherm, woord:c.woord, versie:VERSION, toestel,
+      voorbeeldId: voorbeeldActief ? voorbeeldActief.id : ""};
     const wensEntry = {id,at,v:2,soort:"wens",...(await versleutel(wensPlain))};
     let beeldEntry = null;
     if (!alleenTekst){
@@ -1219,7 +1235,7 @@ async function statusVolgen(id){
         const ok=await crypto.subtle.verify({name:"RSA-PSS",saltLength:32},pub,sig,payload);
         if(ok){
           if(st.status==="bezig") toast("Muse heeft het gezien — bezig…");
-          if(st.status==="klaar"){ toast("Aangepast ✓ Swipe omlaag om te verversen"); toonUpdateSeintje(); return; }
+          if(st.status==="klaar"){ toast("Klaar ✓ Swipe omlaag om te verversen"); toonUpdateSeintje("Klaar — swipe omlaag om te verversen"); return; }
           if(st.status==="wacht") toast("Muse heeft het gezien ✓");
         }
       }
@@ -1298,30 +1314,115 @@ $("clearChanges").addEventListener("click", ()=>{
 
 
 /* snelle kleine wijzigingen: config apart, geen app-herbouw nodig */
-let configVersie = 2;
+let configVersie = 5;
+function pasPlaatjesToe(plaatjes){
+  let veranderd=false;
+  for(const [w,e] of Object.entries(plaatjes||{})){
+    if(EMOJI[w] && EMOJI[w]!==e){ EMOJI[w]=e; veranderd=true; }
+  }
+  if(veranderd){
+    document.querySelectorAll(".pic").forEach(b=>{
+      const w=b.querySelector(".w")?.textContent;
+      if(w && EMOJI[w]) b.querySelector(".e").textContent=EMOJI[w];
+    });
+  }
+  return veranderd;
+}
 async function configCheck(toonSeintje){
   try{
     const r = await fetch("config.json?t="+Date.now(), {cache:"no-store"});
     if(!r.ok) return;
     const cfg = await r.json();
     if(cfg && cfg.plaatjes){
-      let veranderd=false;
-      for(const [w,e] of Object.entries(cfg.plaatjes)){
-        if(EMOJI[w] && EMOJI[w]!==e){ EMOJI[w]=e; veranderd=true; }
-      }
-      if(veranderd){
-        document.querySelectorAll(".pic").forEach(b=>{
-          const w=b.querySelector(".w")?.textContent;
-          if(w && EMOJI[w]) b.querySelector(".e").textContent=EMOJI[w];
-        });
-      }
+      if(!voorbeeldActief) pasPlaatjesToe(cfg.plaatjes);
       if(cfg.v > configVersie){
         configVersie = cfg.v;
-        if(toonSeintje) toonUpdateSeintje();
+        if(toonSeintje) toonUpdateSeintje("Klaar — swipe omlaag om te verversen");
       }
     }
   }catch(e){}
 }
+
+/* ---------- voorbeeldmodus (v0.4.3) ----------
+   Werkwijze: Robert stelt via de invoerbalk een wijziging voor, Muse zet
+   een voorbeeld klaar in voorbeeld.json (apart van de echte config.json).
+   De app checkt elke minuut + bij swipe, toont rustig "Voorbeeld klaar —
+   swipe omlaag", en na swipe (of tik op het seintje) is de voorbeeld-layout
+   zichtbaar met balk Voorbeeld + Zo goed / Niet zo. Anders kan altijd via
+   de invoerbalk. Zo goed/Niet zo gaat versleuteld terug naar Muse. */
+let voorbeeldPending = null;   /* voorbeeld klaar, nog niet bekeken */
+let voorbeeldActief = null;    /* voorbeeld zichtbaar, wacht op ja/nee/anders */
+let echtePlaatjes = null;      /* snapshot om Niet zo direct terug te zetten */
+const VB_BESLIST_KEY = "gml-voorbeeld-beslist-v1";
+function vbBeslist(id){ try{ return localStorage.getItem(VB_BESLIST_KEY)===id; }catch(e){ return false; } }
+function vbMarkeerBeslist(id){ try{ localStorage.setItem(VB_BESLIST_KEY,id); }catch(e){} }
+async function voorbeeldCheck(){
+  try{
+    const r = await fetch("voorbeeld.json?t="+Date.now(), {cache:"no-store"});
+    if(!r.ok) return;
+    const vb = await r.json();
+    if(vb && vb.actief && vb.id && !vbBeslist(vb.id) &&
+       (!voorbeeldActief || voorbeeldActief.id!==vb.id) &&
+       (!voorbeeldPending || voorbeeldPending.id!==vb.id)){
+      voorbeeldPending = vb;
+      $("voorbeeldSeintje").classList.remove("hidden");
+    }
+    if(vb && !vb.actief && voorbeeldPending){ voorbeeldPending=null; $("voorbeeldSeintje").classList.add("hidden"); }
+  }catch(e){}
+}
+function voorbeeldToon(vb){
+  echtePlaatjes = {...EMOJI};
+  if(vb.plaatjes) pasPlaatjesToe(vb.plaatjes);
+  if(Array.isArray(vb.volgorde) && vb.volgorde.length){
+    const gridEl=$("picGrid"), knoppen=[...gridEl.children];
+    const opWoord={}; knoppen.forEach(b=>opWoord[b.querySelector(".w")?.textContent]=b);
+    vb.volgorde.forEach(w=>{ if(opWoord[w]) gridEl.appendChild(opWoord[w]); });
+    knoppen.forEach(b=>{ if(!vb.volgorde.includes(b.querySelector(".w")?.textContent)) gridEl.appendChild(b); });
+  }
+  document.body.classList.toggle("vb-groot", !!(vb.layout && vb.layout.grootte==="groot"));
+  document.body.classList.toggle("vb-kolommen2", !!(vb.layout && vb.layout.kolommen===2));
+  document.body.classList.toggle("vb-kolommen3", !!(vb.layout && vb.layout.kolommen===3));
+  voorbeeldActief = vb; voorbeeldPending = null;
+  $("voorbeeldSeintje").classList.add("hidden");
+  $("voorbeeldBalk").classList.remove("hidden");
+}
+function voorbeeldHerstel(){
+  if(echtePlaatjes) pasPlaatjesToe(echtePlaatjes);
+  const gridEl=$("picGrid"), knoppen=[...gridEl.children];
+  PICTURES.forEach(([w])=>{ const b=knoppen.find(x=>x.querySelector(".w")?.textContent===w); if(b) gridEl.appendChild(b); });
+  document.body.classList.remove("vb-groot","vb-kolommen2","vb-kolommen3");
+  voorbeeldActief = null;
+  $("voorbeeldBalk").classList.add("hidden");
+}
+async function voorbeeldBeslis(goed){
+  if(!voorbeeldActief) return;
+  const vb = voorbeeldActief, c = changeContext(), id = nieuwId(), at = Date.now();
+  const toestel = /tablet|iPad/i.test(navigator.userAgent) ? "tablet" : "telefoon";
+  const tekst = goed ? "Voorbeeld zo goed" : "Voorbeeld niet zo";
+  vbMarkeerBeslist(vb.id);
+  if(goed){
+    /* balk weg, voorbeeld blijft staan tot de echte versie klaar is */
+    voorbeeldActief = null;
+    $("voorbeeldBalk").classList.add("hidden");
+    toast("Zo goed ✓ Muse bouwt het echt");
+  }else{
+    voorbeeldHerstel();
+    toast("Niet zo — terug naar hoe het was");
+  }
+  try{
+    const plain = {v:1,id,at,bron:"gebaren-met-lucas",
+      soort: goed ? "gebaren-voorbeeld-akkoord" : "gebaren-voorbeeld-afwijzing",
+      wens:"Gebaren voorbeeld "+(goed?"akkoord":"afwijzing")+" ("+vb.id+"): "+tekst,
+      tekst, scherm:c.scherm, woord:c.woord, versie:VERSION, toestel, voorbeeldId:vb.id};
+    const entry = {id,at,v:2,soort:"wens",...(await versleutel(plain))};
+    await busVerstuur(entry, null);
+    if(goed) statusVolgen(id);
+  }catch(e){ toast("Versturen lukte niet — zeg het in de invoerbalk"); }
+}
+$("vbGoed").addEventListener("click", ()=>voorbeeldBeslis(true));
+$("vbNiet").addEventListener("click", ()=>voorbeeldBeslis(false));
+$("voorbeeldSeintje").addEventListener("click", ()=>{ if(voorbeeldPending) voorbeeldToon(voorbeeldPending); });
+
 /* swipe omlaag vanaf bovenrand: verversen, woord behouden */
 let swipeY=null;
 addEventListener("touchstart",e=>{
@@ -1331,6 +1432,8 @@ addEventListener("touchend",e=>{
   if (swipeY===null) return;
   const dy=e.changedTouches[0].clientY-swipeY; swipeY=null;
   if (dy>90){
+    if (voorbeeldPending){ voorbeeldToon(voorbeeldPending); return; }
+    voorbeeldCheck();
     const c=changeContext();
     try{ sessionStorage.setItem("gml-herstel",JSON.stringify({scherm:current,woord:c.woord})); }catch(err){}
     if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
@@ -1340,6 +1443,8 @@ addEventListener("touchend",e=>{
 
 /* ---------- start ---------- */
 configCheck(false); setInterval(()=>configCheck(true),60000);
+voorbeeldCheck(); setInterval(voorbeeldCheck,60000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ voorbeeldCheck(); configCheck(true); } });
 modeUI(); adultUI(); renderCounts(); renderWishes(); renderChanges(); slotInit();
 const param = new URLSearchParams(location.search).get("screen");
 const startScreen = ["home","cat","pictures","together"].includes(param) ? param
@@ -1351,7 +1456,7 @@ try{ history.replaceState({screen:startScreen}, "", "#"+startScreen); }catch(e){
 if (settings.wake) applyWake();
 
 /* update-seintje: rustig, geen pling, spel niet onderbreken */
-function toonUpdateSeintje(){ const b=$("updateSeintje"); if(b) b.classList.remove("hidden"); }
+function toonUpdateSeintje(tekst){ const b=$("updateSeintje"); if(b){ if(tekst) b.textContent=tekst; b.classList.remove("hidden"); } }
 $("updateSeintje").addEventListener("click", ()=>{
   const c=changeContext();
   try{ sessionStorage.setItem("gml-herstel",JSON.stringify({scherm:current,woord:c.woord})); }catch(e){}
