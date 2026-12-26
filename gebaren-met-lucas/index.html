@@ -91,9 +91,9 @@ textarea{width:100%;font-size:20px;border-radius:16px;border:2px solid var(--pan
 table.counts{width:100%;border-collapse:collapse;font-size:16px}
 table.counts td{padding:7px 4px;border-bottom:1px solid var(--panel2)}
 table.counts td:last-child{text-align:right;font-weight:700}
-#toast{position:fixed;left:50%;bottom:calc(26px + var(--sab));transform:translateX(-50%) translateY(20px);
+#toast{position:fixed;left:50%;bottom:calc(88px + var(--sab));transform:translateX(-50%) translateY(20px);
   background:var(--blue);color:#fff;font-size:18px;font-weight:700;border-radius:999px;padding:14px 26px;
-  opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:92vw;text-align:center}
+  opacity:0;pointer-events:none;transition:.2s;z-index:70;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #sparkCanvas{position:fixed;inset:0;pointer-events:none;z-index:50}
 .hidden{display:none!important}
@@ -140,7 +140,7 @@ body.vb-groot .pic .e{font-size:76px}
 body.vb-groot .pic .w{font-size:23px}
 body.vb-kolommen2 .grid{grid-template-columns:repeat(2,1fr)}
 body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
-#verstuurdPaneel{position:fixed;left:50%;bottom:calc(96px + var(--sab));transform:translateX(-50%);z-index:69;background:var(--panel);border:2px solid #2fbf71;border-radius:20px;box-shadow:0 6px 22px rgba(0,0,0,.55);padding:16px 18px;width:min(92vw,430px);text-align:center}
+#verstuurdPaneel{position:fixed;left:50%;bottom:calc(88px + var(--sab));transform:translateX(-50%);z-index:69;background:var(--panel);border:2px solid #2fbf71;border-radius:20px;box-shadow:0 6px 22px rgba(0,0,0,.55);padding:16px 18px;width:min(92vw,430px);text-align:center}
 #verstuurdPaneel .vpTitel{font-size:24px;font-weight:800;margin:0 0 6px}
 #verstuurdPaneel .vpTekst{font-size:17px;margin:0 0 12px;word-break:break-word}
 #verstuurdPaneel .vpKnoppen{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -148,7 +148,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 #verstuurdPaneel #openMuseBtn{background:var(--blue);color:#fff}
 #verstuurdPaneel #blijfHierBtn{background:#33415e;color:#f2f6ff}
 #verstuurdPaneel .vpWeb{display:inline-block;margin-top:10px;font-size:14px;color:#a9b8d4;padding:4px 8px}
-#updateSeintje{position:fixed;top:calc(10px + var(--sat));left:50%;transform:translateX(-50%);z-index:67;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;padding:12px 20px;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.5);white-space:nowrap}
+#updateSeintje{position:fixed;top:calc(58px + var(--sat));left:50%;transform:translateX(-50%);z-index:67;max-width:94vw;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;padding:12px 20px;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.5);white-space:nowrap}
 .changeList{font-size:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
@@ -376,7 +376,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4.5 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.6 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -405,7 +405,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4.5";
+const VERSION = "0.4.6";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -1215,6 +1215,7 @@ function openMuse(){
   try { location.href = "hatch://chat"; } catch(e){}
 }
 function toonVerstuurd(tekst){
+  try{ $("bericht").blur(); }catch(e){}
   $("verstuurdTekst").textContent = "\u201C" + tekst + "\u201D";
   $("verstuurdPaneel").classList.remove("hidden");
   clearTimeout(museOpenTimer);
@@ -1352,7 +1353,7 @@ $("clearChanges").addEventListener("click", ()=>{
 
 
 /* snelle kleine wijzigingen: config apart, geen app-herbouw nodig */
-let configVersie = 6;
+let configVersie = 7;
 function pasPlaatjesToe(plaatjes){
   let veranderd=false;
   for(const [w,e] of Object.entries(plaatjes||{})){

@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "gebaren-met-lucas-v0.4.5-1";
+const CACHE = "gebaren-met-lucas-v0.4.6-1";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 const VIDEO_ASSETS = ["melk","auto","bal","boek","ballon","kat","eten","drinken","slapen","spelen"]
   .map(w => "videos/" + w + ".js");
