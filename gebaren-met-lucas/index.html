@@ -1131,12 +1131,36 @@ async function verstuurBericht(){
     await busVerstuur(wensEntry, beeldEntry);
     changes.push({tekst,scherm:c.scherm,woord:c.woord,
       tijd:new Date().toLocaleString("nl-NL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})});
-    saveChanges(); renderChanges(); slotInit();
+    saveChanges(); renderChanges();
     $("bericht").value=""; gekozenBeeld=null; alleenTekst=false; balkUI();
-    toast("Verstuurd naar Muse ✓");
+    toast("Verstuurd naar Muse ✓"); statusVolgen(id);
   }catch(e){
     toast("Versturen lukte niet — tekst blijft staan");
   }finally{ knop.disabled=false; balkUI(); }
+}
+
+async function statusVolgen(id){
+  const start=Date.now();
+  const kijk=async()=>{
+    try{
+      const r=await fetch(WENS_BUS+"?t="+Date.now()+"-"+Math.random(),{cache:"no-store"});
+      const bus=await r.json();
+      const st=(bus.status||[]).filter(x=>x.id===id).pop();
+      if(st && st.sig){
+        const pub=await crypto.subtle.importKey("jwk",WENS_PUB,{name:"RSA-PSS",hash:"SHA-256"},false,["verify"]);
+        const payload=new TextEncoder().encode(JSON.stringify({id:st.id,status:st.status,tekst:st.tekst||"",at:st.at}));
+        const sig=Uint8Array.from(atob(st.sig),c=>c.charCodeAt(0));
+        const ok=await crypto.subtle.verify({name:"RSA-PSS",saltLength:32},pub,sig,payload);
+        if(ok){
+          if(st.status==="bezig") toast("Muse heeft het gezien — bezig…");
+          if(st.status==="klaar"){ toast("Aangepast ✓ Swipe omlaag om te verversen"); toonUpdateSeintje(); return; }
+          if(st.status==="wacht") toast("Muse heeft het gezien ✓");
+        }
+      }
+    }catch(e){}
+    if(Date.now()-start<10*60*1000) setTimeout(kijk,15000);
+  };
+  setTimeout(kijk,5000);
 }
 function balkUI(){
   const heeft = $("bericht").value.trim().length>0;
@@ -1202,7 +1226,7 @@ let changeArm=false;
 $("clearChanges").addEventListener("click", ()=>{
   if (!changeArm){ changeArm=true; $("clearChanges").textContent="Zeker weten? Tik nog een keer";
     setTimeout(()=>{changeArm=false;$("clearChanges").textContent="Wijzigingen wissen";},4000); return; }
-  changes=[]; saveChanges(); renderChanges(); slotInit(); changeArm=false;
+  changes=[]; saveChanges(); renderChanges(); changeArm=false;
   $("clearChanges").textContent="Wijzigingen wissen"; toast("Wijzigingen gewist ✓");
 });
 
