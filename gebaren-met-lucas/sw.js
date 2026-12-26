@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "gebaren-met-lucas-v0.4-1";
+const CACHE = "gebaren-met-lucas-v0.4-2";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 const VIDEO_ASSETS = ["melk","auto","bal","boek","ballon","kat","eten","drinken","slapen","spelen"]
   .map(w => "videos/" + w + ".js");
@@ -82,6 +82,10 @@ self.addEventListener("fetch", event => {
         return res;
       }).catch(() => fetch("icon.svg")))
     );
+    return;
+  }
+  if (path.endsWith("config.json")) {
+    event.respondWith(fetch(req, {cache:"no-store"}).catch(() => caches.match(req)));
     return;
   }
   if (req.mode === "navigate") {
