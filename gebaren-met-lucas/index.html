@@ -1230,6 +1230,32 @@ $("clearChanges").addEventListener("click", ()=>{
   $("clearChanges").textContent="Wijzigingen wissen"; toast("Wijzigingen gewist ✓");
 });
 
+
+/* snelle kleine wijzigingen: config apart, geen app-herbouw nodig */
+let configVersie = 1;
+async function configCheck(toonSeintje){
+  try{
+    const r = await fetch("config.json?t="+Date.now(), {cache:"no-store"});
+    if(!r.ok) return;
+    const cfg = await r.json();
+    if(cfg && cfg.plaatjes){
+      let veranderd=false;
+      for(const [w,e] of Object.entries(cfg.plaatjes)){
+        if(EMOJI[w] && EMOJI[w]!==e){ EMOJI[w]=e; veranderd=true; }
+      }
+      if(veranderd){
+        document.querySelectorAll(".pic").forEach(b=>{
+          const w=b.querySelector(".w")?.textContent;
+          if(w && EMOJI[w]) b.querySelector(".e").textContent=EMOJI[w];
+        });
+      }
+      if(cfg.v > configVersie){
+        configVersie = cfg.v;
+        if(toonSeintje) toonUpdateSeintje();
+      }
+    }
+  }catch(e){}
+}
 /* swipe omlaag vanaf bovenrand: verversen, woord behouden */
 let swipeY=null;
 addEventListener("touchstart",e=>{
@@ -1247,6 +1273,7 @@ addEventListener("touchend",e=>{
 },{passive:true});
 
 /* ---------- start ---------- */
+configCheck(false); setInterval(()=>configCheck(true),60000);
 modeUI(); adultUI(); renderCounts(); renderWishes(); renderChanges(); slotInit();
 const param = new URLSearchParams(location.search).get("screen");
 const startScreen = ["home","cat","pictures","together"].includes(param) ? param
