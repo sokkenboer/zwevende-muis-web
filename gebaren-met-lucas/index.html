@@ -169,7 +169,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <body>
 <canvas id="sparkCanvas"></canvas>
 <button id="adultBtn" aria-label="Instellingen voor volwassenen">⚙</button>
-<div id="versieLabel" aria-hidden="true">v0.4.12</div>
+<div id="versieLabel" aria-hidden="true">v0.4.13</div>
 
 <div id="app">
 
@@ -398,7 +398,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4.12 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.13 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -418,7 +418,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <div id="verstuurdPaneel" class="hidden" role="status">
 <p class="vpTitel">Verstuurd ✓</p>
 <p class="vpTekst" id="verstuurdTekst"></p>
-<div class="vpKnoppen"><a id="openMuseBtn" href="https://muse.ai">Open Muse</a><button id="blijfHierBtn">Blijf hier</button></div>
+<div class="vpKnoppen"><a id="openMuseBtn" href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.facebook.aura;end">Open Muse-app</a><button id="blijfHierBtn">Blijf hier</button></div>
 </div>
 <button id="updateSeintje" class="hidden">Nieuwe versie klaar — tik om te verversen</button>
 <div id="toast" role="status"></div>
@@ -426,7 +426,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4.12";
+const VERSION = "0.4.13";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -768,7 +768,7 @@ function makeBalloons(){
     box.appendChild(b);
     if (!eersteBekend && SIGN_WORDS.has(normalizeWord(w))) eersteBekend = b;
   });
-  /* v0.4.12 (Robert op toestel: Enter werkt niet, Ballon maken ook
+  /* v0.4.13 (Robert op toestel: Enter werkt niet, Ballon maken ook
      niet): onmiskenbare reactie. Bevestiging boven de invoerbalk,
      eerste bekende ballon licht op, en ballonnen worden in beeld
      gescrold als ze onder de vouw of achter toetsenbord/invoerbalk
@@ -786,7 +786,7 @@ function makeBalloons(){
   setTimeout(inBeeld, 380);
 }
 function enterSentence(){ $("sentence").blur(); makeBalloons(); }
-/* v0.4.12: met het toetsenbord open verschuift de layout zodra het
+/* v0.4.13: met het toetsenbord open verschuift de layout zodra het
    zinveld focus verliest; een gewone click kan dan op het toestel
    verloren gaan omdat de knop tussen tik-begin en tik-einde
    verplaatst. Daarom actie al bij pointerdown (preventDefault houdt
@@ -1278,29 +1278,29 @@ function maakScreenshot(tekst){
 }
 let gekozenBeeld = null, alleenTekst = false;
 
-/* v0.4.5/v0.4.7 (Robert vanuit de app): na versturen gelijk Muse openen.
-   Alleen invoerbalk-berichten; Zo goed/Niet zo springt niet mee.
-   Tekst gaat nooit in de link (privacy, geen dubbel versturen).
-   hatch://chat deed op Roberts toestel niets (v0.4.6-test), daarom
-   nu https://muse.ai als app-link: opent de Muse-app als Android
-   dat zo instelt, anders de webchat. Exact deze chatpagina is niet
-   te garanderen. Lukt automatisch openen niet, dan blijft het
-   paneel met de echte Open Muse-link en Blijf hier staan. */
-let museOpenTimer = null;
+/* v0.4.13 (Robert 14:48: typen klaar, pijltje, gelijk naar Muse,
+   zonder omweg, snel): na geslaagde invoerbalk-verzending direct,
+   zonder timer, de Muse-APP openen via Android launcher-intent
+   naar package com.facebook.aura (Muse from Meta). Geen website,
+   geen inlogscherm, geen tekst in de link, geen vaste chat-UUID.
+   Launcher-intent gekozen boven hatch://chat: dat deed op Roberts
+   toestel niets en de website-link bracht hem op de website. Alleen
+   invoerbalk-berichten; Zo goed/Niet zo springt niet mee. Wordt de
+   automatische sprong na de async verzending geblokkeerd, dan
+   blijft het paneel staan met dezelfde intent als knop. */
+const MUSE_APP_INTENT = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.facebook.aura;end";
 function openMuse(){
   window.__museOpenPoging = (window.__museOpenPoging || 0) + 1;
-  if (window.__museOpenMock){ window.__museOpenMock("https://muse.ai"); return; }
-  try { location.href = "https://muse.ai"; } catch(e){}
+  if (window.__museOpenMock){ window.__museOpenMock(MUSE_APP_INTENT); return; }
+  try { location.href = MUSE_APP_INTENT; } catch(e){}
 }
 function toonVerstuurd(tekst){
   try{ $("bericht").blur(); }catch(e){}
   $("verstuurdTekst").textContent = "\u201C" + tekst + "\u201D";
   $("verstuurdPaneel").classList.remove("hidden");
-  clearTimeout(museOpenTimer);
-  museOpenTimer = setTimeout(openMuse, 900);
+  openMuse();
 }
 $("blijfHierBtn").addEventListener("click", ()=>{
-  clearTimeout(museOpenTimer);
   $("verstuurdPaneel").classList.add("hidden");
 });
 
@@ -1311,7 +1311,7 @@ async function verstuurBericht(){
   const c = changeContext(), id = nieuwId(), at = Date.now();
   const toestel = /tablet|iPad/i.test(navigator.userAgent) ? "tablet" : "telefoon";
   const knop = $("micSendBtn"); knop.disabled = true;
-  clearTimeout(museOpenTimer); $("verstuurdPaneel").classList.add("hidden");
+  $("verstuurdPaneel").classList.add("hidden");
   try{
     const vb = voorbeeldActief ? " (bij voorbeeld "+voorbeeldActief.id+")" : "";
     const wensPlain = {v:1,id,at,bron:"gebaren-met-lucas",
@@ -1491,7 +1491,7 @@ $("clearChanges").addEventListener("click", ()=>{
    config al v9 was, dus verscheen de knop bij elke start opnieuw.
    Een al geziene hogere config (bijv. alleen plaatjes) wordt lokaal
    onthouden, zodat de knop na verversen niet eindeloos terugkomt. */
-const CONFIG_VERSIE = 13;
+const CONFIG_VERSIE = 14;
 let configVersie = CONFIG_VERSIE;
 try{ configVersie = Math.max(CONFIG_VERSIE, parseInt(localStorage.getItem("gml-config-versie")||"0",10)||0); }catch(e){}
 function pasPlaatjesToe(plaatjes){

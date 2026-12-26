@@ -4,7 +4,7 @@ Speelse webversie (PWA) met drie varianten om te zien wat Lucas leuk vindt:
 Kat & Sparkles, Plaatjes en Samen (zin met woordballonnen, NGT/NmG-schakelaar
 alleen voor volwassenen). Geen druk, geen score, geen les.
 
-Testversie v0.4.12 bevat 14 echte gebaren van dove gebaarders op video:
+Testversie v0.4.13 bevat 14 echte gebaren van dove gebaarders op video:
 melk, auto, bal, boek, ballon, kat, eten, drinken, slapen, spelen,
 klaar, helpen, pijn en opnieuw. Meer en nee zitten niet als exact woord
 in SignBeach (alleen nog-meer en niet), dus die plaatjes staan er nog
@@ -103,4 +103,10 @@ bevestiging "Ballonnen klaar" boven de invoerbalk, licht de eerste
 bekende ballon op en worden de ballonnen in beeld gescrold als dat
 nodig is.
 
-Ontworpen door Robert Reestman. Versie v0.4.12 (testversie).
+v0.4.13: na versturen via het pijltje springt de app gelijk en
+zonder vertraging naar de Muse-app zelf (Android launcher-intent
+naar com.facebook.aura), geen website en geen inlogscherm meer.
+Wordt de automatische sprong geblokkeerd, dan blijft het
+verstuurd-paneel staan met knop Open Muse-app en Blijf hier.
+
+Ontworpen door Robert Reestman. Versie v0.4.13 (testversie).
