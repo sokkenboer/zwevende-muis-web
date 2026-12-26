@@ -45,6 +45,8 @@ h2{font-size:clamp(22px,6vw,30px);margin:6px 0 12px;text-align:center}
 #adultBtn{position:fixed;top:calc(8px + var(--sat));right:10px;z-index:40;width:40px;height:40px;
   border-radius:50%;border:0;background:rgba(26,39,66,.6);color:var(--muted);font-size:18px;cursor:pointer;
   touch-action:none;user-select:none;-webkit-user-select:none}
+#versieLabel{position:fixed;top:calc(50px + var(--sat));right:10px;z-index:40;width:40px;text-align:center;
+  color:var(--muted);font-size:11px;font-weight:700;pointer-events:none}
 .pinDots{display:flex;gap:16px;justify-content:center;margin:18px 0 8px}
 .pinDots span{width:22px;height:22px;border-radius:50%;border:3px solid var(--muted)}
 .pinDots span.full{background:var(--blue);border-color:var(--blue)}
@@ -148,13 +150,14 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 #verstuurdPaneel #openMuseBtn{background:var(--blue);color:#fff}
 #verstuurdPaneel #blijfHierBtn{background:#33415e;color:#f2f6ff}
 #verstuurdPaneel .vpWeb{display:inline-block;margin-top:10px;font-size:14px;color:#a9b8d4;padding:4px 8px}
-#updateSeintje{position:fixed;top:calc(58px + var(--sat));left:50%;transform:translateX(-50%);z-index:67;max-width:94vw;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;padding:12px 20px;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.5);white-space:nowrap}
+#updateSeintje{position:fixed;top:calc(78px + var(--sat));left:50%;transform:translateX(-50%);z-index:67;max-width:94vw;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;padding:12px 20px;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.5);white-space:nowrap}
 .changeList{font-size:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
 <body>
 <canvas id="sparkCanvas"></canvas>
 <button id="adultBtn" aria-label="Instellingen voor volwassenen">⚙</button>
+<div id="versieLabel" aria-hidden="true">v0.4.7</div>
 
 <div id="app">
 
@@ -317,22 +320,25 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 
     <h3>Gebaren: stand van zaken</h3>
     <div class="notebox"><p class="note">
-      <strong>Testversie met 10 echte gebaren:</strong> melk, auto, bal, boek, ballon, kat, eten, drinken,
-      slapen en spelen. De gebaren komen van echte dove gebaarders op video; het poppetje viert alleen mee
+      <strong>Testversie met 14 echte gebaren:</strong> melk, auto, bal, boek, ballon, kat, eten, drinken,
+      slapen, spelen, klaar, helpen, pijn en opnieuw. Meer en nee staan er nog niet in: die woorden
+      zitten niet als exact woord in de gebarenbron (alleen nog-meer en niet), dus daar verzinnen we
+      geen gebaar voor. De gebaren komen van echte dove gebaarders op video; het poppetje viert alleen mee
       in het hoekje en maakt zelf geen gebaren. Een woord dat er nog niet in zit zegt de app eerlijk
       (“hebben we nog niet”) en zet het op de wensenlijst hieronder — er wordt nooit een gebaar verzonnen.
     </p></div>
     <div class="notebox"><p class="note">
       ⚠️ <strong>Varianten nog bevestigen:</strong> van meerdere woorden bestaan varianten. Vooral bij
       <strong>drinken</strong> (varianten kunnen ook zuipen/borrel/bier drinken betekenen) en verder bij eten,
-      slapen, spelen, bal, ballon, kat en de auto-gloss moeten De Cirkelboog en/of de ouders nog bevestigen
+      slapen, spelen, bal, ballon, kat, de auto-gloss en de nieuwe woorden klaar, helpen, pijn en
+      opnieuw moeten De Cirkelboog en/of de ouders nog bevestigen
       welke variant voor Lucas geldt. Ook het NmG/NGT-advies is nog open. Tot die bevestiging is dit een
       testversie om samen te spelen en te kijken, geen lesmateriaal.
     </p></div>
     <div class="notebox"><p class="note">
       <strong>Open vraag voor Kentalis De Cirkelboog:</strong> welke vorm gebruiken of adviseren jullie voor Lucas —
       NGT, NmG of allebei — welke eerste plaatjes en woorden gebruiken jullie met hem, en klopt de variant
-      van de 10 gebaren in deze app? Dan sluiten we de app daarop aan.
+      van de 14 gebaren in deze app? Dan sluiten we de app daarop aan.
     </p></div>
     <div class="notebox"><p class="note">
       Gebarenvideo's: NGT-LEX-SignBeach (SignLab Amsterdam, Universiteit van Amsterdam), CC BY-NC 4.0,
@@ -376,7 +382,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4.6 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.7 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -396,8 +402,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <div id="verstuurdPaneel" class="hidden" role="status">
 <p class="vpTitel">Verstuurd ✓</p>
 <p class="vpTekst" id="verstuurdTekst"></p>
-<div class="vpKnoppen"><a id="openMuseBtn" href="hatch://chat">Open Muse</a><button id="blijfHierBtn">Blijf hier</button></div>
-<a class="vpWeb" href="https://muse.ai" target="_blank" rel="noopener">of open muse.ai</a>
+<div class="vpKnoppen"><a id="openMuseBtn" href="https://muse.ai">Open Muse</a><button id="blijfHierBtn">Blijf hier</button></div>
 </div>
 <button id="updateSeintje" class="hidden">Nieuwe versie klaar — tik om te verversen</button>
 <div id="toast" role="status"></div>
@@ -405,7 +410,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4.6";
+const VERSION = "0.4.7";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -440,7 +445,8 @@ function toast(msg){
 /* ---------- plaatjes ---------- */
 const PICTURES = [
   ["melk","🥛"],["auto","🚗"],["bal","⚽"],["boek","📖"],["ballon","🎈"],
-  ["kat","🐱"],["eten","🍎"],["drinken","🧃"],["slapen","😴"],["spelen","🧸"]
+  ["kat","🐱"],["eten","🍎"],["drinken","🧃"],["slapen","😴"],["spelen","🧸"],
+  ["klaar","🏁"],["helpen","🤝"],["pijn","🤕"],["opnieuw","🔁"]
 ];
 const SIGN_WORDS = new Set(PICTURES.map(([w])=>w));
 const EMOJI = Object.fromEntries(PICTURES);
@@ -1203,16 +1209,19 @@ function maakScreenshot(tekst){
 }
 let gekozenBeeld = null, alleenTekst = false;
 
-/* v0.4.5 (Robert vanuit de app): na versturen gelijk Muse openen.
+/* v0.4.5/v0.4.7 (Robert vanuit de app): na versturen gelijk Muse openen.
    Alleen invoerbalk-berichten; Zo goed/Niet zo springt niet mee.
-   Tekst gaat nooit in de deeplink (privacy, geen dubbel versturen);
-   hatch://chat opent de Muse-app, vermoedelijk op de laatst geopende
-   chat. Lukt automatisch openen niet, dan blijft dit paneel staan. */
+   Tekst gaat nooit in de link (privacy, geen dubbel versturen).
+   hatch://chat deed op Roberts toestel niets (v0.4.6-test), daarom
+   nu https://muse.ai als app-link: opent de Muse-app als Android
+   dat zo instelt, anders de webchat. Exact deze chatpagina is niet
+   te garanderen. Lukt automatisch openen niet, dan blijft het
+   paneel met de echte Open Muse-link en Blijf hier staan. */
 let museOpenTimer = null;
 function openMuse(){
   window.__museOpenPoging = (window.__museOpenPoging || 0) + 1;
-  if (window.__museOpenMock){ window.__museOpenMock("hatch://chat"); return; }
-  try { location.href = "hatch://chat"; } catch(e){}
+  if (window.__museOpenMock){ window.__museOpenMock("https://muse.ai"); return; }
+  try { location.href = "https://muse.ai"; } catch(e){}
 }
 function toonVerstuurd(tekst){
   try{ $("bericht").blur(); }catch(e){}
@@ -1227,6 +1236,7 @@ $("blijfHierBtn").addEventListener("click", ()=>{
 });
 
 async function verstuurBericht(){
+  stopBalkMic();
   const tekst = $("bericht").value.trim();
   if (!tekst){ toast("Typ of spreek eerst je bericht"); $("bericht").focus(); return; }
   const c = changeContext(), id = nieuwId(), at = Date.now();
@@ -1286,7 +1296,12 @@ async function statusVolgen(id){
 function balkUI(){
   const heeft = $("bericht").value.trim().length>0;
   const b = $("micSendBtn");
-  if (!b.classList.contains("micLive")){
+  if (balkLuistert){
+    b.classList.add("micLive"); b.classList.remove("send");
+    b.textContent = heeft ? "↑" : "🔴";
+    b.setAttribute("aria-label", heeft ? "Verstuur naar Muse" : "Stop inspreken");
+  } else {
+    b.classList.remove("micLive");
     b.textContent = heeft ? "↑" : "🎤";
     b.classList.toggle("send", heeft);
     b.setAttribute("aria-label", heeft ? "Verstuur naar Muse" : "Inspreken");
@@ -1318,23 +1333,62 @@ $("shotFile").addEventListener("change", ()=>{
   };
   img.src = URL.createObjectURL(f);
 });
-let balkRecog = null;
-$("micSendBtn").addEventListener("click", ()=>{
-  if ($("bericht").value.trim() && !balkRecog){ verstuurBericht(); return; }
-  if (!SR){ toast("Inspreken kan niet in deze browser — typen kan altijd"); $("bericht").focus(); return; }
-  if (balkRecog){ balkRecog.stop(); return; }
-  balkRecog = new SR();
-  balkRecog.lang="nl-NL"; balkRecog.interimResults=true; balkRecog.maxAlternatives=1;
-  const before = $("bericht").value.trim(), b=$("micSendBtn");
-  balkRecog.onstart=()=>{ b.classList.add("micLive"); b.textContent="🔴"; };
-  balkRecog.onresult=ev=>{
-    let txt=""; for (const r of ev.results) txt+=r[0].transcript;
-    $("bericht").value=(before?before+" ":"")+txt;
+/* v0.4.7 (Robert): microfoon aan laten tot hij op versturen klikt.
+   Alleen na zijn tik op de microfoon; herkenner herstart zichzelf als
+   de browser hem tussendoor stopt, tekst vult live aan zonder dubbele
+   stukken. Versturen, nog een keer tikken (zonder tekst), weggaan van
+   de app stoppen de microfoon echt. */
+let balkRecog = null, balkLuistert = false, balkBasis = "", balkDefinitief = "";
+function stopBalkMic(){
+  balkLuistert = false;
+  if (balkRecog){ const r=balkRecog; balkRecog=null; try{ r.stop(); }catch(e){} }
+  balkUI();
+}
+function startBalkMic(){
+  const SRctor = window.__balkSRMock || SR;
+  if (!SRctor){ toast("Inspreken kan niet in deze browser — typen kan altijd"); $("bericht").focus(); return; }
+  balkBasis = $("bericht").value.trim(); balkDefinitief = "";
+  balkLuistert = true;
+  const maak = ()=>{
+    const r = new SRctor();
+    r.lang="nl-NL"; r.interimResults=true; r.continuous=true; r.maxAlternatives=1;
+    r.onstart=()=>balkUI();
+    r.onresult=ev=>{
+      let interim="";
+      for (let i=ev.resultIndex;i<ev.results.length;i++){
+        const res=ev.results[i], txt=(res[0]&&res[0].transcript||"").trim();
+        if (!txt) continue;
+        if (res.isFinal) balkDefinitief=(balkDefinitief?balkDefinitief+" ":"")+txt;
+        else interim=(interim?interim+" ":"")+txt;
+      }
+      $("bericht").value=[balkBasis,balkDefinitief,interim].filter(Boolean).join(" ");
+      balkUI();
+    };
+    r.onerror=ev=>{
+      if (ev.error==="not-allowed" || ev.error==="service-not-allowed"){
+        toast("Microfoon niet toegestaan — typen kan altijd"); stopBalkMic();
+      }
+      /* no-speech/network/aborted: onend herstart zolang hij luistert */
+    };
+    r.onend=()=>{
+      if (balkLuistert && balkRecog===r){
+        setTimeout(()=>{ if (balkLuistert && balkRecog===r){ try{ r.start(); }catch(e){ balkRecog=maak(); try{ balkRecog.start(); }catch(e2){ stopBalkMic(); } } } }, 250);
+      }
+    };
+    return r;
   };
-  balkRecog.onerror=ev=>toast(ev.error==="not-allowed" ? "Microfoon niet toegestaan — typen kan altijd" : "Inspreken lukte niet — typen kan altijd");
-  balkRecog.onend=()=>{ balkRecog=null; b.classList.remove("micLive"); balkUI(); };
-  try{ balkRecog.start(); }catch(e){ balkRecog=null; balkUI(); }
+  balkRecog = maak();
+  try{ balkRecog.start(); balkUI(); }
+  catch(e){ balkLuistert=false; balkRecog=null; balkUI(); toast("Inspreken lukte niet — typen kan altijd"); }
+}
+$("micSendBtn").addEventListener("click", ()=>{
+  const heeft = $("bericht").value.trim().length>0;
+  if (heeft){ verstuurBericht(); return; } /* versturen stopt de mic */
+  if (balkLuistert){ stopBalkMic(); return; }
+  startBalkMic();
 });
+document.addEventListener("visibilitychange", ()=>{ if (document.hidden) stopBalkMic(); });
+addEventListener("pagehide", stopBalkMic);
 $("shareChanges").addEventListener("click", async ()=>{
   if (!changes.length){ toast("Nog geen wijzigingen"); return; }
   const text = "Wijzigingen Gebaren met Lucas v"+VERSION+":\n" +
@@ -1353,7 +1407,7 @@ $("clearChanges").addEventListener("click", ()=>{
 
 
 /* snelle kleine wijzigingen: config apart, geen app-herbouw nodig */
-let configVersie = 7;
+let configVersie = 8;
 function pasPlaatjesToe(plaatjes){
   let veranderd=false;
   for(const [w,e] of Object.entries(plaatjes||{})){

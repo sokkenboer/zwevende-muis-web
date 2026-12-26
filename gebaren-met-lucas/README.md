@@ -4,11 +4,15 @@ Speelse webversie (PWA) met drie varianten om te zien wat Lucas leuk vindt:
 Kat & Sparkles, Plaatjes en Samen (zin met woordballonnen, NGT/NmG-schakelaar
 alleen voor volwassenen). Geen druk, geen score, geen les.
 
-Testversie v0.4.6 bevat 10 echte gebaren van dove gebaarders op video:
-melk, auto, bal, boek, ballon, kat, eten, drinken, slapen en spelen.
+Testversie v0.4.7 bevat 14 echte gebaren van dove gebaarders op video:
+melk, auto, bal, boek, ballon, kat, eten, drinken, slapen, spelen,
+klaar, helpen, pijn en opnieuw. Meer en nee zitten niet als exact woord
+in SignBeach (alleen nog-meer en niet), dus die plaatjes staan er nog
+niet in; er wordt geen gebaar verzonnen of vervangen.
 Onbekende woorden zegt de app eerlijk ("hebben we nog niet") en zet ze op
 een wensenlijst voor volwassenen; er wordt nooit een gebaar verzonnen.
-Varianten (vooral drinken) en het NmG/NGT-advies moeten nog door
+Varianten (vooral drinken, ook klaar/helpen/pijn/opnieuw) en het
+NmG/NGT-advies moeten nog door
 Kentalis De Cirkelboog en/of de ouders bevestigd worden.
 
 Gebarenvideo's: NGT-LEX-SignBeach (SignLab Amsterdam, Universiteit van
@@ -55,4 +59,14 @@ tandwieltje, toetsenbord sluit na geslaagde verzending.
 
 Live: https://sokkenboer.github.io/zwevende-muis-web/gebaren-met-lucas/
 
-Ontworpen door Robert Reestman. Versie v0.4.6 (testversie).
+v0.4.7: vier nieuwe plaatjes klaar, helpen, pijn en opnieuw met echte
+SignBeach front_M-video's (md5 gecontroleerd, gecomprimeerd naar
+720px); meer en nee ontbreken eerlijk omdat die exacte woorden niet
+in de bron zitten. Versienummer klein onder het tandwieltje. Open
+Muse-knop en automatische sprong na versturen gaan nu via
+https://muse.ai (hatch://chat deed op Roberts toestel niets);
+exact deze chatpagina is niet te garanderen. Microfoon in de
+invoerbalk blijft aan tot versturen: herkenner herstart zichzelf,
+tekst vult live aan zonder dubbele stukken, versturen stopt hem.
+
+Ontworpen door Robert Reestman. Versie v0.4.7 (testversie).
