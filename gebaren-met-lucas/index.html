@@ -127,6 +127,7 @@ body.locked #app,body.locked #adultBtn,body.locked #invoerBalk{display:none!impo
 #plusMenu{position:fixed;left:max(12px,calc(50vw - 368px));bottom:calc(78px + var(--sab));z-index:66;background:var(--panel);border:1px solid var(--panel2);border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 28px rgba(0,0,0,.55)}
 #plusMenu button{border:0;background:transparent;color:var(--text);font-size:18px;font-weight:700;text-align:left;padding:14px 18px;border-radius:14px;cursor:pointer}
 #plusMenu button:active{background:var(--panel2)}
+#updateSeintje{position:fixed;top:calc(10px + var(--sat));left:50%;transform:translateX(-50%);z-index:67;border:0;border-radius:999px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;padding:12px 20px;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.5);white-space:nowrap}
 .changeList{font-size:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
@@ -362,6 +363,7 @@ body.locked #app,body.locked #adultBtn,body.locked #invoerBalk{display:none!impo
 <input id="bericht" type="text" autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Bericht aan Muse" aria-label="Bericht aan Muse">
 <button id="micSendBtn" aria-label="Inspreken">🎤</button>
 </div>
+<button id="updateSeintje" class="hidden">Nieuwe versie — swipe omlaag of tik om te verversen</button>
 <div id="toast" role="status"></div>
 
 <script src="../sync.js"></script>
@@ -1231,8 +1233,32 @@ else show(startScreen, false);
 try{ history.replaceState({screen:startScreen}, "", "#"+startScreen); }catch(e){}
 if (settings.wake) applyWake();
 
+/* update-seintje: rustig, geen pling, spel niet onderbreken */
+function toonUpdateSeintje(){ const b=$("updateSeintje"); if(b) b.classList.remove("hidden"); }
+$("updateSeintje").addEventListener("click", ()=>{
+  const c=changeContext();
+  try{ sessionStorage.setItem("gml-herstel",JSON.stringify({scherm:current,woord:c.woord})); }catch(e){}
+  location.reload();
+});
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js").then(reg=>reg.update()).catch(()=>{});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+    const check=()=>reg.update().catch(()=>{});
+    check();
+    document.addEventListener("visibilitychange",()=>{ if(!document.hidden) check(); });
+    addEventListener("focus",check);
+    setInterval(check, 5*60*1000);
+    reg.addEventListener("updatefound",()=>{
+      const nw=reg.installing; if(!nw) return;
+      nw.addEventListener("statechange",()=>{
+        if(nw.state==="installed" && navigator.serviceWorker.controller) toonUpdateSeintje();
+      });
+    });
+    if (reg.waiting && navigator.serviceWorker.controller) toonUpdateSeintje();
+  }).catch(()=>{});
+  let hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(hadController) toonUpdateSeintje(); hadController=true;
+  });
 }
 </script>
 </body>
