@@ -1,11 +1,11 @@
-# Action Center hoofdscherm web v4.2 (v9.5 geen GitHub-balk)
+# Action Center hoofdscherm web v5.1 (v10.4 Praat met Muse-knop en Praat-route weg, muisje compleet behouden)
 Alleen voor Robert Reestman, niet publiceren/promoten.
 Webscherm in de APK (v7.7): secties Ochtend/Toestemmingen/
 Analyse/Sleutel/Update/Microfoon openen en sluiten IN web,
 plus gesprek-omhulsel: bubbels (groen rechts/donker links),
 status en stand (blauw standaard, roze persoonlijk met
 bloemetje, geen persoonsnaam ooit in beeld) komen via de
-brug uit Android. Live/Praat-knoppen en rood kruis/Stop in
+brug uit Android. Live-knop en rood kruis/Stop in
 web sturen brugcommando's; stem, herkenning en TTS blijven
 Android. Sluiten/stop wist bubbels en zet de stand terug
 op blauw; opnieuw openen begint standaard. Oudere APK
@@ -56,7 +56,7 @@ blijven, geen Muse-app openen; alleen
 Muse-knop opent de app. Web toont alleen
 bubbels/status/stop in het omhulsel.
 
-v3.0 Robert foto1: tekstvak dicht bij openen Zwevende, pas Praat met Muse knop opent; geen gesprek bezig=tekstvak dicht; muisTekstvakDicht reset vanuit Android onResume.
+v3.0 Robert foto1: tekstvak dicht bij openen Zwevende; geen gesprek bezig=tekstvak dicht; muisTekstvakDicht reset vanuit Android onResume.
 
 ## v3.2 (2026-12-25)
 Tekstvak kaal: alleen potlood + microfoon, geen status/tekst/verzenden, kruisje vrij.

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const app = require('../app.js');
 let n = 0; const ok = (c,m)=>{assert.ok(c,m);n++;};
-ok(app.WEB_VERSIE==='4.9','versie');
+ok(app.WEB_VERSIE==='5.1','versie');
 for (const s of ['ochtend','toestemmingen','analyse','sleutel','update','microfoon'])
   ok(app.sectieGeldig(s),'sectie '+s);
 ok(!app.sectieGeldig('willekeurig'),'onbekende sectie');
@@ -39,7 +39,7 @@ ok(app.wijzigLabel('Deelcode',true)==='Deelcode wijzigen  ✓','deelcode wijzige
 ok(app.wijzigLabel('Deelcode',false)==='Deelcode wijzigen','deelcode geen vinkje');
 const html = fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const js = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-for (const t of ['Action Center','data:image/jpeg;base64,','merkBand','🎤 Live','💬 Muse','Praat met Muse',
+for (const t of ['Action Center','data:image/jpeg;base64,','merkBand','🎤 Live','💬 Muse',
   'Start zweven','Ochtend','Toestemmingen','Analyse',
   'Sleutel','Update','Microfoon','Apparaat:','Telefoon','Tablet',
   'Ontworpen door Robert Reestman','APK v7.7',
@@ -56,7 +56,7 @@ for (const t of ['Action Center','data:image/jpeg;base64,','merkBand','🎤 Live
   'data-analyse="chat"','data-analyse="micniveau"'])
   ok(html.includes(t),'html '+t);
 /* Elke knop heeft een brugcommando */
-for (const c of ['openLive','openPraatMetMuse','startZweven','stopZweven',
+for (const c of ['openLive','startZweven','stopZweven',
   'openClaude','openSectie','sectieGeopend','ochtendVernieuwen',
   'toestemmingToestaan','toestemmingWeigeren','toestemmingIntrekken',
   'zetAnalyse','bewaarSleutel','bewaarDeelcode','deelcodeWissen',
@@ -109,7 +109,7 @@ ok(app.bubbelKlasse(true)==='bubbel robert','bubbel rechts groen');
 ok(app.bubbelKlasse(false)==='bubbel muis','bubbel links donker');
 ok(app.gesprekStatusTekst({status:'Fleur luistert'})==='\u{1F338} luistert','status zonder naam');
 ok(app.gesprekStatusTekst({bezig:true,modus:'live',status:''}).includes('Live'),'status live');
-ok(app.gesprekStatusTekst({bezig:true,modus:'praat',status:''}).includes('Praat'),'status praat');
+ok(app.gesprekStatusTekst({bezig:true,modus:'praat',status:''}).includes('Muse'),'status Muse-brug');
 for (const t of ['gesprekBak','gesprekBadge','gesprekStatus','gesprekSluit',
   'gesprekBubbels','gesprekStop','Stop gesprek','aria-label="Gesprek sluiten"'])
   ok(html.includes(t),'html gesprek '+t);
@@ -129,11 +129,9 @@ ok(app.stapUrl({url:'http://x'})==='','stap url alleen https');
 ok(app.stapOpenStatus({url:'https://drive.google.com/x'})==='Drive opent\u2026','drive status');
 ok(!js.includes("el('stapDetail')"),'v3.6 geen detailtekst onder knop');
 ok(!js.includes('Tik om te openen'),'v3.6 geen detail hint');
-/* v2.9 Robert: praat klik open/dicht blauw
-   tekstvak, tweede klik dicht geen paars,
-   kruisje naar Muse-chat */
-ok(app.praatTekstvakToggle(false)===true,'praat klik opent tekstvak');
-ok(app.praatTekstvakToggle(true)===false,'praat klik dicht tekstvak');
+/* v10.4 geen Praat-knop/route */
+ok(!html.includes('praatKnop') && !html.includes('Praat met Muse'),'v10.4 geen Praat-knop html');
+ok(!js.includes('openPraatMetMuse') && !js.includes('praatKnop'),'v10.4 geen Praat-route js');
 for (const t of ['gesprekTypVeld','gesprekMic','gesprekPotlood','gesprekTypRij'])
   ok(html.includes(t),'html tekstvak '+t);
 for (const c of ['typTekst','verstuurTypTekst','tekstvakOpen',
@@ -145,19 +143,17 @@ ok(js.includes('deze chat daarin RR vak'),'v4.5 X deze chat daarin RR vak niet M
 /* v3.0 Robert foto1: openen tekstvak dicht */
 ok(app.tekstvakOpenBijOpenen()===false,'openen tekstvak dicht');
 ok(app.tekstvakZichtbaar(false)===false,'standaard geen tekstvak');
-ok(app.tekstvakZichtbaar(true)===true,'knop opent tekstvak');
+ok(app.tekstvakZichtbaar(true)===true,'tekstvak zichtbaar na openen');
 ok(js.includes('muisTekstvakDicht'),'reset bij openen');
 ok(js.includes('tekstvakOpen = false'),'geen gesprek tekstvak dicht');
-/* v3.4 Robert foto: tekstvak max 88dvh,
-   scrollbaar, kruisje zichtbaar, Praat-knop
-   sticky bovenkant zichtbaar */
+/* v3.4 tekstvak scrollbaar, kruisje zichtbaar */
 ok(app.TEKSTVAK_MAX_SCHERM_PROCENT===94,'tekstvak groter max 88 procent');
 ok(app.tekstvakMaxHoogteVh()===94,'tekstvak max 88dvh');
 ok(app.tekstvakScrollbaar()===true,'tekstvak scrollbaar');
 ok(app.kruisjeBlijftZichtbaar()===true,'kruisje blijft zichtbaar');
-ok(app.praatKnopBovenZichtbaar()===true,'praat knop boven zichtbaar');
+ok(app.kruisjeBlijftZichtbaar()===true,'kruisje boven zichtbaar');
 for (const s of ['max-height:62dvh','overflow-y:auto',
-  'position:sticky;top:8px','flex-direction:column',
+  'position:sticky;top:0','flex-direction:column',
   '#gesprekKop{display:flex'])
   ok(html.includes(s),'html v3.4 '+s);
 ok(js.includes("? 'flex' : 'none'"),'gesprekbak flex scroll');
@@ -177,8 +173,8 @@ ok(html.includes('justify-content:flex-end'),'v3.4 X rechts in kop');
 ok(html.includes('#gesprekLog{z-index:35;margin-left:auto') && html.indexOf('id="gesprekLog"') < html.indexOf('id="gesprekSluit"'),'v4.5 log-icoon naast X helemaal rechts');
 ok(html.indexOf('id="gesprekBak"') < html.indexOf('id="gesprekSluit"') && html.indexOf('id="gesprekSluit"') < html.indexOf('id="gesprekBubbels"'),'v3.4 X in tekstvak boven bubbels');
 ok(app.zonderNaam('Muse: Hallo Robbie')==='Hallo Robbie','v3.4 geen Muse: ervoor alleen antwoord');
-ok(app.praatKnopIsMuisje()===true && app.praatMetMuseKaalZonderAnimatie()===false && app.kruisRechtsbovenSnelChat()===true,'v4.5 Praat met Muse muisje kopie Live direct animatie blijft');
-ok(js.includes("commando('openPraatMetMuse')"),'v3.8 knop opent kaal vak');
+ok(app.muisjeAnimatieBlijft()===true && app.kruisRechtsbovenSnelChat()===true,'v4.5/v10.4 Live animatie blijft RR-vak kaal');
+ok(!js.includes("commando('openPraatMetMuse')") && js.includes("commando('openLive')"),'v10.4 geen Praat-route Live behouden');
 ok(app.tekstveldGroterTypen()===true,'v3.6 tekstveld groter typen');
 ok(app.potloodZichtbaar(true)===true && app.potloodZichtbaar(false)===true,'v4.9 potlood altijd zichtbaar typen chat-vak');
 ok(app.microfoonLinkerbovenhoek(true)===true && app.microfoonLinkerbovenhoek(false)===false,'v3.6 microfoon linkerbovenhoek typen');
@@ -205,4 +201,6 @@ ok(html.includes('#gesprekMic{margin-right:auto}') && html.includes('#gesprekPot
 ok(app.kruisWerktTelefoonTablet() && app.tekstbalkVrijBovenToetsenbord(460,492) && html.includes('--kb'),'v4.9 behoud X eerste chat RR tweede sluiten balk vrij toetsenbord');
 ok(app.swipeOmlaagSluit(40,10,false,false,true) && app.swipeOmlaagSluit(40,10,false,true,true) && !app.swipeOmlaagSluit(40,10,false,true,false) && !app.swipeOmlaagSluit(40,10,true,false,true) && !app.swipeOmlaagSluit(30,0,false,false,true),'v4.9 swipe omlaag 36dp sluiten scrollen sluit niet typveld niet');
 ok(app.kruisBovenopAlles() && html.includes('#gesprekSluit{z-index:40') && app.kruisWerktTelefoonTablet(),'v4.9 X bovenop alles eerste chat RR tweede sluiten');
+ok(app.typstandStilOkWeb() && app.typstandStil(true) && !app.begroetingMagWeb(true) && app.isLavaStandWeb('stand lava') && app.fleurStandWeb('roze') && !app.fleurStandWeb('blauw') && js.includes("commando('typModus'"),'v5.1 typstand stil mic uit geen hallo lava Fleur roze standaard beschaafd');
+ok(html.includes('id="liveKnop"') && html.includes('id="claudeKnop"') && html.includes('id="zweefKnop"') && js.includes('startZweven') && js.includes("commando('logNaarMuse')") && js.includes("commando('typTekst'") && app.kruisNooitNiets(),'v10.4 Live Start X log typen behouden');
 console.log('hoofdscherm web tests OK:',n);

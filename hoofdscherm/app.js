@@ -1,5 +1,5 @@
 'use strict';
-/* Action Center hoofdscherm web v5.0 (v10.3 typstand stil microfoon uit geen hallo emoji gemist lava Fleur-stand; v10.2 potlood/microfoon vaste plaats per scherm, potlood zichtbaar terug na X; v10.1 tekstbalk vrij boven toetsenbord, X telefoon/tablet; v9.9 muisje standaard uit bij opstarten RR, zwevende knop optie venster onderste 3 Muse).
+/* Action Center hoofdscherm web v5.1 (v10.4 Praat met Muse-knop en Praat-route weg, muisje compleet behouden; v10.3 typstand stil).
    Secties openen/dicht IN web; inhoud komt via de
    brug als status (ja/nee/waarden, nooit codes).
    Sleutel/deelcode: webveld geeft de waarde alleen
@@ -7,7 +7,7 @@
    bestaande Keystore-opslag), veld meteen leeg.
    Web bewaart/logt/verstuurt codes nergens anders:
    geen opslag, geen console, geen netwerk. */
-var WEB_VERSIE = '5.0';
+var WEB_VERSIE = '5.1';
 var APP_NAAM = 'Action Center';
 var ACTION_CENTER_BAND_KLEUR = '#281334';
 var ACTION_CENTER_TEKST_KLEUR = '#f6f6f8';
@@ -103,7 +103,7 @@ function wijzigLabel(wat, vinkje) {
 /* Fase 3 gesprek-omhulsel: bubbels/status/stand
    uit Android via brug. Stem/herkenning/TTS
    blijven Android; web toont alleen en stuurt
-   Live/Praat/sluit-commando's. Geen persoonsnaam
+   Live/sluit-commando's. Geen persoonsnaam
    ooit in beeld: maskeren tot bloemetje. */
 function zonderNaam(tekst) {
   /* v3.4 Robert: geen "Muse:" ervoor,
@@ -123,15 +123,7 @@ function standBadge(stand) {
 /* v2.8 Robert: web-typevak weg, alleen
    typevak in muisje-overlay zelf. Omhulsel
    toont alleen bubbels/status/stop. */
-/* v2.9 Robert: Praat met Muse gewoon klik
-   open/dicht tekstvak, muisje blauw zonder
-   animatie; tweede klik dicht, geen paars. */
-function praatTekstvakToggle(open) { return !open; }
-/* v3.8/v9.1 Robert foto Praat met Muse:
-   geen animatie, kaal vak in overlay met
-   potlood/microfoon, X rechtsbovenin snel
-   deze chat, Hallo direct. Knop opent de
-   kale Praat-modus, niet Live-animatie. */
+/* v10.4: geen Praat-knop/route; alleen Live/Start zweven opent muisje. */
 /* v3.9/v9.2 Robert: RR omlaag vegen
    (pull-down) updates/meldingen kijken;
    RR-logo zelf is knop op startscherm. */
@@ -142,9 +134,7 @@ function rrKnopPullDownOk() { return rrPullDown(64) && !rrPullDown(63); }
 function groeneBalkZichtbaar() { return false; }
 function kaderRandOnderkantHeel() { return true; }
 function tekstbalkTegenOnderkant() { return true; }
-function praatKnopIsMuisje() { return true; } /* v9.8 muisje kopie Live direct, animatie blijft */
-function praatMetMuseKaalZonderAnimatie() { return false; }
-function praatMetMuseAnimatie() { return true; }
+function muisjeAnimatieBlijft() { return true; } /* Live/muisje animatie blijft, RR-chatvak kaal */
 function kruisRechtsbovenSnelChat() { return true; }
 /* v10.0 X doet niets fix: eerste X deze
    chat in RR vak zichtbaar (typveld dicht,
@@ -179,15 +169,12 @@ function tekstbalkVrijBovenToetsenbord(kbPx, margePx) {
   return kbPx <= 0 || margePx >= kbPx + 16;
 }
 /* v3.0 Robert foto1: bij openen Zwevende
-   tekstvak dicht, pas openen als knop Praat
-   met Muse wordt gedrukt. */
+   tekstvak dicht bij openen. */
 function tekstvakOpenBijOpenen() { return false; }
 function tekstvakZichtbaar(open) { return !!open; }
 /* v3.1 Robert foto: tekstvak maximaal zo
    groot als foto (+-55% schermhoogte),
-   scrollbaar, kruisje blijft zichtbaar,
-   Praat met Muse knop bovenkant zichtbaar
-   (sticky bovenaan, scrollt nooit weg). */
+   scrollbaar, kruisje blijft zichtbaar. */
 var TEKSTVAK_MAX_SCHERM_PROCENT = 94; /* v3.6/v8.9 Robert tekstveld groter typen */
 function tekstvakMaxHoogteVh() {
   return TEKSTVAK_MAX_SCHERM_PROCENT;
@@ -211,7 +198,6 @@ function tekstvakKaal() { return true; }
 function tekstvakIconen() {
   return ['potlood','microfoon'];
 }
-function praatKnopBovenZichtbaar() { return true; }
 /* v10.2 Robert correctie: vaste plaats per
    schermsoort, duidelijk, nooit wisselend
    binnen dat scherm. Web-gesprekvenster:
@@ -290,7 +276,7 @@ function gesprekStatusTekst(gesprek) {
     return 'Live bezig\u2026';
   }
   if (gesprek.bezig && gesprek.modus === 'praat') {
-    return 'Praat bezig\u2026';
+    return 'Muse bezig\u2026';
   }
   return gesprek.bezig ? 'Bezig\u2026' : '';
 }
@@ -334,15 +320,13 @@ if (typeof module !== 'undefined' && module.exports) {
     zonderNaam: zonderNaam, standKleur: standKleur,
     standBadge: standBadge,
     gesprekZichtbaar: gesprekZichtbaar,
-    praatTekstvakToggle: praatTekstvakToggle,
-    praatKnopIsMuisje: praatKnopIsMuisje,
     rrPullDown: rrPullDown,
     rrKnopPullDownOk: rrKnopPullDownOk,
     groeneBalkZichtbaar: groeneBalkZichtbaar,
     kaderRandOnderkantHeel: kaderRandOnderkantHeel,
     tekstbalkTegenOnderkant: tekstbalkTegenOnderkant,
     RR_PULL_DOWN_DREMPEL_PX: RR_PULL_DOWN_DREMPEL_PX,
-    praatMetMuseKaalZonderAnimatie: praatMetMuseKaalZonderAnimatie,
+    muisjeAnimatieBlijft: muisjeAnimatieBlijft,
     kruisRechtsbovenSnelChat: kruisRechtsbovenSnelChat,
     kruisActie: kruisActie, kruisNooitNiets: kruisNooitNiets,
     kruisActieNu: kruisActieNu,
@@ -362,8 +346,6 @@ if (typeof module !== 'undefined' && module.exports) {
     kruisjeBlijftZichtbaar: kruisjeBlijftZichtbaar,
     tekstvakKaal: tekstvakKaal,
     tekstvakIconen: tekstvakIconen,
-    praatKnopBovenZichtbaar:
-      praatKnopBovenZichtbaar,
     potloodZichtbaar: potloodZichtbaar,
     microfoonLinkerbovenhoek: microfoonLinkerbovenhoek,
     schermSoort: schermSoort,
@@ -527,8 +509,6 @@ if (typeof document !== 'undefined') {
     el('gesprekPotlood').style.display = tekstvakOpen ? '' : 'none';
     el('gesprekSluit').style.display = tekstvakOpen ? '' : 'none';
     el('gesprekLog').style.display = tekstvakOpen ? '' : 'none'; /* v9.8 log-icoon naast X */
-    el('praatKnop').setAttribute('aria-expanded',
-      tekstvakOpen ? 'true' : 'false');
     /* v3.4 kaal: geen badge/status/tekst. */
     el('gesprekBadge').style.display = 'none';
     el('gesprekStatus').textContent = '';
@@ -714,14 +694,6 @@ if (typeof document !== 'undefined') {
   });
   el('claudeKnop').addEventListener('click', function () {
     commando('openClaude');
-  });
-  el('praatKnop').addEventListener('click', function () {
-    /* v9.8 knop = muisje kopie Live direct,
-       animatie blijft staan; Android opent
-       Live, klik opnieuw dicht via toggle. */
-    tekstvakOpen = false; typVeldOpen = false;
-    commando('openPraatMetMuse');
-    render();
   });
   function verstuurTypTekst() {
     var veld = el('gesprekTypVeld');
