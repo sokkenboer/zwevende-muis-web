@@ -39,6 +39,8 @@ h2{font-size:clamp(22px,6vw,30px);margin:6px 0 12px;text-align:center}
   padding:12px 20px;cursor:pointer;min-height:52px}
 .pill:active{background:var(--blue2)}
 .pill.grey{background:var(--panel2);color:var(--text)}
+.pill.green{background:#2e9e5b}
+.pill.green:active{background:#24804a}
 .pill.small{font-size:15px;padding:9px 16px;min-height:44px}
 .pill[aria-pressed="true"]{background:var(--blue);color:#fff;outline:3px solid #9dbfff}
 .pill[aria-pressed="false"]{background:var(--panel2);color:var(--muted)}
@@ -157,7 +159,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <body>
 <canvas id="sparkCanvas"></canvas>
 <button id="adultBtn" aria-label="Instellingen voor volwassenen">⚙</button>
-<div id="versieLabel" aria-hidden="true">v0.4.9</div>
+<div id="versieLabel" aria-hidden="true">v0.4.10</div>
 
 <div id="app">
 
@@ -203,6 +205,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
     </div>
     <div class="videoBtns">
       <button class="pill" id="picAgain" style="font-size:20px">Nog een keer</button>
+      <button class="pill green" id="picNext" style="font-size:20px">Volgende plaatje ➜</button>
       <button class="pill grey" id="picHome">Klaar</button>
     </div>
   </section>
@@ -382,7 +385,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
       Wis dan in de browser de sitegegevens van deze app; instellingen en tellingen gaan dan terug
       naar het begin en je kiest een nieuwe code. Er is bewust geen achterdeurcode.</p>
 
-    <p class="credit">Gebaren met Lucas v0.4.9 (testversie)<br>Ontworpen door Robert Reestman</p>
+    <p class="credit">Gebaren met Lucas v0.4.10 (testversie)<br>Ontworpen door Robert Reestman</p>
   </section>
 
 </div>
@@ -410,7 +413,7 @@ body.vb-kolommen3 .grid{grid-template-columns:repeat(3,1fr)}
 <script src="../sync.js"></script>
 <script>
 "use strict";
-const VERSION = "0.4.9";
+const VERSION = "0.4.10";
 const $ = id => document.getElementById(id);
 
 /* ---------- instellingen + tellingen (alleen lokaal) ---------- */
@@ -684,6 +687,12 @@ $("picAgain").addEventListener("click", e=>{
   sparkles(e.clientX, e.clientY); celebrate($("picPuppet"));
   playSign($("picVideo"), $("picSignState"), curPic.word);
   speak(curPic.word);
+});
+$("picNext").addEventListener("click", e=>{
+  if (!curPic) return;
+  const i = PICTURES.findIndex(([w])=>w===curPic.word);
+  const [woord, emoji] = PICTURES[(i+1) % PICTURES.length];
+  openPicture(woord, EMOJI[woord] || emoji, e);
 });
 $("picBack").addEventListener("click", ()=>show("pictures"));
 $("picHome").addEventListener("click", ()=>show(settings.lock && settings.defaultVariant!=="home" ? settings.defaultVariant : "home"));
@@ -1422,7 +1431,7 @@ $("clearChanges").addEventListener("click", ()=>{
    config al v9 was, dus verscheen de knop bij elke start opnieuw.
    Een al geziene hogere config (bijv. alleen plaatjes) wordt lokaal
    onthouden, zodat de knop na verversen niet eindeloos terugkomt. */
-const CONFIG_VERSIE = 10;
+const CONFIG_VERSIE = 11;
 let configVersie = CONFIG_VERSIE;
 try{ configVersie = Math.max(CONFIG_VERSIE, parseInt(localStorage.getItem("gml-config-versie")||"0",10)||0); }catch(e){}
 function pasPlaatjesToe(plaatjes){
