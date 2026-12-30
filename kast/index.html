@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#121218">
+<title>Zelftest</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: #121218; color: #f2f2f5;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 20px;
+  }
+  .scherm { display: none; min-height: 100dvh; flex-direction: column; }
+  .scherm.actief { display: flex; }
+  button {
+    font: inherit; color: #fff; border: 0; border-radius: 14px;
+    min-height: 60px; padding: 14px 22px; cursor: pointer;
+    background: #334155;
+  }
+  button:active { filter: brightness(1.25); }
+  .knop-blauw { background: #2d5ac8; }
+  .knop-roze { background: #782a55; }
+  .knop-groen { background: #1e7d4f; }
+  .voettekst {
+    text-align: center; color: #9aa0a6; font-size: 15px;
+    padding: 18px 12px calc(18px + env(safe-area-inset-bottom));
+  }
+  .midden {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; padding: 32px 24px;
+    gap: 22px;
+  }
+  .midden h1 { font-size: 36px; margin: 0; font-weight: 600; }
+  .midden p { color: #bdc1c6; margin: 0; line-height: 1.5; }
+
+  /* Kast-overzicht */
+  #kast { background: #1c1218; }
+  .kast-kop {
+    display: flex; align-items: center; gap: 12px;
+    padding: calc(14px + env(safe-area-inset-top)) 12px 8px;
+  }
+  .kast-kop h1 { font-size: 30px; margin: 0; flex: 1; }
+  .versie { color: #9aa0a6; font-size: 15px; }
+  .kast-lijst {
+    flex: 1; overflow-y: auto; padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .kast-lijst button {
+    display: flex; justify-content: space-between; align-items: center;
+    text-align: left; font-size: 22px; min-height: 66px;
+  }
+  .aantal {
+    background: rgba(255,255,255,.18); border-radius: 999px;
+    padding: 2px 14px; font-size: 18px;
+  }
+  .status { color: #bdc1c6; text-align: center; padding: 4px 16px; min-height: 28px; }
+
+  /* Foto-scherm */
+  #foto { background: #000; position: relative; overflow: hidden; }
+  #beeld-vlak { position: absolute; inset: 0; touch-action: none; }
+  #beeld {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; user-select: none; -webkit-user-drag: none;
+    transform-origin: center center;
+  }
+  .balk {
+    position: absolute; left: 0; right: 0; z-index: 2;
+    display: flex; align-items: center; gap: 10px; padding: 4px;
+  }
+  .balk-boven { top: 0; padding-top: calc(10px + env(safe-area-inset-top)); }
+  .balk-onder {
+    bottom: 0; flex-direction: column; align-items: stretch;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .balk .rek { flex: 1; }
+  .balk button { background: rgba(51,65,85,.85); min-height: 60px; min-width: 64px; font-size: 22px; }
+  .balk button.knop-roze { background: rgba(120,42,85,.88); }
+  .balk button.knop-blauw { background: rgba(45,90,200,.88); }
+  .balk button.knop-groen { background: rgba(30,125,79,.9); }
+  #foto-titel {
+    text-align: center; color: #fff; font-size: 20px; padding: 6px;
+    text-shadow: 0 2px 6px #000;
+  }
+  .onder-rij { display: flex; align-items: center; gap: 10px; }
+  .onder-rij .breed { flex: 1; }
+
+  /* Zoeken + voorbeeld */
+  #zoek, #voorbeeld { background: #1c1218; }
+  .zoek-rij { display: flex; gap: 10px; padding: 12px 14px; }
+  .zoek-rij input {
+    flex: 1; font: inherit; font-size: 20px; color: #fff;
+    background: #2a2a38; border: 0; border-radius: 14px;
+    padding: 14px 16px; min-height: 60px; min-width: 0;
+  }
+  #zoek-resultaten {
+    flex: 1; overflow-y: auto; padding: 6px 14px 14px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    align-content: start;
+  }
+  .treffer {
+    background: #2a2a38; border-radius: 14px; overflow: hidden;
+    padding: 0; min-height: 0; text-align: left;
+  }
+  .treffer img { width: 100%; height: 170px; object-fit: cover; display: block; background: #000; }
+  .treffer span {
+    display: block; padding: 10px 12px; font-size: 16px; color: #e8eaed;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #voorbeeld-beeld {
+    flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000;
+  }
+  .voorbeeld-knoppen { display: flex; gap: 12px; padding: 14px; }
+  .voorbeeld-knoppen button { flex: 1; font-size: 22px; }
+</style>
+</head>
+<body>
+
+<!-- Saaie zelftest: alleen dit zonder brug (gewone browser) -->
+<section id="zelftest" class="scherm">
+  <div class="midden">
+    <h1>Zelftest</h1>
+    <p id="zelftest-uitslag">Bezig…</p>
+    <button id="zelftest-terug" class="knop-blauw">Terug</button>
+  </div>
+  <div class="voettekst"><span class="versie-tekst"></span><br>Ontworpen door Robert Reestman</div>
+</section>
+
+<!-- Laden / fout na juiste code -->
+<section id="bezig" class="scherm">
+  <div class="midden">
+    <h1 id="bezig-titel">Bezig…</h1>
+    <p id="bezig-tekst"></p>
+    <button id="bezig-knop" class="knop-blauw" hidden>Opnieuw</button>
+    <button id="bezig-sluit" hidden>Sluiten</button>
+  </div>
+  <div class="voettekst"><span class="versie-tekst"></span><br>Ontworpen door Robert Reestman</div>
+</section>
+
+<!-- Kast-overzicht -->
+<section id="kast" class="scherm">
+  <div class="kast-kop">
+    <h1>Kast</h1>
+    <span class="versie versie-tekst"></span>
+    <button id="kast-sluit" class="knop-blauw" aria-label="Sluiten">✕</button>
+  </div>
+  <div class="kast-lijst" id="kast-lijst"></div>
+  <div class="status" id="kast-status"></div>
+  <div class="voettekst">Ontworpen door Robert Reestman</div>
+  <input type="file" id="eigen-bestand" accept="image/*" hidden>
+</section>
+
+<!-- Foto groot -->
+<section id="foto" class="scherm">
+  <div id="beeld-vlak"><img id="beeld" alt=""></div>
+  <div class="balk balk-boven">
+    <button id="foto-kast" class="knop-roze">Kast</button>
+    <div class="rek"></div>
+    <button id="foto-weg" aria-label="Verwijderen">🗑</button>
+    <button id="foto-sluit" class="knop-blauw" aria-label="Sluiten">✕</button>
+  </div>
+  <div class="balk balk-onder">
+    <div id="foto-titel"></div>
+    <div class="onder-rij" id="onder-normaal">
+      <button id="foto-hart" class="knop-roze" aria-label="Hart">🤍</button>
+      <div class="rek"></div>
+      <button id="foto-speel" aria-label="Speel of pauzeer">▶</button>
+    </div>
+    <div class="onder-rij" id="onder-nieuw" hidden>
+      <button id="nieuw-in-kast" class="knop-groen breed">In de kast</button>
+      <button id="nieuw-weg" class="breed">Weg</button>
+    </div>
+  </div>
+</section>
+
+<!-- Web zoeken -->
+<section id="zoek" class="scherm">
+  <div class="kast-kop">
+    <button id="zoek-terug" class="knop-roze">Kast</button>
+    <h1 style="font-size:26px">Web zoeken</h1>
+    <span class="versie versie-tekst"></span>
+  </div>
+  <div class="zoek-rij">
+    <input id="zoek-tekst" type="text" placeholder="Zoektekst" autocomplete="off">
+    <button id="zoek-knop" class="knop-blauw">Zoek</button>
+  </div>
+  <div class="status" id="zoek-status"></div>
+  <div id="zoek-resultaten"></div>
+  <div class="voettekst">Ontworpen door Robert Reestman</div>
+</section>
+
+<!-- Web-foto voorbeeld: in de kast of weg -->
+<section id="voorbeeld" class="scherm">
+  <div class="kast-kop">
+    <h1 id="voorbeeld-titel" style="font-size:22px"></h1>
+    <span class="versie versie-tekst"></span>
+  </div>
+  <img id="voorbeeld-beeld" alt="">
+  <div class="status" id="voorbeeld-status"></div>
+  <div class="voorbeeld-knoppen">
+    <button id="voorbeeld-in-kast" class="knop-groen">In de kast</button>
+    <button id="voorbeeld-weg">Weg</button>
+  </div>
+</section>
+
+<script src="pakket.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
