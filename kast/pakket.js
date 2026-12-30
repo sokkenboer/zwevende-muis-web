@@ -239,6 +239,265 @@
     }).length;
   }
 
+  // --- Meer bruggen: parallelle banen over één versleuteld kanaal ---
+  // Zelfde protocol als WensDelen in de app: hybride AES-256-GCM +
+  // RSA-OAEP(SHA-256) naar Muse's publieke sleutel, status terug met
+  // RSA-PSS-handtekening. De bus is één kanaal (lees-modificeer-
+  // schrijf), dus schrijven wordt geserialiseerd om overschrijven te
+  // voorkomen; verzoeken zelf lopen parallel, elk met eigen id, baan
+  // en volgnummer, en pollen onafhankelijk (1s). Zo blokkeert een
+  // traag antwoord de andere banen niet. Sneller dan de controle aan
+  // Muse-kant (elke 5s) kan dit niet maken; onversleuteld nooit.
+  function b64urlNaarBytes(s) {
+    var b64 = String(s).replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    return base64NaarBytes(b64);
+  }
+  function nieuweId() {
+    var c = root.crypto || crypto;
+    if (c.randomUUID) return c.randomUUID();
+    var b = new Uint8Array(16);
+    c.getRandomValues(b);
+    return Array.from(b, function (x) {
+      return x.toString(16).padStart(2, "0");
+    }).join("-");
+  }
+
+  function maakBrug(opties) {
+    var busUrl = opties.busUrl;
+    var fetchImpl = opties.fetchImpl ||
+      (typeof fetch !== "undefined" ? fetch : null);
+    var pollMs = opties.pollMs || 1000;
+    var timeoutMs = opties.timeoutMs || 75000;
+    var generatie = 0;
+    var schrijfKeten = Promise.resolve();
+    var volgPerBaan = {};
+    var actief = new Map(); // id -> {resolve, timer}
+    var voorlaadCache = new Map();
+    var sleutelCache = {};
+
+    async function publiekeSleutel(soort) {
+      if (opties[soort + "Key"]) return opties[soort + "Key"];
+      if (sleutelCache[soort]) return sleutelCache[soort];
+      var jwk = { kty: "RSA", n: opties.pubN, e: opties.pubE,
+        ext: true };
+      var alg = soort === "oaep"
+        ? { name: "RSA-OAEP", hash: "SHA-256" }
+        : { name: "RSA-PSS", hash: "SHA-256" };
+      var gebruik = soort === "oaep" ? ["encrypt"] : ["verify"];
+      sleutelCache[soort] = await subtle().importKey(
+        "jwk", jwk, alg, false, gebruik);
+      return sleutelCache[soort];
+    }
+
+    async function versleutelVerzoek(plain) {
+      var aes = await subtle().generateKey(
+        { name: "AES-GCM", length: 256 }, true,
+        ["encrypt", "decrypt"]);
+      var iv = new Uint8Array(12);
+      (root.crypto || crypto).getRandomValues(iv);
+      var ct = new Uint8Array(await subtle().encrypt(
+        { name: "AES-GCM", iv: iv }, aes,
+        new TextEncoder().encode(JSON.stringify(plain))));
+      var ruw = await subtle().exportKey("raw", aes);
+      var wk = new Uint8Array(await subtle().encrypt(
+        { name: "RSA-OAEP" }, await publiekeSleutel("oaep"), ruw));
+      return { id: plain.id, at: plain.at, v: 2,
+        soort: plain.soort,
+        wk: bytesNaarBase64(wk), iv: bytesNaarBase64(iv),
+        ct: bytesNaarBase64(ct) };
+    }
+
+    async function leesBus() {
+      var r = await fetchImpl(
+        busUrl + "?t=" + Date.now(),
+        { cache: "no-store" });
+      if (!r.ok) throw new Error("bus lezen mislukt");
+      return r.json();
+    }
+    async function schrijfBus(bus) {
+      var r = await fetchImpl(busUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bus)
+      });
+      return r.ok;
+    }
+
+    // Eén schrijver tegelijk: parallelle banen overschrijven elkaar
+    // zo nooit in de bus. Alle bestaande arrays blijven behouden.
+    function zetInBus(entry) {
+      var taak = schrijfKeten.then(async function () {
+        for (var poging = 0; poging < 3; poging++) {
+          var bus = await leesBus();
+          if (!bus || typeof bus !== "object") bus = {};
+          var wensen = Array.isArray(bus.wensen) ? bus.wensen : [];
+          if (!wensen.some(function (o) {
+            return o && o.id === entry.id;
+          })) wensen.push(entry);
+          while (wensen.length > 50) wensen.shift();
+          bus.wensen = wensen;
+          bus.v = 1;
+          if (await schrijfBus(bus)) {
+            var terug = await leesBus();
+            var tw = Array.isArray(terug.wensen)
+              ? terug.wensen : [];
+            if (tw.some(function (o) {
+              return o && o.id === entry.id;
+            })) return true;
+          }
+          await new Promise(function (res) {
+            setTimeout(res, 600 * (poging + 1));
+          });
+        }
+        return false;
+      });
+      schrijfKeten = taak.catch(function () { return false; });
+      return taak;
+    }
+
+    async function statusKlopt(s) {
+      try {
+        var kern = JSON.stringify({ id: s.id, status: s.status,
+          tekst: s.tekst, at: s.at });
+        return await subtle().verify(
+          { name: "RSA-PSS", saltLength: 32 },
+          await publiekeSleutel("pss"),
+          base64NaarBytes(s.sig),
+          new TextEncoder().encode(kern));
+      } catch (e) { return false; }
+    }
+
+    // baan: "typ" of "voorladen-1" enz. opties: {aan, onStatus}
+    function stuur(baan, tekst, opt) {
+      opt = opt || {};
+      var mijnGeneratie = generatie;
+      var volg = (volgPerBaan[baan] =
+        (volgPerBaan[baan] || 0) + 1);
+      var id = nieuweId();
+      var schoon = String(tekst || "").trim().slice(0, 4000);
+      if (!schoon) {
+        return Promise.resolve({ id: id, baan: baan, volg: volg,
+          status: "fout", tekst: "Lege tekst." });
+      }
+      var plain = { v: 1, id: id, at: Date.now(),
+        bron: "kast-web", toestel: "toestel",
+        wens: schoon, soort: "opdracht", opdracht: schoon,
+        aan: opt.aan || "Fleur", kort: false,
+        baan: baan, volg: volg };
+      return new Promise(function (resolve) {
+        var klaar = false;
+        function rondAf(status, antwoord) {
+          if (klaar) return;
+          klaar = true;
+          actief.delete(id);
+          resolve({ id: id, baan: baan, volg: volg,
+            status: status, tekst: antwoord || "" });
+        }
+        actief.set(id, { rondAf: rondAf });
+        var deadline = Date.now() + timeoutMs;
+        (async function () {
+          try {
+            if (opt.onStatus) opt.onStatus("Momentje…");
+            var entry = await versleutelVerzoek(plain);
+            if (mijnGeneratie !== generatie) {
+              return rondAf("gewist");
+            }
+            if (!(await zetInBus(entry))) {
+              return rondAf("fout",
+                "Versturen lukte niet, probeer opnieuw.");
+            }
+            if (opt.onStatus) {
+              opt.onStatus("Momentje… nog bezig");
+            }
+            while (Date.now() < deadline) {
+              if (mijnGeneratie !== generatie) {
+                return rondAf("gewist");
+              }
+              await new Promise(function (res) {
+                setTimeout(res, pollMs);
+              });
+              var bus;
+              try { bus = await leesBus(); }
+              catch (e) { continue; }
+              var arr = Array.isArray(bus.status)
+                ? bus.status : [];
+              var beste = null;
+              for (var i = 0; i < arr.length; i++) {
+                var s = arr[i];
+                if (s && s.id === id &&
+                    (!beste || s.at >= beste.at)) beste = s;
+              }
+              if (beste && await statusKlopt(beste)) {
+                if (beste.status === "klaar") {
+                  return rondAf("klaar", beste.tekst);
+                }
+                if (beste.status === "fout") {
+                  return rondAf("fout", beste.tekst);
+                }
+                if (opt.onStatus) {
+                  opt.onStatus("Momentje… " +
+                    (beste.tekst || "bezig"));
+                }
+              }
+            }
+            rondAf("timeout",
+              "Nog geen antwoord. Probeer het zo opnieuw.");
+          } catch (e) {
+            rondAf("fout",
+              "Versturen lukte niet, probeer opnieuw.");
+          }
+        })();
+      });
+    }
+
+    // Voorladen: per keuze een eigen baan, parallel, gecachet.
+    // Geeft [{keuze, belofte}] terug; tikken wacht dan alleen nog
+    // op wat al onderweg is.
+    function voorladen(keuzes, context, opt) {
+      return keuzes.map(function (keuze, i) {
+        var sleutel = context + "\n" + keuze;
+        if (!voorlaadCache.has(sleutel)) {
+          voorlaadCache.set(sleutel, stuur(
+            "voorladen-" + (i + 1),
+            context + "\nKeuze: " + keuze, opt));
+        }
+        return { keuze: keuze,
+          belofte: voorlaadCache.get(sleutel) };
+      });
+    }
+
+    function wis() {
+      generatie++;
+      voorlaadCache.clear();
+      actief.forEach(function (a) { a.rondAf("gewist"); });
+      actief.clear();
+    }
+
+    return { stuur: stuur, voorladen: voorladen, wis: wis,
+      actiefAantal: function () { return actief.size; } };
+  }
+
+  // Verhaal-antwoord splitsen: lopende tekst + regels "KEUS: ...".
+  // "Beide" staat er altijd bij; zonder keuzes komen er vaste.
+  function parseVerhaal(tekst) {
+    var regels = String(tekst || "").split(/\r?\n/);
+    var verhaal = [];
+    var keuzes = [];
+    regels.forEach(function (r) {
+      var m = r.match(/^\s*KEUS:\s*(.+?)\s*$/i);
+      if (m) keuzes.push(m[1]);
+      else verhaal.push(r);
+    });
+    keuzes = keuzes.filter(function (k, i) {
+      return keuzes.indexOf(k) === i;
+    }).slice(0, 4);
+    if (!keuzes.some(function (k) {
+      return k.toLowerCase() === "beide";
+    })) keuzes.push("Beide");
+    return { verhaal: verhaal.join("\n").trim(), keuzes: keuzes };
+  }
+
   var api = {
     base64NaarBytes: base64NaarBytes,
     bytesNaarBase64: bytesNaarBase64,
@@ -252,7 +511,9 @@
     mimeVanNaam: mimeVanNaam,
     zichtbaar: zichtbaar,
     filterReeks: filterReeks,
-    nieuwAantal: nieuwAantal
+    nieuwAantal: nieuwAantal,
+    maakBrug: maakBrug,
+    parseVerhaal: parseVerhaal
   };
 
   if (typeof module !== "undefined" && module.exports) {

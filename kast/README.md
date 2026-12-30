@@ -1,6 +1,6 @@
 # Web-kast (deel B)
 
-Webkast v1.0, gepubliceerd 2026-12-30. Wordt geopend vanuit de app (WebView)
+Webkast v1.1, gepubliceerd 2026-12-30 (v1.0 eerder die dag). Wordt geopend vanuit de app (WebView)
 nadat de code daar is gecontroleerd. Zonder brug toont de pagina
 alleen de saaie zelftestuitslag.
 
@@ -66,3 +66,24 @@ nodig.
   (CORS). Lukt dat niet, dan moet ophalen ook via de brug.
 - `versie.json` en stukjes staan als losse Drive-bestanden met de
   ids uit `CONFIG`/versie.json; delen/instellingen regelt deel A/C.
+
+## v1.1: typen, verhaal, meer bruggen
+
+- Roze toetsenbordknop links boven het hartje op het fotoscherm;
+  tik opent typvenster met groot veld (toetsenbord open, inspreken
+  via de microfoon in het Android-toetsenbord, geen aparte knop).
+- Verhaal-knop in het kast-overzicht: verhaal + keuzes (altijd
+  Beide, eigen antwoord kan) in vol venster met grote letters,
+  X rechtsboven terug naar het kastscherm. Af en toe een gelikte
+  foto, alleen uit de kast.
+- Meer bruggen (`Pakket.maakBrug` in pakket.js): parallelle banen
+  (typ / verhaal / voorladen-1..n) met eigen verzoek-id en
+  volgnummer over het bestaande versleutelde kanaal (AES-GCM +
+  RSA-OAEP, status alleen met RSA-PSS-handtekening). Schrijven
+  naar de bus is geserialiseerd (één kanaal, geen overschrijven),
+  pollen per baan parallel (1s), timeout 75s, eerlijke
+  Momentje-status. Voorladen vraagt keuzevervolgen aan tijdens
+  het lezen. Sluiten wist tekst/antwoord/verhaal en stopt banen.
+- Grens: de controle aan Muse-kant blijft elke 5s en het
+  antwoord duurt 15-40s; meer banen voorkomen blokkeren, ze maken
+  één antwoord niet sneller. Geen APK-wijziging nodig.

@@ -84,7 +84,47 @@
     text-align: center; color: #fff; font-size: 20px; padding: 6px;
     text-shadow: 0 2px 6px #000;
   }
-  .onder-rij { display: flex; align-items: center; gap: 10px; }
+  .onder-rij { display: flex; align-items: flex-end; gap: 10px; }
+  .links-stapel { display: flex; flex-direction: column; gap: 10px; }
+  .links-stapel button { min-width: 64px; min-height: 60px; font-size: 26px; }
+
+  /* Typen via de brug */
+  #typ { background: #1c1218; }
+  #typ-tekst {
+    margin: 12px 14px 0; font: inherit; font-size: 21px; color: #fff;
+    background: #2a2a38; border: 0; border-radius: 14px;
+    padding: 16px; min-height: 120px; resize: none;
+  }
+  #typ-antwoord {
+    flex: 1; overflow-y: auto; margin: 12px 14px;
+    font-size: 21px; line-height: 1.55; white-space: pre-wrap;
+    background: rgba(255,255,255,.06); border-radius: 14px;
+    padding: 16px; min-height: 80px;
+  }
+  .typ-knoppen { display: flex; gap: 12px; padding: 0 14px 14px; }
+  .typ-knoppen button { flex: 1; font-size: 22px; }
+
+  /* Verhaal: vol venster, X rechtsboven terug naar kast */
+  #verhaal { background: #1c1218; }
+  #verhaal-beeld {
+    width: 100%; max-height: 38dvh; object-fit: contain;
+    background: #000; display: none;
+  }
+  #verhaal-tekst {
+    flex: 1; overflow-y: auto; margin: 12px 14px;
+    font-size: 22px; line-height: 1.55; white-space: pre-wrap;
+  }
+  #verhaal-keuzes {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 0 14px 10px;
+  }
+  #verhaal-keuzes button { font-size: 21px; min-height: 62px; }
+  .verhaal-eigen { display: flex; gap: 10px; padding: 0 14px 14px; }
+  .verhaal-eigen input {
+    flex: 1; font: inherit; font-size: 20px; color: #fff;
+    background: #2a2a38; border: 0; border-radius: 14px;
+    padding: 14px 16px; min-height: 60px; min-width: 0;
+  }
   .onder-rij .breed { flex: 1; }
 
   /* Zoeken + voorbeeld */
@@ -164,7 +204,10 @@
   <div class="balk balk-onder">
     <div id="foto-titel"></div>
     <div class="onder-rij" id="onder-normaal">
-      <button id="foto-hart" class="knop-roze" aria-label="Hart">🤍</button>
+      <div class="links-stapel">
+        <button id="foto-toetsenbord" class="knop-roze" aria-label="Typen">⌨️</button>
+        <button id="foto-hart" class="knop-roze" aria-label="Hart">🤍</button>
+      </div>
       <div class="rek"></div>
       <button id="foto-speel" aria-label="Speel of pauzeer">▶</button>
     </div>
@@ -203,6 +246,41 @@
     <button id="voorbeeld-in-kast" class="knop-groen">In de kast</button>
     <button id="voorbeeld-weg">Weg</button>
   </div>
+</section>
+
+<!-- Typen: groot veld, antwoord in groot venster -->
+<section id="typ" class="scherm">
+  <div class="kast-kop">
+    <button id="typ-terug" class="knop-roze">Terug</button>
+    <h1 style="font-size:26px">Typen</h1>
+    <span class="versie versie-tekst"></span>
+    <button id="typ-sluit" class="knop-blauw" aria-label="Sluiten">✕</button>
+  </div>
+  <textarea id="typ-tekst" placeholder="Typ hier…" autocomplete="off"></textarea>
+  <div class="status" id="typ-status"></div>
+  <div id="typ-antwoord"></div>
+  <div class="typ-knoppen">
+    <button id="typ-verzend" class="knop-roze">Verzenden</button>
+  </div>
+  <div class="voettekst">Ontworpen door Robert Reestman</div>
+</section>
+
+<!-- Verhaal + keuzes in vol venster; X rechtsboven = terug naar kast -->
+<section id="verhaal" class="scherm">
+  <div class="kast-kop">
+    <h1 style="font-size:26px">Verhaal</h1>
+    <span class="versie versie-tekst"></span>
+    <button id="verhaal-x" class="knop-blauw" aria-label="Terug naar kast">✕</button>
+  </div>
+  <img id="verhaal-beeld" alt="">
+  <div id="verhaal-tekst"></div>
+  <div class="status" id="verhaal-status"></div>
+  <div id="verhaal-keuzes"></div>
+  <div class="verhaal-eigen">
+    <input id="verhaal-eigen-tekst" type="text" placeholder="Eigen antwoord…" autocomplete="off">
+    <button id="verhaal-eigen-knop" class="knop-roze">Ga</button>
+  </div>
+  <div class="voettekst">Ontworpen door Robert Reestman</div>
 </section>
 
 <script src="pakket.js"></script>

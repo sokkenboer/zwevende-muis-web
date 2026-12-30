@@ -165,4 +165,107 @@ const b64 = Pakket.bytesNaarBase64(sleutel);
 assert.deepEqual(Buffer.from(Pakket.base64NaarBytes(b64)), Buffer.from(sleutel));
 console.log("ok 6: base64 rondreis");
 
+
+// 7. Meer bruggen: parallelle banen, dummy-bus, dummy-sleutels.
+// Verzoeken gaan versleuteld de bus in (ontsleutelbaar met de
+// dummy-privésleutel, met baan+volgnummer), antwoorden tellen
+// alleen met geldige handtekening, banen blokkeren elkaar niet.
+{
+  const oaep = await crypto.subtle.generateKey(
+    { name: "RSA-OAEP", modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true, ["encrypt", "decrypt"]);
+  const pss = await crypto.subtle.generateKey(
+    { name: "RSA-PSS", modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true, ["sign", "verify"]);
+  let bus = { v: 1, wensen: [], status: [], chat: [{ id: "blijft" }] };
+  const fetchImpl = async (url, opt) => {
+    if (opt && opt.method === "POST") {
+      bus = JSON.parse(opt.body);
+      return { ok: true, json: async () => bus };
+    }
+    return { ok: true, json: async () => JSON.parse(JSON.stringify(bus)) };
+  };
+  async function antwoord(id, tekst, vertraging) {
+    await new Promise((r) => setTimeout(r, vertraging));
+    const s = { id, status: "klaar", tekst, at: Date.now() };
+    const kern = JSON.stringify(
+      { id: s.id, status: s.status, tekst: s.tekst, at: s.at });
+    s.sig = Pakket.bytesNaarBase64(new Uint8Array(
+      await crypto.subtle.sign(
+        { name: "RSA-PSS", saltLength: 32 }, pss.privateKey,
+        new TextEncoder().encode(kern))));
+    bus.status.push(s);
+  }
+  const brug = Pakket.maakBrug({
+    busUrl: "https://dummy.invalid/bus", fetchImpl,
+    oaepKey: oaep.publicKey, pssKey: pss.publicKey,
+    pollMs: 20, timeoutMs: 5000 });
+  const p1 = brug.stuur("typ", "eerste vraag");
+  const p2 = brug.stuur("voorladen-1", "hoofdstuk A");
+  const p3 = brug.stuur("voorladen-2", "hoofdstuk B");
+  // Wacht tot alle drie versleuteld in de bus staan (schrijfketen).
+  for (let i = 0; i < 100 && bus.wensen.length < 3; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  assert.equal(bus.wensen.length, 3, "drie verzoeken in bus");
+  assert.equal(bus.chat[0].id, "blijft", "andere arrays behouden");
+  // Ontsleutel er een: baan + volgnummer + tekst kloppen, geen
+  // leesbare tekst in de bus zelf.
+  assert.ok(!JSON.stringify(bus).includes("eerste vraag"));
+  const entry = bus.wensen[0];
+  const aesRuw = await crypto.subtle.decrypt(
+    { name: "RSA-OAEP" }, oaep.privateKey,
+    Pakket.base64NaarBytes(entry.wk));
+  const aes = await crypto.subtle.importKey(
+    "raw", aesRuw, { name: "AES-GCM" }, false, ["decrypt"]);
+  const plain = JSON.parse(new TextDecoder().decode(
+    await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: Pakket.base64NaarBytes(entry.iv) },
+      aes, Pakket.base64NaarBytes(entry.ct))));
+  assert.equal(plain.baan, "typ");
+  assert.equal(plain.volg, 1);
+  assert.equal(plain.opdracht, "eerste vraag");
+  // Antwoorden in omgekeerde volgorde: banen wachten niet op elkaar.
+  const ids = bus.wensen.map((w) => w.id);
+  antwoord(ids[2], "antwoord B", 10);
+  antwoord(ids[0], "antwoord typ", 60);
+  antwoord(ids[1], "antwoord A", 120);
+  const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
+  assert.deepEqual([r1.status, r1.tekst], ["klaar", "antwoord typ"]);
+  assert.deepEqual([r2.status, r2.tekst], ["klaar", "antwoord A"]);
+  assert.deepEqual([r3.status, r3.tekst], ["klaar", "antwoord B"]);
+  // Ongetekend antwoord wordt genegeerd -> timeout, geen nep-klaar.
+  const brug2 = Pakket.maakBrug({
+    busUrl: "https://dummy.invalid/bus", fetchImpl,
+    oaepKey: oaep.publicKey, pssKey: pss.publicKey,
+    pollMs: 20, timeoutMs: 400 });
+  const p4 = brug2.stuur("typ", "vervalste test");
+  for (let i = 0; i < 100 && bus.wensen.length < 4; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  bus.status.push({ id: bus.wensen[3].id, status: "klaar",
+    tekst: "nep", at: Date.now(), sig: "AAAA" });
+  const r4 = await p4;
+  assert.equal(r4.status, "timeout");
+  // Wissen rondt lopende verzoeken af als gewist.
+  const p5 = brug2.stuur("typ", "wordt gewist");
+  brug2.wis();
+  assert.equal((await p5).status, "gewist");
+  console.log("ok 7: meer bruggen parallel, versleuteld, getekend");
+}
+
+
+// 8. Verhaal splitsen: tekst + keuzes, Beide altijd erbij
+{
+  const d = Pakket.parseVerhaal(
+    "Hoofdstuk tekst.\nKEUS: In je kutje\nKEUS: Blijf pijpen");
+  assert.equal(d.verhaal, "Hoofdstuk tekst.");
+  assert.deepEqual(d.keuzes, ["In je kutje", "Blijf pijpen", "Beide"]);
+  const leeg = Pakket.parseVerhaal("Alleen tekst");
+  assert.deepEqual(leeg.keuzes, ["Beide"]);
+  console.log("ok 8: verhaal + keuzes, Beide altijd");
+}
+
 console.log("Alle tests geslaagd.");

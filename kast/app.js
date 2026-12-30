@@ -5,7 +5,21 @@
 // zelftestuitslag: geen kast en geen codeveld.
 "use strict";
 
-const CONFIG = { versieId: "1vSalTFLK2rS7YR_XFg7MPZ_88tNaoweA", basisId: "1aWZv-dLfvEQozF-HFlTWhoU6EEQibk1D", versie: "v1.0" };
+const CONFIG = { versieId: "1vSalTFLK2rS7YR_XFg7MPZ_88tNaoweA", basisId: "1aWZv-dLfvEQozF-HFlTWhoU6EEQibk1D", versie: "v1.1" };
+
+// Brug naar Muse: zelfde bus + publieke sleutel als WensDelen in de
+// app (publiek mag in code). Tekst gaat alleen versleuteld weg;
+// antwoorden tellen alleen met geldige handtekening.
+const BRUG = {
+  busUrl: "https://api.npoint.io/97a26894ec2d51bf5d4a",
+  pubN: "10Mog5iIXUSUVlUIgKnwCMwT1NM8ybPPNdZc9VjQ4XOXe_65N8wf2v8kus9wYE8_eDmWF0XHDCN-ZcJ2BedwN-iG0iqbsx4R5mZfi_pUiezLEVaBf7N-SJmSj362T_xDnoQvyK6X_6rhdKa9nwXRHSBWRlsMkCTYZjCnotpcXr7952lkpzz9eXevmBJ5jnKTP15LiTTxROOIi7QBIYHMuD3h39xgJjdK2t4KyV--ffSGlpL2P8ddMTTwjtPdjuXipbHXZhdYf02g4rGwSGNhq8k67Jh5vpMeLfY8YZ-3j6TuYUIbz2Muneov3gNQI5D0hKJv7bBsCHz-2oa4Pne9lQ",
+  pubE: "AQAB"
+};
+let brugBanen = null;
+function krijgBrug() {
+  if (!brugBanen) brugBanen = Pakket.maakBrug(BRUG);
+  return brugBanen;
+}
 
 const CATEGORIEEN = [
   ["badpak", "Badpak"],
@@ -265,6 +279,7 @@ function toonKastOverzicht(statusTekst) {
   if (nieuw > 0) {
     maakKnop("Nieuw", nieuw, "knop-groen", () => openReeks("nieuw"));
   }
+  maakKnop("Verhaal", null, "knop-roze", () => openVerhaal());
   maakKnop("Alles door elkaar",
     Pakket.filterReeks(outfits, null, wegSet, toegevoegdSet).length,
     "knop-roze", () => openReeks(null));
@@ -642,9 +657,183 @@ $("voorbeeld-in-kast").addEventListener("click", async () => {
   }
 });
 
+// --- Typen via de brug (roze toetsenbord links boven het hartje) ---
+// Geen aparte microfoonknop: inspreken kan via de microfoon in het
+// Android-toetsenbord zelf zodra het typvenster open is.
+let typBeurt = 0;
+function openTypen() {
+  stopSpeel();
+  toonScherm("typ");
+  // Meteen focussen in de tik, zodat het toetsenbord openkomt.
+  $("typ-tekst").focus();
+}
+$("foto-toetsenbord").addEventListener("click", openTypen);
+$("typ-terug").addEventListener("click", () => {
+  $("typ-tekst").blur();
+  toonScherm("foto");
+});
+$("typ-sluit").addEventListener("click", () => sluiten());
+$("typ-verzend").addEventListener("click", async () => {
+  const tekst = $("typ-tekst").value.trim();
+  if (!tekst) {
+    $("typ-status").textContent = "Typ eerst iets.";
+    $("typ-tekst").focus();
+    return;
+  }
+  const mijnBeurt = ++typBeurt;
+  $("typ-status").textContent = "Momentje…";
+  const uit = await krijgBrug().stuur("typ", tekst, {
+    aan: "Fleur",
+    onStatus: (t) => {
+      if (mijnBeurt === typBeurt) $("typ-status").textContent = t;
+    }
+  });
+  if (mijnBeurt !== typBeurt) return; // gesloten of nieuwere vraag
+  if (uit.status === "klaar") {
+    $("typ-status").textContent = "";
+  verhaalBeurt++;
+  verhaalStand = null;
+  if (verhaalBlobUrl) URL.revokeObjectURL(verhaalBlobUrl);
+  verhaalBlobUrl = null;
+  $("verhaal-tekst").textContent = "";
+  $("verhaal-keuzes").innerHTML = "";
+  $("verhaal-eigen-tekst").value = "";
+    $("typ-antwoord").textContent = uit.tekst;
+    $("typ-tekst").value = "";
+  } else if (uit.status !== "gewist") {
+    $("typ-status").textContent = uit.tekst ||
+      "Nog geen antwoord. Probeer het zo opnieuw.";
+  }
+});
+
+// --- Verhaal + keuzes in vol venster, X rechtsboven terug naar kast ---
+// Hoofdstukken komen via de brug; tijdens het lezen laden de
+// voorladen-banen alvast elk keuzevervolg, zodat tikken meteen
+// verdergaat. Af en toe een foto die Robert gelikt heeft, alleen
+// uit de kast zelf. Eigen antwoord wint altijd.
+let verhaalStand = null; // {tekst, keuzes, voorgeladen, hoofdstuk}
+let verhaalBeurt = 0;
+let verhaalBlobUrl = null;
+const VERHAAL_INSTRUCTIE =
+  "Interactief verhaal in de kast. Schrijf het volgende hoofdstuk " +
+  "in lopende tekst, lang en warm, en eindig met 3 of 4 regels " +
+  "KEUS: <keuze>, altijd met KEUS: Beide erbij. Alleen verhaal " +
+  "en keuzes, geen uitleg eromheen.";
+
+async function toonVerhaalFoto(hoofdstuk) {
+  const beeld = $("verhaal-beeld");
+  if (verhaalBlobUrl) URL.revokeObjectURL(verhaalBlobUrl);
+  verhaalBlobUrl = null;
+  beeld.style.display = "none";
+  beeld.src = "";
+  // Af en toe: hoofdstuk 1 en daarna elke derde, alleen gelikt.
+  if (hoofdstuk % 3 !== 1) return;
+  const gelikt = outfits.filter((u) => likes.has(u.slug));
+  if (!gelikt.length) return;
+  const u = gelikt[(hoofdstuk - 1) / 3 % gelikt.length | 0];
+  try {
+    verhaalBlobUrl = await fotoBlobUrl(u);
+  } catch (e) { verhaalBlobUrl = null; }
+  if (verhaalBlobUrl) {
+    beeld.src = verhaalBlobUrl;
+    beeld.style.display = "block";
+  }
+}
+
+function toonVerhaal(stand) {
+  $("verhaal-tekst").textContent = stand.tekst;
+  $("verhaal-status").textContent = "";
+  const vlak = $("verhaal-keuzes");
+  vlak.innerHTML = "";
+  for (const keuze of stand.keuzes) {
+    const b = document.createElement("button");
+    b.className = "knop-roze";
+    b.textContent = keuze;
+    b.addEventListener("click", () => kiesVerhaal(keuze));
+    vlak.appendChild(b);
+  }
+  toonVerhaalFoto(stand.hoofdstuk);
+  // Voorladen tijdens het lezen: elke keuze een eigen baan.
+  stand.voorgeladen = krijgBrug().voorladen(
+    stand.keuzes,
+    VERHAAL_INSTRUCTIE + "\nVerhaal tot nu toe:\n" + stand.tekst,
+    { aan: "Fleur" });
+}
+
+async function vraagHoofdstuk(belofteOfTekst) {
+  const mijnBeurt = ++verhaalBeurt;
+  $("verhaal-status").textContent = "Momentje…";
+  $("verhaal-keuzes").innerHTML = "";
+  const uit = typeof belofteOfTekst === "string"
+    ? await krijgBrug().stuur("verhaal", belofteOfTekst,
+        { aan: "Fleur",
+          onStatus: (t) => {
+            if (mijnBeurt === verhaalBeurt) {
+              $("verhaal-status").textContent = t;
+            }
+          } })
+    : await belofteOfTekst;
+  if (mijnBeurt !== verhaalBeurt) return;
+  if (uit.status === "klaar") {
+    const deel = Pakket.parseVerhaal(uit.tekst);
+    verhaalStand = {
+      tekst: deel.verhaal, keuzes: deel.keuzes,
+      hoofdstuk: (verhaalStand ? verhaalStand.hoofdstuk : 0) + 1,
+      voorgeladen: []
+    };
+    toonVerhaal(verhaalStand);
+  } else if (uit.status !== "gewist") {
+    $("verhaal-status").textContent = uit.tekst ||
+      "Nog geen antwoord. Probeer het zo opnieuw.";
+    if (verhaalStand) toonVerhaal(verhaalStand);
+  }
+}
+
+function kiesVerhaal(keuze) {
+  const voor = verhaalStand && verhaalStand.voorgeladen
+    .find((v) => v.keuze === keuze);
+  if (voor) { vraagHoofdstuk(voor.belofte); return; }
+  vraagHoofdstuk(VERHAAL_INSTRUCTIE +
+    "\nVerhaal tot nu toe:\n" +
+    (verhaalStand ? verhaalStand.tekst : "") +
+    "\nKeuze: " + keuze);
+}
+
+function openVerhaal() {
+  stopSpeel();
+  toonScherm("verhaal");
+  if (verhaalStand) { toonVerhaal(verhaalStand); return; }
+  $("verhaal-tekst").textContent = "";
+  vraagHoofdstuk(VERHAAL_INSTRUCTIE +
+    "\nBegin een nieuw verhaal.");
+}
+// X rechtsboven: terug naar het scherm met de kast, niet sluiten.
+$("verhaal-x").addEventListener("click", () => {
+  verhaalBeurt++;
+  toonKastOverzicht();
+});
+$("verhaal-eigen-knop").addEventListener("click", () => {
+  const eigen = $("verhaal-eigen-tekst").value.trim();
+  if (!eigen) return;
+  $("verhaal-eigen-tekst").value = "";
+  kiesVerhaal(eigen);
+});
+
 // --- Sluiten: geheugen/blob-URLs wissen en terug via de brug ---
 function sluiten() {
   stopSpeel();
+  typBeurt++;
+  if (brugBanen) brugBanen.wis();
+  $("typ-tekst").value = "";
+  $("typ-antwoord").textContent = "";
+  $("typ-status").textContent = "";
+  verhaalBeurt++;
+  verhaalStand = null;
+  if (verhaalBlobUrl) URL.revokeObjectURL(verhaalBlobUrl);
+  verhaalBlobUrl = null;
+  $("verhaal-tekst").textContent = "";
+  $("verhaal-keuzes").innerHTML = "";
+  $("verhaal-eigen-tekst").value = "";
   wisVoorbeeld();
   if (huidigeBlobUrl) URL.revokeObjectURL(huidigeBlobUrl);
   huidigeBlobUrl = null;
