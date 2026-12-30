@@ -1,8 +1,38 @@
-# Web-kast (deel B)
+# Hele RR webapp (kast)
 
-Webkast v1.1, gepubliceerd 2026-12-30 (v1.0 eerder die dag). Wordt geopend vanuit de app (WebView)
-nadat de code daar is gecontroleerd. Zonder brug toont de pagina
-alleen de saaie zelftestuitslag.
+RR web v1.5 (2026-12-30): hele RR als webapp in de browser op
+hetzelfde adres als de webkast. Schermen: gewoon blauw scherm,
+zelftest + code in de browser (eerste keer instellen + herhalen,
+daarna invoeren; alleen salt + PBKDF2-hash op het toestel, code
+zelf nooit bewaard/gelogd), oude kast foto groot met Kast-menu
+linksboven (alleen Verhaal, Eigen foto toevoegen, Web zoeken),
+roze toetsenbord links boven het hartje, verhaal/typen vol
+venster met X terug, sluiten wist de sleutel en gaat terug naar
+blauw. Verkeerde code: alleen de saaie zelftestuitslag.
+PWA: manifest + icoon + service worker (netwerk-eerst, cache
+alleen offline-vangnet, pakket/bus nooit in cache).
+Pakket ophalen in de browser via Drive-fetch (CORS * op het
+versiebestand gecontroleerd 2026-12-30); in de app blijft dat
+via de brug. Eigen foto in de browser via de browser-kiezer,
+versleuteld met een uit de code afgeleide sleutel, alleen op
+dit toestel; Google Foto's als enige bron is in de browser niet
+te dwingen. Web zoeken kan in de browser niet (geen brug),
+eerlijke melding in beeld. Typen/verhaal nog "Nog geen
+antwoord" tot de brug-antwoordkant er is.
+
+Open punt, eerlijk: de pakketsleutel staat nooit in deze
+publieke pagina. In de browser kan hij alleen gewikkeld
+(versleuteld met de code-sleutel) in IndexedDB staan na een
+eenmalige koppeling; die koppeling is nog niet gebouwd omdat
+Robert daar eerst ja op moet geven. Zonder koppeling meldt de
+kast na juiste code eerlijk dat hij in de browser nog niet
+gekoppeld is. APK v10.16 met ingebouwde webkast v1.4 blijft
+ongewijzigd als terugval; deze webversie loopt daar bewust
+vooruit en wordt niet in de APK-assets gekopieerd.
+
+Tests: `node test/test.mjs` (9/9) en `node test/dom.mjs`
+(9 schermen, code-flow/blauw/zelftest geoefend). Geen
+builder-toesteltest; Roberts tablet beslist.
 
 ## Bestanden
 
@@ -13,8 +43,9 @@ alleen de saaie zelftestuitslag.
 - `pakket.js` — kern: AES-GCM ontsleutelen/versleutelen
   (nonce12|tag16|ciphertext), zip parsen (central directory, stored
   + deflate), catalogusregels. Werkt in browser en node.
-- `test/test.mjs` — node-test met dummy pakket:
-  `node test/test.mjs`.
+- `test/test.mjs` — node-test met dummy pakket.
+- `test/dom.mjs` — DOM-harness code-flow.
+- `manifest.webmanifest`, `icon.svg`, `sw.js` — PWA.
 
 ## Brug (deel C bouwt dit in de APK)
 
@@ -36,10 +67,17 @@ nodig.
 
 ## Pakketten
 
-- Bij openen: `versie.json` vers ophalen via
-  `https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t`.
-  Vorm: `{"versie":N,"nieuw":aantal,"stukjes":[driveIds]}`.
+- Bij openen: `versie.json` en pakketten ophalen via de
+  app-brug `KastBrug.haalPakket(id, callbackId)`; Android
+  downloadt zelf van Drive (alleen strikt id, https, max 64MB)
+  en geeft versleutelde bytes in stukjes base64 terug via
+  `window.kastPakketKlaar`. Fetch vanuit de pagina naar Drive
+  faalde op het toestel deterministisch ("Openen lukte niet").
+  Vorm versie: `{"versie":N,"nieuw":aantal,"stukjes":[driveIds]}`.
   Offline valt de pagina terug op de laatst bekende stukjes-lijst.
+- Fouten tonen een eerlijke reden: sleutel ontbreekt/klopt
+  niet, pakket ophalen deel x van y, ontsleutelen deel x van y,
+  eigen foto's laden. Geen vage verbindingstekst.
 - Basis + stukjes: alleen ophalen als het versleutelde pakket nog
   niet in IndexedDB (`kast`/`pakketten`) staat. Ontsleutelde foto's
   worden nooit persistent bewaard, alleen als blob-URL in geheugen.
@@ -65,7 +103,7 @@ nodig.
 - Drive-downloadendpoint is vanuit de WebView met `fetch` te lezen
   (CORS). Lukt dat niet, dan moet ophalen ook via de brug.
 - `versie.json` en stukjes staan als losse Drive-bestanden met de
-  ids uit `CONFIG`/versie.json; delen/instellingen regelt deel A/C.
+  ids uit `CONFIG`/versie.json; ophalen loopt via de brug.
 
 ## v1.1: typen, verhaal, meer bruggen
 

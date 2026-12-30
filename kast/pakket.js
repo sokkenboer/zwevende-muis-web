@@ -498,6 +498,57 @@
     return { verhaal: verhaal.join("\n").trim(), keuzes: keuzes };
   }
 
+
+  // --- Code in de browser (hele RR webapp) ---
+  // De code zelf wordt nooit opgeslagen of gelogd. Alleen een
+  // PBKDF2-hash met eigen salt blijft op het toestel, zoals in de
+  // app. De pakketsleutel staat nooit in deze code: hij kan alleen
+  // gewikkeld (versleuteld met een uit de code afgeleide sleutel)
+  // op het toestel staan, na een eenmalige koppeling via de app.
+  function normaliseerCode(code) {
+    return String(code == null ? "" : code).trim().toLowerCase();
+  }
+  async function leidAf(code, salt, iteraties, gebruik) {
+    var basis = await subtle().importKey(
+      "raw", new TextEncoder().encode(normaliseerCode(code)),
+      "PBKDF2", false, ["deriveBits", "deriveKey"]);
+    if (gebruik === "bits") {
+      var bits = await subtle().deriveBits(
+        { name: "PBKDF2", salt: salt, iterations: iteraties,
+          hash: "SHA-256" }, basis, 256);
+      return new Uint8Array(bits);
+    }
+    return subtle().deriveKey(
+      { name: "PBKDF2", salt: salt, iterations: iteraties,
+        hash: "SHA-256" }, basis,
+      { name: "AES-GCM", length: 256 }, false,
+      ["encrypt", "decrypt"]);
+  }
+  // Hash om de code te controleren, zelfde vorm als de app:
+  // PBKDF2-HMAC-SHA256, 120000 rondes, 256 bits.
+  function codeHash(code, salt) {
+    return leidAf(code, salt, 120000, "bits");
+  }
+  // Sleutel om een gewikkelde pakketsleutel te openen en eigen
+  // foto's in de browser te versleutelen: meer rondes, eigen salt.
+  function codeSleutel(code, salt) {
+    return leidAf(code, salt, 600000, "key");
+  }
+  async function wikkelSleutel(sleutelBytes, kek) {
+    return versleutelPakket(sleutelBytes, kek);
+  }
+  async function ontwikkelSleutel(gewikkeld, kek) {
+    var bytes = await ontsleutelPakket(gewikkeld, kek);
+    if (bytes.length !== 32) throw new Error("sleutel klopt niet");
+    return bytes;
+  }
+  function gelijkeBytes(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    var verschil = 0;
+    for (var i = 0; i < a.length; i++) verschil |= a[i] ^ b[i];
+    return verschil === 0;
+  }
+
   var api = {
     base64NaarBytes: base64NaarBytes,
     bytesNaarBase64: bytesNaarBase64,
@@ -513,7 +564,13 @@
     filterReeks: filterReeks,
     nieuwAantal: nieuwAantal,
     maakBrug: maakBrug,
-    parseVerhaal: parseVerhaal
+    parseVerhaal: parseVerhaal,
+    normaliseerCode: normaliseerCode,
+    codeHash: codeHash,
+    codeSleutel: codeSleutel,
+    wikkelSleutel: wikkelSleutel,
+    ontwikkelSleutel: ontwikkelSleutel,
+    gelijkeBytes: gelijkeBytes
   };
 
   if (typeof module !== "undefined" && module.exports) {

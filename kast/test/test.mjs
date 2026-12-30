@@ -268,4 +268,25 @@ console.log("ok 6: base64 rondreis");
   console.log("ok 8: verhaal + keuzes, Beide altijd");
 }
 
+// 9. Code in de browser: hash controleert, gewikkelde sleutel
+// opent alleen met de juiste code, verkeerde code faalt.
+{
+  const salt = new Uint8Array(16).fill(7);
+  assert.equal(Pakket.normaliseerCode("  AbC "), "abc");
+  const hash = await Pakket.codeHash("AbC", salt);
+  assert.ok(Pakket.gelijkeBytes(
+    hash, await Pakket.codeHash("abc", salt)));
+  assert.ok(!Pakket.gelijkeBytes(
+    hash, await Pakket.codeHash("abcd", salt)));
+  const kek = await Pakket.codeSleutel("abc", salt);
+  const sleutel = new Uint8Array(32).fill(9);
+  const gewikkeld = await Pakket.wikkelSleutel(sleutel, kek);
+  assert.deepEqual(
+    await Pakket.ontwikkelSleutel(gewikkeld, kek), sleutel);
+  const foutKek = await Pakket.codeSleutel("abcd", salt);
+  await assert.rejects(
+    Pakket.ontwikkelSleutel(gewikkeld, foutKek));
+  console.log("ok 9: code-hash + gewikkelde sleutel, " +
+    "verkeerde code faalt");
+}
 console.log("Alle tests geslaagd.");

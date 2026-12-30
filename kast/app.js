@@ -1,11 +1,15 @@
-// Web-kast. Wordt alleen geopend vanuit de app, na codecontrole
-// daar. De pakketsleutel komt via de brug (KastBrug.sleutel) en
-// staat nooit in deze code, wordt nooit opgeslagen of gelogd.
-// Zonder brug (gewone browser) toont deze pagina alleen de saaie
-// zelftestuitslag: geen kast en geen codeveld.
+// Hele RR als webapp in de browser, en dezelfde pagina ingebouwd
+// in de app. In de app komt de pakketsleutel via de brug
+// (KastBrug.sleutel) na codecontrole daar. In de browser voert
+// Robert zijn code hier in: alleen een hash blijft op het
+// toestel, de pakketsleutel staat nooit in deze code en kan
+// alleen gewikkeld op het toestel staan na een eenmalige
+// koppeling via de app. Verkeerde code: alleen de saaie
+// zelftestuitslag. Sluiten wist de sleutel en gaat terug naar
+// het gewone blauwe scherm.
 "use strict";
 
-const CONFIG = { versieId: "1vSalTFLK2rS7YR_XFg7MPZ_88tNaoweA", basisId: "1aWZv-dLfvEQozF-HFlTWhoU6EEQibk1D", versie: "v1.1" };
+const CONFIG = { versieId: "1vSalTFLK2rS7YR_XFg7MPZ_88tNaoweA", basisId: "1aWZv-dLfvEQozF-HFlTWhoU6EEQibk1D", versie: "v1.5" };
 
 // Brug naar Muse: zelfde bus + publieke sleutel als WensDelen in de
 // app (publiek mag in code). Tekst gaat alleen versleuteld weg;
@@ -36,7 +40,8 @@ const $ = (id) => document.getElementById(id);
 const brug = (typeof window !== "undefined" && window.KastBrug &&
   typeof window.KastBrug.sleutel === "function") ? window.KastBrug : null;
 
-let cryptoKey = null;      // alleen in geheugen
+let cryptoKey = null;      // pakketsleutel, alleen in geheugen
+let eigenKey = null;       // browser: eigen foto's, uit de code
 let outfits = [];          // catalogus + eigen
 let entries = new Map();   // zip-entries uit basis + stukjes (ingepakt)
 let eigenData = new Map(); // slug -> {data:ArrayBuffer versleuteld, mime}
@@ -51,7 +56,19 @@ let voorbeeldBlobUrl = null;
 let voorbeeldFoto = null;  // {bytes, mime, titel} van web, nog niet bewaard
 let zoom = 1, panX = 0, panY = 0;
 
+// Screenshot alleen op het foutscherm (Roberts keuze 20:14):
+// overal in de kast blijft FLAG_SECURE aan. Bij elk ander scherm
+// eerst beveiliging aan, dan pas wisselen; het foutscherm zet
+// hem pas uit als alleen de fouttekst in beeld staat.
+function meldScreenshot(toestaan) {
+  try {
+    if (brug && typeof brug.screenshotToestaan === "function") {
+      brug.screenshotToestaan(!!toestaan);
+    }
+  } catch (e) { /* beveiliging blijft dan aan */ }
+}
 function toonScherm(id) {
+  if (id !== "bezig") meldScreenshot(false);
   document.querySelectorAll(".scherm").forEach((s) =>
     s.classList.toggle("actief", s.id === id));
 }
@@ -73,10 +90,18 @@ let toegevoegdSet = leesSet("kast-toegevoegd");
 // Ontsleutelde foto's worden nooit persistent bewaard. ---
 function idbOpen() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("kast", 1);
+    const req = indexedDB.open("kast", 2);
     req.onupgradeneeded = () => {
-      req.result.createObjectStore("pakketten");
-      req.result.createObjectStore("eigen");
+      const db = req.result;
+      if (!db.objectStoreNames.contains("pakketten")) {
+        db.createObjectStore("pakketten");
+      }
+      if (!db.objectStoreNames.contains("eigen")) {
+        db.createObjectStore("eigen");
+      }
+      if (!db.objectStoreNames.contains("sleutel")) {
+        db.createObjectStore("sleutel");
+      }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -130,6 +155,69 @@ window.kastZoekKlaar = function (callbackId, jsonOfNull) {
   const w = wachtenden.get(callbackId);
   if (w) { wachtenden.delete(callbackId); w(jsonOfNull); }
 };
+// Pakket komt in stukjes base64 via de app-brug (Android downloadt
+// zelf van Drive; fetch vanuit de pagina naar Drive bleek op het
+// toestel niet betrouwbaar). klaar=1 bij het laatste stukje,
+// fout=1 als ophalen mislukte.
+const pakketWachtenden = new Map();
+window.kastPakketKlaar = function (callbackId, deel, base64Deel,
+    klaar, fout) {
+  const w = pakketWachtenden.get(callbackId);
+  if (w) w(deel, base64Deel, klaar, fout);
+};
+function haalViaBrug(id) {
+  return new Promise((resolve, reject) => {
+    if (!brug || typeof brug.haalPakket !== "function") {
+      reject(new Error("brug mist"));
+      return;
+    }
+    const callbackId = "pk" + (++callbackTeller);
+    const delen = [];
+    let verwacht = 0;
+    const timer = setTimeout(() => {
+      pakketWachtenden.delete(callbackId);
+      reject(new Error("ophalen duurde te lang"));
+    }, 180000);
+    pakketWachtenden.set(callbackId, (deel, base64Deel, klaar,
+        fout) => {
+      if (fout) {
+        clearTimeout(timer);
+        pakketWachtenden.delete(callbackId);
+        reject(new Error("ophalen mislukt"));
+        return;
+      }
+      if (deel !== verwacht) {
+        clearTimeout(timer);
+        pakketWachtenden.delete(callbackId);
+        reject(new Error("deel ontbreekt"));
+        return;
+      }
+      verwacht++;
+      if (base64Deel) delen.push(Pakket.base64NaarBytes(base64Deel));
+      if (klaar) {
+        clearTimeout(timer);
+        pakketWachtenden.delete(callbackId);
+        let totaal = 0;
+        for (const d of delen) totaal += d.length;
+        const uit = new Uint8Array(totaal);
+        let pos = 0;
+        for (const d of delen) { uit.set(d, pos); pos += d.length; }
+        resolve(uit);
+      }
+    });
+    try { brug.haalPakket(id, callbackId); }
+    catch (e) {
+      clearTimeout(timer);
+      pakketWachtenden.delete(callbackId);
+      reject(e);
+    }
+  });
+}
+function kastFout(reden) {
+  const e = new Error(reden);
+  e.reden = reden;
+  return e;
+}
 
 // --- Saaie zelftest (zonder brug) ---
 function toonZelftest() {
@@ -144,33 +232,47 @@ function toonZelftest() {
 }
 $("zelftest-terug").addEventListener("click", () => {
   if (brug && typeof brug.sluiten === "function") brug.sluiten();
+  else toonScherm("blauw");
 });
 
-// --- Pakketten ophalen (Drive) met cache in IndexedDB ---
-function driveUrl(id) {
-  return "https://drive.usercontent.google.com/download?id=" +
-    encodeURIComponent(id) + "&export=download&confirm=t";
+// --- Pakketten ophalen via de app-brug, cache in IndexedDB ---
+// De pagina fetcht zelf niets meer van Drive: Android downloadt
+// alleen de toegestane Drive-ids en geeft de versleutelde bytes
+// in stukjes terug. Ontsleutelen gebeurt hier, zoals voorheen.
+async function haalViaFetch(id) {
+  if (!/^[A-Za-z0-9_-]{10,100}$/.test(id)) {
+    throw new Error("id klopt niet");
+  }
+  const antwoord = await fetch(
+    "https://drive.usercontent.google.com/download?id=" +
+    encodeURIComponent(id) + "&export=download&confirm=t",
+    { cache: "no-store" });
+  if (!antwoord.ok) throw new Error("ophalen mislukt");
+  return new Uint8Array(await antwoord.arrayBuffer());
+}
+function haalBytes(id) {
+  return (brug && typeof brug.haalPakket === "function")
+    ? haalViaBrug(id) : haalViaFetch(id);
 }
 
 async function haalPakket(id) {
   const bewaard = await idbLees("pakketten", id).catch(() => null);
   if (bewaard) return new Uint8Array(bewaard);
-  const antwoord = await fetch(driveUrl(id));
-  if (!antwoord.ok) throw new Error("ophalen mislukt (" + antwoord.status + ")");
-  const buf = await antwoord.arrayBuffer();
+  const bytes = await haalBytes(id);
+  if (!bytes || bytes.length === 0) throw new Error("leeg pakket");
   // Versleuteld pakket bewaren mag; ontsleuteld nooit.
-  await idbSchrijf("pakketten", id, buf).catch(() => {});
-  return new Uint8Array(buf);
+  await idbSchrijf("pakketten", id,
+    bytes.buffer.slice(bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength)).catch(() => {});
+  return bytes;
 }
 
 async function haalVersieInfo() {
-  // versie.json altijd vers ophalen; lukt dat niet (offline), dan
+  // versie.json vers via de brug; lukt dat niet (offline), dan
   // de laatst bekende stukjes uit lokale opslag gebruiken.
   try {
-    const antwoord = await fetch(driveUrl(CONFIG.versieId),
-      { cache: "no-store" });
-    if (!antwoord.ok) throw new Error("versie ophalen mislukt");
-    const info = await antwoord.json();
+    const bytes = await haalBytes(CONFIG.versieId);
+    const info = JSON.parse(new TextDecoder().decode(bytes));
     const stukjes = Array.isArray(info.stukjes) ? info.stukjes : [];
     try {
       localStorage.setItem("kast-stukjes", JSON.stringify(stukjes));
@@ -189,6 +291,9 @@ function bezig(titel, tekst, metKnoppen) {
   $("bezig-tekst").textContent = tekst || "";
   $("bezig-knop").hidden = !metKnoppen;
   $("bezig-sluit").hidden = !metKnoppen;
+  // Alleen het foutscherm (met knoppen) mag een screenshot;
+  // het Bezig-scherm en de rest van de kast niet.
+  meldScreenshot(!!metKnoppen);
 }
 $("bezig-knop").addEventListener("click", () => startKast());
 $("bezig-sluit").addEventListener("click", () => sluiten());
@@ -197,14 +302,43 @@ async function startKast() {
   bezig("Bezig…", "Kast openen");
   try {
     if (!cryptoKey) {
-      const b64 = brug.sleutel();
-      if (!b64) throw new Error("geen sleutel");
-      const sleutelBytes = Pakket.base64NaarBytes(b64);
-      if (sleutelBytes.length !== 32) throw new Error("sleutel klopt niet");
-      cryptoKey = await crypto.subtle.importKey(
-        "raw", sleutelBytes, { name: "AES-GCM" }, false,
-        ["decrypt", "encrypt"]);
-      sleutelBytes.fill(0);
+      let sleutelBytes = null;
+      if (brug) {
+        let b64 = null;
+        try { b64 = brug.sleutel(); } catch (e) { b64 = null; }
+        if (b64) sleutelBytes = Pakket.base64NaarBytes(b64);
+      } else if (eigenKey) {
+        // Browser: alleen een gewikkelde sleutel op dit toestel,
+        // geopend met de code. Staat die er niet, dan eerlijk
+        // zeggen dat de kast hier nog niet gekoppeld is; de
+        // sleutel zelf staat nooit in deze pagina.
+        const gewikkeld = await idbLees("sleutel", "gewikkeld")
+          .catch(() => null);
+        if (!gewikkeld) throw kastFout(
+          "De kast is in de browser nog niet gekoppeld. " +
+          "Open hem eerst in de app; daar staat alles klaar.");
+        try {
+          sleutelBytes = await Pakket.ontwikkelSleutel(
+            new Uint8Array(gewikkeld), eigenKey);
+        } catch (e) { sleutelBytes = null; }
+      }
+      if (!sleutelBytes) throw kastFout(
+        "De sleutel ontbreekt. Sluit de kast en open hem opnieuw " +
+        "met je code.");
+      if (sleutelBytes.length !== 32) throw kastFout(
+        "De sleutel klopt niet. Sluit de kast en open hem " +
+        "opnieuw met je code.");
+      try {
+        cryptoKey = await crypto.subtle.importKey(
+          "raw", sleutelBytes, { name: "AES-GCM" }, false,
+          ["decrypt", "encrypt"]);
+      } catch (e) {
+        throw kastFout(
+          "De sleutel klopt niet. Sluit de kast en open hem " +
+          "opnieuw met je code.");
+      } finally {
+        sleutelBytes.fill(0);
+      }
     }
     const stukjes = await haalVersieInfo();
     const ids = [CONFIG.basisId, ...stukjes];
@@ -212,27 +346,46 @@ async function startKast() {
     entries = new Map();
     for (let i = 0; i < ids.length; i++) {
       bezig("Bezig…", "Deel " + (i + 1) + " van " + ids.length + " laden");
-      const pakketBytes = await haalPakket(ids[i]);
-      const gelezen = await Pakket.leesPakket(pakketBytes, cryptoKey);
+      let pakketBytes;
+      try {
+        pakketBytes = await haalPakket(ids[i]);
+      } catch (e) {
+        throw kastFout("Pakket ophalen lukte niet, deel " +
+          (i + 1) + " van " + ids.length + ". Probeer opnieuw.");
+      }
+      let gelezen;
+      try {
+        gelezen = await Pakket.leesPakket(pakketBytes, cryptoKey);
+      } catch (e) {
+        throw kastFout("Ontsleutelen lukte niet, deel " +
+          (i + 1) + " van " + ids.length + ". Probeer opnieuw.");
+      }
       // Later stukje wint bij dezelfde slug/bestandsnaam.
       for (const u of gelezen.catalogus) perSlug.set(u.slug, u);
       gelezen.entries.forEach((entry, naam) => entries.set(naam, entry));
     }
     outfits = [...perSlug.values()];
-    await laadEigen();
-    toonKastOverzicht();
+    try {
+      await laadEigen();
+    } catch (e) {
+      throw kastFout(
+        "Eigen foto's laden lukte niet. Probeer opnieuw.");
+    }
+    openReeks(null);
   } catch (e) {
-    // Fout na juiste code: eerlijke melding, geen saaie zelftest.
+    // Fout na juiste code: eerlijke reden, geen saaie zelftest
+    // en geen vage verbindingstekst.
     bezig("Openen lukte niet",
-      "Controleer de verbinding en probeer opnieuw.", true);
+      (e && e.reden) ? e.reden
+        : "Er ging iets mis bij het openen. Probeer opnieuw.",
+      true);
   }
 }
 
 async function laadEigen() {
   eigenData = new Map();
   outfits = outfits.filter((u) => u.cat !== "eigen");
-  let slugs = [];
-  try { slugs = await idbAlleSleutels("eigen"); } catch (e) { slugs = []; }
+  const slugs = await idbAlleSleutels("eigen");
   for (const slug of slugs) {
     const record = await idbLees("eigen", slug).catch(() => null);
     if (!record) continue;
@@ -252,51 +405,53 @@ function catNaam(id) {
   return gevonden ? gevonden[1] : "Kast";
 }
 
-function toonKastOverzicht(statusTekst) {
-  stopSpeel();
-  toonScherm("kast");
-  $("kast-status").textContent = statusTekst || "";
+// Oude kast als hoofdscherm: foto groot, categorieen en alleen
+// Roberts gevraagde knoppen in het Kast-menu linksboven, zoals
+// de native kast. Geen paarse balken-hoofdscherm meer.
+function bouwKastMenu() {
   const lijst = $("kast-lijst");
   lijst.innerHTML = "";
-  const maakKnop = (tekst, aantal, klasse, actie) => {
+  const maakKnop = (tekst, actie) => {
     const b = document.createElement("button");
-    if (klasse) b.className = klasse;
-    const links = document.createElement("span");
-    links.textContent = tekst;
-    b.appendChild(links);
-    if (aantal !== null && aantal !== undefined) {
-      const pil = document.createElement("span");
-      pil.className = "aantal";
-      pil.textContent = aantal;
-      b.appendChild(pil);
-    }
+    b.textContent = tekst;
     b.addEventListener("click", actie);
     lijst.appendChild(b);
     return b;
   };
-
-  const nieuw = Pakket.nieuwAantal(outfits, wegSet, toegevoegdSet);
-  if (nieuw > 0) {
-    maakKnop("Nieuw", nieuw, "knop-groen", () => openReeks("nieuw"));
-  }
-  maakKnop("Verhaal", null, "knop-roze", () => openVerhaal());
-  maakKnop("Alles door elkaar",
-    Pakket.filterReeks(outfits, null, wegSet, toegevoegdSet).length,
-    "knop-roze", () => openReeks(null));
+  const kies = (cat) => { $("kast-menu").hidden = true; openReeks(cat); };
+  maakKnop("Alles door elkaar", () => kies(null));
   for (const [cat, naam] of CATEGORIEEN) {
-    const aantal =
-      Pakket.filterReeks(outfits, cat, wegSet, toegevoegdSet).length;
-    maakKnop(naam, aantal, "knop-roze", () => openReeks(cat));
+    maakKnop(naam, () => kies(cat));
   }
-  maakKnop("Eigen foto toevoegen", null, "", () => {
-    $("eigen-bestand").click();
+  if (Pakket.nieuwAantal(outfits, wegSet, toegevoegdSet) > 0) {
+    maakKnop("Nieuw", () => kies("nieuw"));
+  }
+  maakKnop("Verhaal", () => {
+    $("kast-menu").hidden = true; openVerhaal();
   });
-  maakKnop("Web zoeken", null, "", () => {
+  maakKnop("Eigen foto toevoegen", () => {
+    $("kast-menu").hidden = true; $("eigen-bestand").click();
+  });
+  maakKnop("Web zoeken", () => {
+    $("kast-menu").hidden = true;
     toonScherm("zoek");
     $("zoek-status").textContent = "";
   });
 }
-$("kast-sluit").addEventListener("click", () => sluiten());
+function toonKastOverzicht(statusTekst) {
+  stopSpeel();
+  toonScherm("foto");
+  bouwKastMenu();
+  $("kast-status").textContent = statusTekst || "";
+  $("kast-menu").hidden = false;
+  if (reeks.length) toonFoto();
+}
+function terugNaarFoto(menuOpen) {
+  toonScherm("foto");
+  bouwKastMenu();
+  $("kast-menu").hidden = !menuOpen;
+  if (reeks.length) toonFoto();
+}
 
 // --- Foto-scherm ---
 function openReeks(cat) {
@@ -305,6 +460,9 @@ function openReeks(cat) {
   hoofd = false;
   bouwReeks();
   if (reeks.length === 0) {
+    toonScherm("foto");
+    $("foto-titel").textContent = "Leeg";
+    $("beeld").src = "";
     toonKastOverzicht(catNaam(cat) + " is leeg.");
     return;
   }
@@ -341,7 +499,7 @@ async function fotoBlobUrl(u) {
     const record = eigenData.get(u.slug);
     if (!record) return null;
     const bytes = await Pakket.ontsleutelPakket(
-      new Uint8Array(record.data), cryptoKey);
+      new Uint8Array(record.data), eigenKey || cryptoKey);
     return URL.createObjectURL(
       new Blob([bytes], { type: record.mime || "image/jpeg" }));
   }
@@ -358,12 +516,14 @@ let toonTeller = 0;
 async function toonFoto() {
   const mijnBeurt = ++toonTeller;
   if (reeks.length === 0) {
-    toonKastOverzicht("Leeg.");
+    $("foto-titel").textContent = "Leeg";
+    $("beeld").src = "";
     return;
   }
   const u = reeks[index];
   pasZoomToe();
-  $("foto-kast").textContent = catNaam(filterCat);
+  $("foto-kast").textContent =
+    (filterCat === null ? "Kast" : catNaam(filterCat)) + " \u25be";
   $("foto-titel").textContent =
     u.naam + "  ·  " + (index + 1) + "/" + reeks.length;
   const isNieuw = u.nieuw && !toegevoegdSet.has(u.slug) &&
@@ -383,7 +543,11 @@ async function toonFoto() {
   if (!url) $("foto-titel").textContent = u.naam + " (foto ontbreekt)";
 }
 
-$("foto-kast").addEventListener("click", () => toonKastOverzicht());
+$("foto-kast").addEventListener("click", () => {
+  bouwKastMenu();
+  $("kast-status").textContent = "";
+  $("kast-menu").hidden = !$("kast-menu").hidden;
+});
 $("foto-sluit").addEventListener("click", () => sluiten());
 
 $("foto-hart").addEventListener("click", () => {
@@ -512,7 +676,8 @@ function pasZoomToe() {
 
 // --- Eigen foto toevoegen (versleuteld, alleen op dit toestel) ---
 async function bewaarEigen(bytes, mime, naam) {
-  const versleuteld = await Pakket.versleutelPakket(bytes, cryptoKey);
+  const versleuteld = await Pakket.versleutelPakket(
+    bytes, eigenKey || cryptoKey);
   const slug = "eigen-" + Date.now().toString(36) + "-" +
     Math.floor(Math.random() * 1e6).toString(36);
   const record = {
@@ -527,6 +692,12 @@ async function bewaarEigen(bytes, mime, naam) {
   return slug;
 }
 
+// Google Foto's opende niet (app meldt dit): eerlijke melding in
+// het Kast-menu, geen lege lokale kiezer zonder uitleg.
+window.kastKiezerMislukt = function () {
+  toonKastOverzicht(
+    "Google Foto's openen lukte niet. Er is niets toegevoegd.");
+};
 $("eigen-bestand").addEventListener("change", async (ev) => {
   const bestand = ev.target.files && ev.target.files[0];
   ev.target.value = "";
@@ -543,7 +714,7 @@ $("eigen-bestand").addEventListener("change", async (ev) => {
 });
 
 // --- Web zoeken via de brug ---
-$("zoek-terug").addEventListener("click", () => toonKastOverzicht());
+$("zoek-terug").addEventListener("click", () => terugNaarFoto(true));
 
 async function zoekWeb() {
   const tekst = $("zoek-tekst").value.trim();
@@ -810,7 +981,7 @@ function openVerhaal() {
 // X rechtsboven: terug naar het scherm met de kast, niet sluiten.
 $("verhaal-x").addEventListener("click", () => {
   verhaalBeurt++;
-  toonKastOverzicht();
+  terugNaarFoto(false);
 });
 $("verhaal-eigen-knop").addEventListener("click", () => {
   const eigen = $("verhaal-eigen-tekst").value.trim();
@@ -821,6 +992,7 @@ $("verhaal-eigen-knop").addEventListener("click", () => {
 
 // --- Sluiten: geheugen/blob-URLs wissen en terug via de brug ---
 function sluiten() {
+  meldScreenshot(false);
   stopSpeel();
   typBeurt++;
   if (brugBanen) brugBanen.wis();
@@ -843,10 +1015,100 @@ function sluiten() {
   eigenData = new Map();
   reeks = [];
   cryptoKey = null;
-  toonZelftest();
+  eigenKey = null;
   if (brug && typeof brug.sluiten === "function") {
+    toonZelftest();
     try { brug.sluiten(); } catch (e) { /* zelftest blijft staan */ }
+  } else {
+    // Browser: terug naar het gewone blauwe scherm, code opnieuw
+    // nodig om weer te openen.
+    toonScherm("blauw");
   }
+}
+
+// --- Code in de browser, zoals in de app ---
+// Eerste keer: code instellen en herhalen. Daarna: code invoeren.
+// Alleen salt + hash blijven op dit toestel; de code zelf en de
+// afgeleide sleutel staan alleen in het geheugen. Verkeerde code
+// toont alleen de saaie zelftestuitslag, geen hint.
+function codeEersteKeer() {
+  try { return !localStorage.getItem("rr-code-hash"); }
+  catch (e) { return true; }
+}
+function toonCodeScherm() {
+  const eerste = codeEersteKeer();
+  $("code-uitleg").textContent =
+    eerste ? "Stel je code in" : "Voer je code in";
+  $("code-herhaal").hidden = !eerste;
+  $("code-veld").value = "";
+  $("code-herhaal").value = "";
+  toonScherm("code");
+  $("code-veld").focus();
+}
+$("blauw-zelftest").addEventListener("click", toonCodeScherm);
+
+function nieuweSalt() {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  return salt;
+}
+async function openMetCode(code) {
+  // Eigen sleutel uit de code, eigen salt op het toestel.
+  let eigenSalt = null;
+  try {
+    const bewaard = localStorage.getItem("rr-eigen-salt");
+    if (bewaard) eigenSalt = Pakket.base64NaarBytes(bewaard);
+  } catch (e) { eigenSalt = null; }
+  if (!eigenSalt || eigenSalt.length !== 16) {
+    eigenSalt = nieuweSalt();
+    try {
+      localStorage.setItem("rr-eigen-salt",
+        Pakket.bytesNaarBase64(eigenSalt));
+    } catch (e) { /* sleutel blijft dan alleen deze sessie */ }
+  }
+  eigenKey = await Pakket.codeSleutel(code, eigenSalt);
+  startKast();
+}
+$("code-open").addEventListener("click", async () => {
+  const code = Pakket.normaliseerCode($("code-veld").value);
+  $("code-veld").value = "";
+  if (codeEersteKeer()) {
+    const herhaal = Pakket.normaliseerCode($("code-herhaal").value);
+    $("code-herhaal").value = "";
+    if (code.length < 4 || code !== herhaal) {
+      toonZelftest();
+      return;
+    }
+    const salt = nieuweSalt();
+    const hash = await Pakket.codeHash(code, salt);
+    try {
+      localStorage.setItem("rr-code-salt",
+        Pakket.bytesNaarBase64(salt));
+      localStorage.setItem("rr-code-hash",
+        Pakket.bytesNaarBase64(hash));
+    } catch (e) { /* code blijft dan alleen deze sessie */ }
+    openMetCode(code);
+    return;
+  }
+  let klopt = false;
+  try {
+    const salt = Pakket.base64NaarBytes(
+      localStorage.getItem("rr-code-salt") || "");
+    const verwacht = Pakket.base64NaarBytes(
+      localStorage.getItem("rr-code-hash") || "");
+    klopt = Pakket.gelijkeBytes(
+      verwacht, await Pakket.codeHash(code, salt));
+  } catch (e) { klopt = false; }
+  if (!klopt) {
+    toonZelftest();
+    return;
+  }
+  openMetCode(code);
+});
+for (const veldId of ["code-veld", "code-herhaal"]) {
+  $(veldId).addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") $("code-open").click();
+  });
 }
 
 // --- Start ---
@@ -856,5 +1118,11 @@ document.querySelectorAll(".versie-tekst").forEach((el) => {
 if (brug) {
   startKast();
 } else {
-  toonZelftest();
+  // Browser: beginscherm-icoon en snelle updates via de service
+  // worker; nieuwe versie laadt echt, geen oude cache.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js",
+      { updateViaCache: "none" }).catch(() => {});
+  }
+  toonCodeScherm();
 }
