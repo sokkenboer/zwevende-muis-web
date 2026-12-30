@@ -1,6 +1,6 @@
 # Web-kast (deel B)
 
-Lokale bouw, niet gepubliceerd. Wordt geopend vanuit de app (WebView)
+Webkast v1.0, gepubliceerd 2026-12-30. Wordt geopend vanuit de app (WebView)
 nadat de code daar is gecontroleerd. Zonder brug toont de pagina
 alleen de saaie zelftestuitslag.
 
@@ -9,7 +9,7 @@ alleen de saaie zelftestuitslag.
 - `index.html` — schermen + stijl (donker, grote tikknoppen, versie
   zichtbaar, footer).
 - `app.js` — pagina-logica. Bovenaan `CONFIG` met `versieId`,
-  `basisId` (Drive-ids, nog in te vullen) en `versie`.
+  `basisId` (Drive-ids ingevuld) en `versie`.
 - `pakket.js` — kern: AES-GCM ontsleutelen/versleutelen
   (nonce12|tag16|ciphertext), zip parsen (central directory, stored
   + deflate), catalogusregels. Werkt in browser en node.
