@@ -549,6 +549,62 @@
     return verschil === 0;
   }
 
+  // --- Eenmalige koppeling via de Muse-app ---
+  // Browser maakt een sleutelpaar; alleen de publieke sleutel +
+  // nonce + vervaltijd gaan naar de bus. De koppelcode is een
+  // korte hash van publieke sleutel + nonce: Robert zegt hem in
+  // de Muse-app, daar wordt de pakketsleutel alleen versleuteld
+  // met die publieke sleutel teruggestuurd. Sleutel zelf staat
+  // nooit in pagina, chat, link of log. Privésleutel blijft
+  // alleen in het geheugen van dit scherm.
+  var KOPPEL_ALFABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  async function koppelCodeVoor(pubN, nonceB64) {
+    var data = new TextEncoder().encode(pubN + "." + nonceB64);
+    var hash = new Uint8Array(await subtle().digest("SHA-256", data));
+    var code = "";
+    for (var i = 0; i < 10; i++) {
+      code += KOPPEL_ALFABET[hash[i] % KOPPEL_ALFABET.length];
+    }
+    return code.slice(0, 5) + "-" + code.slice(5);
+  }
+  async function maakKoppelVerzoek(nu) {
+    var paar = await subtle().generateKey(
+      { name: "RSA-OAEP", modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: "SHA-256" }, true, ["encrypt", "decrypt"]);
+    var jwk = await subtle().exportKey("jwk", paar.publicKey);
+    var nonce = new Uint8Array(16);
+    (root.crypto || crypto).getRandomValues(nonce);
+    var nonceB64 = bytesNaarBase64(nonce);
+    var idBytes = new Uint8Array(12);
+    (root.crypto || crypto).getRandomValues(idBytes);
+    var verzoek = {
+      id: bytesNaarBase64(idBytes),
+      pub: { kty: "RSA", n: jwk.n, e: jwk.e },
+      nonce: nonceB64,
+      verloopt: (nu || Date.now()) + 5 * 60 * 1000
+    };
+    return {
+      verzoek: verzoek,
+      prive: paar.privateKey,
+      code: await koppelCodeVoor(jwk.n, nonceB64)
+    };
+  }
+  async function versleutelVoorKoppeling(pub, sleutelBytes) {
+    var sleutel = await subtle().importKey(
+      "jwk", { kty: "RSA", n: pub.n, e: pub.e, ext: true },
+      { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+    var ct = await subtle().encrypt(
+      { name: "RSA-OAEP" }, sleutel, sleutelBytes);
+    return bytesNaarBase64(new Uint8Array(ct));
+  }
+  async function ontsleutelKoppeling(prive, ctB64) {
+    var bytes = new Uint8Array(await subtle().decrypt(
+      { name: "RSA-OAEP" }, prive, base64NaarBytes(ctB64)));
+    if (bytes.length !== 32) throw new Error("sleutel klopt niet");
+    return bytes;
+  }
+
   var api = {
     base64NaarBytes: base64NaarBytes,
     bytesNaarBase64: bytesNaarBase64,
@@ -570,7 +626,11 @@
     codeSleutel: codeSleutel,
     wikkelSleutel: wikkelSleutel,
     ontwikkelSleutel: ontwikkelSleutel,
-    gelijkeBytes: gelijkeBytes
+    gelijkeBytes: gelijkeBytes,
+    koppelCodeVoor: koppelCodeVoor,
+    maakKoppelVerzoek: maakKoppelVerzoek,
+    versleutelVoorKoppeling: versleutelVoorKoppeling,
+    ontsleutelKoppeling: ontsleutelKoppeling
   };
 
   if (typeof module !== "undefined" && module.exports) {

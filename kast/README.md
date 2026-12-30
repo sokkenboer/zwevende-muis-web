@@ -1,6 +1,6 @@
 # Hele RR webapp (kast)
 
-RR web v1.5 (2026-12-30): hele RR als webapp in de browser op
+RR web v1.6 (2026-12-30): hele RR als webapp in de browser op
 hetzelfde adres als de webkast. Schermen: gewoon blauw scherm,
 zelftest + code in de browser (eerste keer instellen + herhalen,
 daarna invoeren; alleen salt + PBKDF2-hash op het toestel, code
@@ -20,19 +20,29 @@ te dwingen. Web zoeken kan in de browser niet (geen brug),
 eerlijke melding in beeld. Typen/verhaal nog "Nog geen
 antwoord" tot de brug-antwoordkant er is.
 
-Open punt, eerlijk: de pakketsleutel staat nooit in deze
-publieke pagina. In de browser kan hij alleen gewikkeld
-(versleuteld met de code-sleutel) in IndexedDB staan na een
-eenmalige koppeling; die koppeling is nog niet gebouwd omdat
-Robert daar eerst ja op moet geven. Zonder koppeling meldt de
-kast na juiste code eerlijk dat hij in de browser nog niet
-gekoppeld is. APK v10.16 met ingebouwde webkast v1.4 blijft
-ongewijzigd als terugval; deze webversie loopt daar bewust
-vooruit en wordt niet in de APK-assets gekopieerd.
+Eenmalige koppeling via de Muse-app (v1.6, Roberts keuze
+"Kies maar" na voorbeeld): na juiste code maakt de browser een
+sleutelpaar, zet alleen publieke sleutel + nonce + vervaltijd
+(5 minuten) op de bus en toont een koppelcode (hash van
+publieke sleutel + nonce). Robert zegt die code in de Muse-app;
+daar wordt de pakketsleutel alleen versleuteld met de publieke
+sleutel van dat toestel teruggestuurd. Privésleutel blijft in
+het geheugen van het scherm, daarna staat de pakketsleutel
+gewikkeld onder de code in IndexedDB en is volgende keer
+alleen de code nodig. Telefoon en tablet elk één keer koppelen.
+Verkeerde/verlopen/hergebruikte code: geen kast, eerlijke
+melding. Sleutel nooit in pagina, chat, link of log. APK
+v10.16 met ingebouwde webkast v1.4 blijft ongewijzigd als
+terugval; deze webversie loopt daar bewust vooruit en wordt
+niet in de APK-assets gekopieerd.
 
-Tests: `node test/test.mjs` (9/9) en `node test/dom.mjs`
-(9 schermen, code-flow/blauw/zelftest geoefend). Geen
-builder-toesteltest; Roberts tablet beslist.
+Screenshot is in de webapp toegestaan (Robert 21:04), geen
+blokkade; dat is het verschil met de APK. Telefoon en tablet:
+zelfde schermen, kleine-schermregels onder 520px.
+
+Tests: `node test/test.mjs` (10/10, test 7 bekende race) en
+`node test/dom.mjs` (9 schermen, code-flow/blauw/zelftest
+geoefend). Geen builder-toesteltest; Roberts tablet beslist.
 
 ## Bestanden
 

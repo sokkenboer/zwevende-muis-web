@@ -289,4 +289,46 @@ console.log("ok 6: base64 rondreis");
   console.log("ok 9: code-hash + gewikkelde sleutel, " +
     "verkeerde code faalt");
 }
+// 10. Koppeling via de app met dummy-sleutel en nep-bus:
+// code bindt publieke sleutel, antwoord alleen versleuteld,
+// verlopen/verkeerd/hergebruikt faalt.
+{
+  const { bevestig } = await import("../koppel-bevestig.mjs");
+  let bus = { v: 1, wensen: [], status: [] };
+  const nepFetch = async (url, opt) => {
+    if (opt && opt.method === "POST") {
+      bus = JSON.parse(opt.body);
+      return { ok: true, json: async () => bus };
+    }
+    return { ok: true, json: async () => structuredClone(bus) };
+  };
+  const gemaakt = await Pakket.maakKoppelVerzoek();
+  bus.koppeling = [gemaakt.verzoek];
+  const dummy = new Uint8Array(32).fill(5);
+  await assert.rejects(
+    bevestig("AAAAA-AAAAA",
+      { fetchImpl: nepFetch, sleutel: dummy.slice() }),
+    /niet gevonden/);
+  await bevestig(gemaakt.code,
+    { fetchImpl: nepFetch, sleutel: dummy.slice() });
+  assert.equal(bus.koppeling.length, 0);
+  assert.equal(bus.koppelingAntwoord.length, 1);
+  assert.ok(!JSON.stringify(bus).includes(
+    Buffer.from(dummy).toString("base64")));
+  const geopend = await Pakket.ontsleutelKoppeling(
+    gemaakt.prive, bus.koppelingAntwoord[0].ct);
+  assert.deepEqual(geopend, dummy);
+  await assert.rejects(
+    bevestig(gemaakt.code,
+      { fetchImpl: nepFetch, sleutel: dummy.slice() }),
+    /niet gevonden/);
+  const oud = await Pakket.maakKoppelVerzoek(Date.now() - 600000);
+  bus.koppeling = [oud.verzoek];
+  await assert.rejects(
+    bevestig(oud.code,
+      { fetchImpl: nepFetch, sleutel: dummy.slice() }),
+    /verlopen/);
+  console.log("ok 10: koppeling dummy end-to-end, " +
+    "verkeerd/verlopen/hergebruikt faalt");
+}
 console.log("Alle tests geslaagd.");

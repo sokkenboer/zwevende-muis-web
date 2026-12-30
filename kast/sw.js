@@ -1,9 +1,9 @@
 "use strict";
-/* RR webapp v1.5: nieuwe versie echt laden, geen oude cache.
+/* RR webapp v1.6: nieuwe versie echt laden, geen oude cache.
    Codebestanden altijd vers van het net, cache alleen als
    offline-vangnet. Pakketten, bus en andere adressen nooit
    in deze cache. */
-var CACHE = "rr-web-v1.5";
+var CACHE = "rr-web-v1.6";
 var KERN = ["./", "./index.html", "./app.js", "./pakket.js",
   "./manifest.webmanifest", "./icon.svg"];
 function versAdres(url) {

@@ -9,7 +9,7 @@
 // het gewone blauwe scherm.
 "use strict";
 
-const CONFIG = { versieId: "1vSalTFLK2rS7YR_XFg7MPZ_88tNaoweA", basisId: "1aWZv-dLfvEQozF-HFlTWhoU6EEQibk1D", versie: "v1.5" };
+const CONFIG = { versieId: "1vSalTFLK2rS7YR_XFg7MPZ_88tNaoweA", basisId: "1aWZv-dLfvEQozF-HFlTWhoU6EEQibk1D", versie: "v1.6" };
 
 // Brug naar Muse: zelfde bus + publieke sleutel als WensDelen in de
 // app (publiek mag in code). Tekst gaat alleen versleuteld weg;
@@ -298,6 +298,59 @@ function bezig(titel, tekst, metKnoppen) {
 $("bezig-knop").addEventListener("click", () => startKast());
 $("bezig-sluit").addEventListener("click", () => sluiten());
 
+// Eenmalige koppeling via de Muse-app: verzoek naar de bus,
+// koppelcode in beeld, wachten op versleuteld antwoord. Daarna
+// gewikkeld onder de code bewaren; volgende keer alleen code.
+async function koppelViaApp() {
+  const gemaakt = await Pakket.maakKoppelVerzoek();
+  const verzoek = gemaakt.verzoek;
+  bezig("Koppelen nodig",
+    "Zeg deze koppelcode in de Muse-app:\n\n" + gemaakt.code +
+    "\n\nDe code is 5 minuten geldig. Dit scherm wacht vanzelf.",
+    true);
+  const zetVerzoek = async () => {
+    const r = await fetch(BRUG.busUrl + "?t=" + Date.now(),
+      { cache: "no-store" });
+    const bus = r.ok ? await r.json() : {};
+    const lijst = (Array.isArray(bus.koppeling)
+      ? bus.koppeling : [])
+      .filter((o) => o && o.verloopt > Date.now() &&
+        o.id !== verzoek.id);
+    lijst.push(verzoek);
+    bus.koppeling = lijst.slice(-10);
+    bus.v = 1;
+    const w = await fetch(BRUG.busUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bus)
+    });
+    if (!w.ok) throw new Error("bus schrijven mislukt");
+  };
+  await zetVerzoek();
+  while (Date.now() < verzoek.verloopt) {
+    await new Promise((res) => setTimeout(res, 3000));
+    let bus = null;
+    try {
+      const r = await fetch(BRUG.busUrl + "?t=" + Date.now(),
+        { cache: "no-store" });
+      if (r.ok) bus = await r.json();
+    } catch (e) { /* opnieuw proberen */ }
+    const antwoorden = bus && Array.isArray(bus.koppelingAntwoord)
+      ? bus.koppelingAntwoord : [];
+    const antwoord = antwoorden.find((o) => o && o.id === verzoek.id);
+    if (antwoord && antwoord.ct) {
+      const sleutelBytes = await Pakket.ontsleutelKoppeling(
+        gemaakt.prive, antwoord.ct);
+      const gewikkeld = await Pakket.wikkelSleutel(
+        sleutelBytes, eigenKey);
+      await idbSchrijf("sleutel", "gewikkeld", gewikkeld.buffer);
+      return sleutelBytes;
+    }
+  }
+  throw kastFout("De koppelcode is verlopen. Tik Opnieuw " +
+    "voor een nieuwe code.");
+}
+
 async function startKast() {
   bezig("Bezig…", "Kast openen");
   try {
@@ -314,13 +367,14 @@ async function startKast() {
         // sleutel zelf staat nooit in deze pagina.
         const gewikkeld = await idbLees("sleutel", "gewikkeld")
           .catch(() => null);
-        if (!gewikkeld) throw kastFout(
-          "De kast is in de browser nog niet gekoppeld. " +
-          "Open hem eerst in de app; daar staat alles klaar.");
-        try {
-          sleutelBytes = await Pakket.ontwikkelSleutel(
-            new Uint8Array(gewikkeld), eigenKey);
-        } catch (e) { sleutelBytes = null; }
+        if (!gewikkeld) {
+          sleutelBytes = await koppelViaApp();
+        } else {
+          try {
+            sleutelBytes = await Pakket.ontwikkelSleutel(
+              new Uint8Array(gewikkeld), eigenKey);
+          } catch (e) { sleutelBytes = null; }
+        }
       }
       if (!sleutelBytes) throw kastFout(
         "De sleutel ontbreekt. Sluit de kast en open hem opnieuw " +

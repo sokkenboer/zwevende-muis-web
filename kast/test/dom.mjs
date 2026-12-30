@@ -22,7 +22,7 @@ assert.ok(!html.includes('id="overzicht"') &&
   !html.includes('id="kast-overzicht"'),
   "geen paarse balken-hoofdscherm");
 assert.ok(html.includes('rel="manifest"'), "manifest gekoppeld");
-assert.ok(app.includes('versie: "v1.5"'), "versie-marker v1.5");
+assert.ok(app.includes('versie: "v1.6"'), "versie-marker v1.6");
 assert.ok(!/SLEUTEL_A|SLEUTEL_B|pakSleutel/.test(app + pakket),
   "geen pakketsleutel in publieke code");
 
@@ -95,8 +95,8 @@ elementen.get("code-herhaal").value = "ab";
 await elementen.get("code-open").click();
 assert.deepEqual(actief(), ["zelftest"]);
 
-// Terug naar blauw, opnieuw: code instellen lukt, kast meldt
-// eerlijk dat hij in de browser nog niet gekoppeld is.
+// Terug naar blauw, opnieuw: code instellen lukt, kast start de
+// koppeling (in de harness zonder net: eerlijke fout, geen kast).
 await elementen.get("zelftest-terug").click();
 assert.deepEqual(actief(), ["blauw"]);
 await elementen.get("blauw-zelftest").click();
@@ -105,9 +105,13 @@ elementen.get("code-veld").value = "TestCode";
 elementen.get("code-herhaal").value = "testcode";
 await elementen.get("code-open").click();
 await wacht("bezig");
+for (let i = 0; i < 100 &&
+    elementen.get("bezig-tekst").textContent === "Kast openen";
+    i++) await new Promise((r) => setTimeout(r, 50));
 assert.deepEqual(actief(), ["bezig"]);
-assert.match(elementen.get("bezig-tekst").textContent,
-  /nog niet gekoppeld/);
+assert.match(elementen.get("bezig-titel").textContent +
+  elementen.get("bezig-tekst").textContent,
+  /Koppelen nodig|Openen lukte niet/);
 assert.ok(opslag.has("rr-code-hash"), "alleen hash bewaard");
 assert.ok(![...opslag.values()].join(" ").includes("testcode"),
   "code zelf nergens bewaard");
